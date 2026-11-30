@@ -192,10 +192,8 @@ final readonly class RequestBuilder
                 $headers[$header->getName()] = $header->getBodyAsString();
             }
         }
-        /** @var iterable<string> $body */
-        $body = $part->bodyToIterable();
 
-        return [$body, $headers];
+        return [new MultipartBody($part), $headers];
     }
 
     /**

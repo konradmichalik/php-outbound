@@ -53,6 +53,20 @@ interface FlakyApi
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+#[Outbound\Connection(baseUri: 'https://uploads.example.com')]
+#[Outbound\Retry(maxRetries: 2)]
+interface UploadApi
+{
+    /**
+     * @param array<string, mixed> $parts
+     */
+    #[Outbound\Put('/files/{id}', idempotencyKey: true)]
+    public function upload(int $id, #[Outbound\Multipart] array $parts): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 #[Outbound\Connection(baseUri: 'https://refresh.example.com')]
 #[Outbound\Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: 'client', clientSecret: 'shh')]
 interface RefreshApi
