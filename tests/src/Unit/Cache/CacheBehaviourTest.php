@@ -16,13 +16,14 @@ namespace KonradMichalik\Outbound\Tests\Unit\Cache;
 use Closure;
 use KonradMichalik\Outbound\Cache\{CacheEntry, CacheKey, CacheLock, CacheLockHandle, CacheTags, InMemoryResponseCache, ResponseCache};
 use KonradMichalik\Outbound\Command\{EndpointLocator, LintCommand};
+use KonradMichalik\Outbound\Context\StaticCallContext;
 use KonradMichalik\Outbound\Exception\{ApiTransportFailed, InvalidDefinition};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingTagReporter};
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\{DotInTagApi, FloatPlaceholderApi, ItemDto, NullablePlaceholderApi, ProductsApi, SearchApi, Shelf, UnknownPlaceholderApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\{CatalogApi, DotInTagApi, FloatPlaceholderApi, ItemDto, NullablePlaceholderApi, ProductsApi, SearchApi, Shelf, UnknownPlaceholderApi};
 use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -275,6 +276,47 @@ final class CacheBehaviourTest extends TestCase
         $api->forTenant('a');
 
         self::assertSame(2, $this->mock->count(SearchApi::class, 'forTenant'));
+    }
+
+    #[Test]
+    public function languagesShareOneEntryWhenTheLanguageIsNotSent(): void
+    {
+        $this->mock->on(CatalogApi::class, 'find')->respondWithJson(['id' => 1]);
+
+        $this->inLanguage(CatalogApi::class, 'de')->find(1);
+        $this->inLanguage(CatalogApi::class, 'en')->find(1);
+
+        self::assertSame(1, $this->mock->count(CatalogApi::class, 'find'));
+        self::assertArrayNotHasKey('Accept-Language', $this->mock->calls(CatalogApi::class, 'find')[0]->request->headers);
+    }
+
+    #[Test]
+    public function languagesKeepSeparateEntriesWhenTheLanguageIsSent(): void
+    {
+        $this->mock->on(ProductsApi::class, 'find')->respondWithJson(['id' => 1]);
+
+        $this->inLanguage(ProductsApi::class, 'de')->find(1);
+        $this->inLanguage(ProductsApi::class, 'en')->find(1);
+
+        self::assertSame(2, $this->mock->count(ProductsApi::class, 'find'));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $interface
+     *
+     * @return T
+     */
+    private function inLanguage(string $interface, string $language): object
+    {
+        return Outbound::create([$interface])
+            ->withTransport($this->mock)
+            ->withClock($this->clock)
+            ->withCache($this->cache)
+            ->withCallContext(new StaticCallContext(language: $language))
+            ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
+            ->api($interface);
     }
 
     private function searchApi(): SearchApi

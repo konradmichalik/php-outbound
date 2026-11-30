@@ -53,6 +53,15 @@ final readonly class ConnectionMetadata
     }
 
     /**
+     * The language sent as Accept-Language. The cache key uses the same value, so a connection
+     * that does not send it keeps one entry for all languages.
+     */
+    public function sentLanguage(?string $language): ?string
+    {
+        return $this->definition->sendLanguage ? $language : null;
+    }
+
+    /**
      * Set when an endpoint of the connection uses `ifMatch`, so ETags of its GET responses are remembered.
      */
     public function withEtagTracking(): self

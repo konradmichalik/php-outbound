@@ -21,6 +21,7 @@ use function implode;
  *
  * Different sites, languages, principals, request bodies and header
  * parameters never share an entry. `variant` carries the last two.
+ * The caller passes no language when the connection does not send it.
  *
  * @internal
  *
