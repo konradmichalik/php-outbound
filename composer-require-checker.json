@@ -1,6 +1,7 @@
 {
 	"symbol-whitelist": [
 		"PHPUnit\\Framework\\Assert",
-		"PHPUnit\\Framework\\Attributes\\After"
+		"PHPUnit\\Framework\\Attributes\\After",
+		"posix_geteuid"
 	]
 }
