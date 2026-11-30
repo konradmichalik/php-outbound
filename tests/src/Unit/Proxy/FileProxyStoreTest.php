@@ -24,15 +24,20 @@ use function constant;
 use function defined;
 use function file_get_contents;
 use function file_put_contents;
+use function fileowner;
 use function fileperms;
+use function function_exists;
+use function getmyuid;
 use function glob;
 use function is_dir;
 use function mkdir;
+use function posix_geteuid;
 use function random_bytes;
 use function restore_error_handler;
 use function rmdir;
 use function scandir;
 use function set_error_handler;
+use function symlink;
 use function sys_get_temp_dir;
 use function unlink;
 
@@ -108,6 +113,72 @@ final class FileProxyStoreTest extends TestCase
     }
 
     #[Test]
+    public function aDirectoryOwnedByAnotherUserIsNotReportedAsHoldingProxies(): void
+    {
+        $store = new FileProxyStore($this->foreignPrivateDirectory());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1794700244);
+
+        $store->has('Proxy_E');
+    }
+
+    #[Test]
+    public function codeIsNotLoadedFromADirectoryOwnedByAnotherUser(): void
+    {
+        $store = new FileProxyStore($this->foreignPrivateDirectory());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1794700244);
+
+        $store->load('Proxy_E');
+    }
+
+    #[Test]
+    public function aSymbolicLinkIsNotTrustedEvenWhenItPointsAtAPrivateDirectory(): void
+    {
+        if ('Windows' === \PHP_OS_FAMILY) {
+            self::markTestSkipped('Creating symbolic links needs extra privileges on Windows.');
+        }
+        $target = $this->directory.'-target';
+        mkdir($target, 0o700);
+        symlink($target, $this->directory);
+        $store = new FileProxyStore($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1794700246);
+
+        try {
+            $store->has('Proxy_G');
+        } finally {
+            unlink($this->directory);
+            rmdir($target);
+        }
+    }
+
+    #[Test]
+    public function aFailedWriteIsReported(): void
+    {
+        if ('Windows' === \PHP_OS_FAMILY || 0 === self::effectiveUid()) {
+            self::markTestSkipped('root can write into a read-only directory.');
+        }
+        mkdir($this->directory, 0o500);
+        $store = new FileProxyStore($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1794700245);
+
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $store->save('Proxy_F', '<?php');
+        } finally {
+            restore_error_handler();
+            chmod($this->directory, 0o700);
+        }
+    }
+
+    #[Test]
     public function anUncreatableDirectoryIsReported(): void
     {
         mkdir($this->directory, 0o700);
@@ -124,5 +195,25 @@ final class FileProxyStoreTest extends TestCase
         } finally {
             restore_error_handler();
         }
+    }
+
+    private function foreignPrivateDirectory(): string
+    {
+        if ('Windows' === \PHP_OS_FAMILY) {
+            self::markTestSkipped('Windows has no POSIX directory owner.');
+        }
+        foreach (['/usr', '/bin', '/sbin', '/etc'] as $candidate) {
+            $permissions = fileperms($candidate);
+            if (false !== $permissions && 0 === ($permissions & 0o022) && fileowner($candidate) !== self::effectiveUid()) {
+                return $candidate;
+            }
+        }
+
+        self::markTestSkipped('No directory owned by another user without group or world write access found.');
+    }
+
+    private static function effectiveUid(): int|false
+    {
+        return function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
     }
 }

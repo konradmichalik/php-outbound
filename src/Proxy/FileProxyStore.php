@@ -17,13 +17,20 @@ use RuntimeException;
 
 use function bin2hex;
 use function file_put_contents;
+use function fileowner;
 use function fileperms;
+use function function_exists;
 use function is_dir;
 use function is_file;
+use function is_link;
 use function mkdir;
+use function posix_geteuid;
 use function random_bytes;
 use function rename;
 use function sprintf;
+use function unlink;
+
+use const PHP_OS_FAMILY;
 
 /**
  * FileProxyStore.
@@ -42,6 +49,10 @@ final readonly class FileProxyStore implements ProxyStore
 
     public function has(string $identifier): bool
     {
+        if (is_dir($this->directory)) {
+            $this->assertTrusted();
+        }
+
         return is_file($this->path($identifier));
     }
 
@@ -51,19 +62,41 @@ final readonly class FileProxyStore implements ProxyStore
             throw new RuntimeException(sprintf('Cannot create proxy directory "%s".', $this->directory), 1794700163);
         }
         $temporary = $this->path($identifier).'.'.bin2hex(random_bytes(8));
-        file_put_contents($temporary, $code);
-        rename($temporary, $this->path($identifier));
+        if (false === file_put_contents($temporary, $code) || !rename($temporary, $this->path($identifier))) {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+
+            throw new RuntimeException(sprintf('Cannot write proxy "%s" into directory "%s".', $identifier, $this->directory), 1794700245);
+        }
     }
 
     public function load(string $identifier): void
     {
-        // The files are executed. A directory other users can write to would let them plant code.
+        $this->assertTrusted();
+
+        require_once $this->path($identifier);
+    }
+
+    // The files are executed. A directory another user owns or can write to would let them plant code.
+    // fileperms() and fileowner() follow links, so a link in the shared temp directory could point at a directory of ours.
+    private function assertTrusted(): void
+    {
+        if (is_link($this->directory)) {
+            throw new RuntimeException(sprintf('Proxy directory "%s" is a symbolic link; refusing to load code through it.', $this->directory), 1794700246);
+        }
         $permissions = fileperms($this->directory);
         if (false === $permissions || 0 !== ($permissions & 0o022)) {
             throw new RuntimeException(sprintf('Proxy directory "%s" is writable by group or others; refusing to load code from it.', $this->directory), 1794700164);
         }
-
-        require_once $this->path($identifier);
+        // Without ext-posix the effective user is unknown: getmyuid() returns the owner of the script, not of the process.
+        if ('Windows' === PHP_OS_FAMILY || !function_exists('posix_geteuid')) {
+            return;
+        }
+        $owner = fileowner($this->directory);
+        if (false === $owner || $owner !== posix_geteuid()) {
+            throw new RuntimeException(sprintf('Proxy directory "%s" is owned by another user; refusing to load code from it.', $this->directory), 1794700244);
+        }
     }
 
     private function path(string $identifier): string

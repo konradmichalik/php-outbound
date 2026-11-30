@@ -60,6 +60,7 @@
 		"tomasvotruba/type-coverage": "^2.5"
 	},
 	"suggest": {
+		"ext-posix": "Lets FileProxyStore verify that its proxy directory belongs to the current user.",
 		"phpunit/phpunit": "Required for OutboundTestTrait."
 	},
 	"autoload": {
