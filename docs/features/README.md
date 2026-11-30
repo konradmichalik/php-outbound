@@ -47,7 +47,7 @@ public function find(int $id): ContactDto;
 public function update(int $id, #[Outbound\Body] ContactDto $contact): ContactDto;
 ```
 
-- The cache key covers URL, body, site language, principal and `#[Header]` parameters. On a method `#[Cache]` needs an idempotent endpoint; on a connection or resource it applies to the reading endpoints only
+- The cache key covers URL, body, site language, principal and `#[Header]` parameters. The language only counts when the connection sends it, so with `sendLanguage: false` all languages share one entry. On a method `#[Cache]` needs an idempotent endpoint; on a connection or resource it applies to the reading endpoints only
 - Tags and the remaining lifetime reach the page cache: `outbound:cache:flush crm` or a successful `update()` clears the data and every page showing it
 - `staleOnError` serves an expired entry while the API fails; such a page is cached for 10 s at most
 - Expired entries with an ETag are revalidated with `If-None-Match`; concurrent misses for the same key cause one API call

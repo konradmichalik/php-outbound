@@ -235,7 +235,9 @@ final class CacheLayer
 
     private function key(Execution $execution): string
     {
-        return CacheKey::for($execution->endpoint->key, $execution->request->url, $execution->identity, $this->context->language(), $this->variant($execution));
+        $language = $execution->connection->sentLanguage($this->context->language());
+
+        return CacheKey::for($execution->endpoint->key, $execution->request->url, $execution->identity, $language, $this->variant($execution));
     }
 
     /**

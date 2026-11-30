@@ -127,3 +127,20 @@ interface SearchApi extends ShopApi
     #[Outbound\Cache(lifetime: 60)]
     public function forTenant(#[Outbound\Header('X-Tenant')] string $tenant): ItemDto;
 }
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Outbound\Connection(baseUri: 'https://shop.example.com', sendLanguage: false)]
+interface MonolingualShopApi {}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Outbound\Resource('/catalog')]
+interface CatalogApi extends MonolingualShopApi
+{
+    #[Outbound\Get('/{id}')]
+    #[Outbound\Cache(lifetime: 60)]
+    public function find(int $id): ItemDto;
+}
