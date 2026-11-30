@@ -19,10 +19,10 @@ use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{IntranetApi, PrivateAddressApi, SmallLimitApi};
-use KonradMichalik\Outbound\Transport\SymfonyTransport;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use KonradMichalik\Outbound\Transport\{ProxyAddressClient, SymfonyTransport};
+use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\{MockHttpClient, NoPrivateNetworkHttpClient};
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 require_once __DIR__.'/../Fixtures/SecurityDefinitions.php';
@@ -35,6 +35,7 @@ require_once __DIR__.'/../Fixtures/SecurityDefinitions.php';
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[CoversClass(SymfonyTransport::class)]
+#[CoversClass(ProxyAddressClient::class)]
 final class TransportGuardsTest extends TestCase
 {
     /** @var list<array{method: string, url: string, options: array<mixed>}> */
@@ -95,6 +96,110 @@ final class TransportGuardsTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function proxyAddresses(): iterable
+    {
+        yield 'IPv4 literal' => ['http://10.0.0.10:3128', '10.0.0.10'];
+        yield 'IPv6 literal in another notation' => ['http://[fd00:0:0::10]:3128', 'fd00::10'];
+        yield 'host name' => ['http://localhost:3128', '127.0.0.1'];
+    }
+
+    #[Test]
+    #[DataProvider('proxyAddresses')]
+    public function theConfiguredProxyMayHaveAPrivateAddress(string $proxy, string $connectedTo): void
+    {
+        $api = $this->api(SmallLimitApi::class, static fn (): MockResponse => self::connectedTo($connectedTo), $proxy);
+
+        self::assertSame('ok', $api->blob());
+    }
+
+    #[Test]
+    public function theProxyStaysTrustedWithOtherOptions(): void
+    {
+        $client = (new ProxyAddressClient(new MockHttpClient(static fn (): MockResponse => self::connectedTo('10.0.0.10')), 'http://10.0.0.10:3128'))->withOptions(['timeout' => 5.0]);
+        $guarded = new NoPrivateNetworkHttpClient($client);
+
+        self::assertSame('ok', $guarded->request('GET', 'https://93.184.216.34/')->getContent());
+    }
+
+    #[Test]
+    public function aProxyHostNameMayResolveToAnIpv6Address(): void
+    {
+        $client = new ProxyAddressClient(new MockHttpClient(static fn (): MockResponse => self::connectedTo('fd00::10')), 'http://proxy.internal:3128', static fn (): array => ['fd00:0:0::10']);
+
+        self::assertSame('ok', (new NoPrivateNetworkHttpClient($client))->request('GET', 'https://93.184.216.34/')->getContent());
+    }
+
+    #[Test]
+    public function localhostResolvesToIpv6LoopbackWhereDnsKnowsIt(): void
+    {
+        if ([] === (dns_get_record('localhost', \DNS_AAAA) ?: [])) {
+            self::markTestSkipped('localhost has no AAAA record in DNS on this machine; dns_get_record does not read the hosts file.');
+        }
+        $api = $this->api(SmallLimitApi::class, static fn (): MockResponse => self::connectedTo('::1'), 'http://localhost:3128');
+
+        self::assertSame('ok', $api->blob());
+    }
+
+    #[Test]
+    public function theProxyAddressIsResolvedAgainForEveryRequest(): void
+    {
+        $answers = [['10.0.0.10'], ['10.0.0.20']];
+        $resolve = static function () use (&$answers): array {
+            return array_shift($answers) ?? [];
+        };
+        $client = new NoPrivateNetworkHttpClient(new ProxyAddressClient(new MockHttpClient([self::connectedTo('10.0.0.10'), self::connectedTo('10.0.0.20')]), 'http://proxy.internal:3128', $resolve));
+
+        self::assertSame('ok', $client->request('GET', 'https://93.184.216.34/')->getContent());
+        self::assertSame('ok', $client->request('GET', 'https://93.184.216.34/')->getContent());
+        self::assertSame([], $answers);
+    }
+
+    #[Test]
+    public function anotherPrivateAddressStaysBlockedBehindAProxy(): void
+    {
+        $api = $this->api(SmallLimitApi::class, static fn (): MockResponse => self::connectedTo('10.0.0.11'), 'http://10.0.0.10:3128');
+
+        $this->expectException(BlockedRequest::class);
+        $this->expectExceptionMessage('IP "10.0.0.11" is blocked');
+        $api->blob();
+    }
+
+    #[Test]
+    public function aProxyThatCannotBeResolvedExemptsNothing(): void
+    {
+        $api = $this->api(SmallLimitApi::class, static fn (): MockResponse => self::connectedTo('10.0.0.10'), 'http://proxy.invalid:3128');
+
+        $this->expectException(BlockedRequest::class);
+        $this->expectExceptionMessage('IP "10.0.0.10" is blocked');
+        $api->blob();
+    }
+
+    #[Test]
+    public function withoutAProxyAPrivateConnectedAddressIsBlocked(): void
+    {
+        $api = $this->api(SmallLimitApi::class, static fn (): MockResponse => self::connectedTo('10.0.0.10'));
+
+        $this->expectException(BlockedRequest::class);
+        $this->expectExceptionMessage('IP "10.0.0.10" is blocked');
+        $api->blob();
+    }
+
+    #[Test]
+    public function onlyGivenProxyOptionsAreSet(): void
+    {
+        self::assertSame([], SymfonyTransport::clientOptions());
+        self::assertSame(['proxy' => 'http://10.0.0.10:3128'], SymfonyTransport::clientOptions('http://10.0.0.10:3128', ''));
+        self::assertSame(['proxy' => 'http://10.0.0.10:3128', 'no_proxy' => 'localhost,.internal'], SymfonyTransport::clientOptions('http://10.0.0.10:3128', 'localhost,.internal'));
+    }
+
+    private static function connectedTo(string $ip): MockResponse
+    {
+        return new MockResponse('ok', ['response_headers' => ['content-type: text/plain'], 'primary_ip' => $ip]);
+    }
+
+    /**
      * @template T of object
      *
      * @param class-string<T>         $interface
@@ -102,7 +207,7 @@ final class TransportGuardsTest extends TestCase
      *
      * @return T
      */
-    private function api(string $interface, Closure $respond): object
+    private function api(string $interface, Closure $respond, ?string $proxy = null): object
     {
         $client = new MockHttpClient(function (string $method, string $url, array $options) use ($respond): MockResponse {
             $this->requests[] = ['method' => $method, 'url' => $url, 'options' => $options];
@@ -112,7 +217,7 @@ final class TransportGuardsTest extends TestCase
 
         return Outbound::create([$interface])
             ->withClock(new FakeClock())
-            ->withTransport(new SymfonyTransport($client))
+            ->withTransport(new SymfonyTransport(null === $proxy ? $client : new ProxyAddressClient($client, $proxy)))
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
             ->api($interface);
     }

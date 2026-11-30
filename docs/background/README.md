@@ -9,6 +9,7 @@ The compiler pass reads all API interfaces once and bakes their metadata into th
 ## Security model
 
 - HTTPS only; plain HTTP and private addresses only with `allowPrivateNetwork`, meant for intranet APIs
+- Behind an HTTP proxy the target host is still resolved and checked locally, but the proxy resolves the name again and connects itself, so there is no protection against DNS rebinding. The allowed hosts, HTTPS only and the proxy's own policy remain the primary controls. A proxy inside the private network usually reaches more internal hosts than a public one, so its own policy is the main control there: deny private destinations and allow CONNECT only to the ports you need. A proxy that an integration such as `typo3-outbound` passes to the transport is trusted because the administrator configured it: its address may be private, every other private address stays blocked, hosts from `no_proxy` included. A proxy only from the `HTTPS_PROXY` environment variable is not trusted, so one with a private address fails every call; `outbound:lint` warns when it is set
 - Every URL, next-page links included, must match the allowed hosts; ports other than 80 and 443 must be listed as `host:port` or be the port of a base URI from code or an environment variable, never one from settings
 - URLs from settings (base URI, token or login URL) need `allowedHosts`, enforced when the container is built
 - Redirects are off: a 3xx answer throws `ApiRedirected` naming the target; the response size is limited during and after the download
