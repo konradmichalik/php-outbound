@@ -49,7 +49,7 @@ final class LintCommand extends Command
         $this->setHelp(<<<'HELP'
             Reports declarations the container build accepts but that are probably unintended:
             a base URI from an environment variable or setting without allowedHosts, an HTTPS
-            proxy (the private network block cannot see behind it), verifyTls: false, an
+            proxy (DNS rebinding is not covered behind it), verifyTls: false, an
             #[InvalidatesCache] tag no #[Cache] sets, #[Retry] on an endpoint that is not
             idempotent, and a high maxPages. Invalid declarations never get here, they fail the build.
 
@@ -69,7 +69,7 @@ final class LintCommand extends Command
                 $warnings[] = sprintf('Connection %s: the base URI comes from %s without allowedHosts. Whoever controls that value decides where calls and credentials go.', $name, $definition->baseUri->describe());
             }
             if (false !== $proxy && '' !== $proxy && !$definition->allowPrivateNetwork) {
-                $warnings[] = sprintf('Connection %s: an HTTPS proxy is configured. NoPrivateNetworkHttpClient cannot verify the target address behind a proxy.', $name);
+                $warnings[] = sprintf('Connection %s: an HTTPS proxy is configured. The target host is still checked locally, but the address the proxy connects to is not visible, so DNS rebinding is not covered.', $name);
             }
             if (!$definition->verifyTls) {
                 $warnings[] = sprintf('Connection %s: verifyTls is false. This only takes effect in the Development context.', $name);

@@ -41,9 +41,32 @@ final class SymfonyTransport implements Transport
         private readonly HttpClientInterface $client,
     ) {}
 
-    public static function create(): self
+    /**
+     * A proxy given here is trusted: the private network block lets its address through.
+     */
+    public static function create(?string $proxy = null, ?string $noProxy = null): self
     {
-        return new self(HttpClient::create());
+        $client = HttpClient::create(self::clientOptions($proxy, $noProxy));
+
+        return new self(null === $proxy || '' === $proxy ? $client : new ProxyAddressClient($client, $proxy));
+    }
+
+    /**
+     * An empty no_proxy is left out, it would override the environment variable.
+     *
+     * @return array{proxy?: string, no_proxy?: string}
+     */
+    public static function clientOptions(?string $proxy = null, ?string $noProxy = null): array
+    {
+        $options = [];
+        if (null !== $proxy && '' !== $proxy) {
+            $options['proxy'] = $proxy;
+        }
+        if (null !== $noProxy && '' !== $noProxy) {
+            $options['no_proxy'] = $noProxy;
+        }
+
+        return $options;
     }
 
     public function request(Call $call): ResponseInterface
