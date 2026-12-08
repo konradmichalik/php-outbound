@@ -8,7 +8,7 @@ Guidance for coding agents working in this repository.
 
 - Namespace `KonradMichalik\Outbound\` maps to `src/`, tests use `KonradMichalik\Outbound\Tests\` in `tests/src/`
 - PHP: `~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0` (Composer platform pinned to 8.2)
-- Symfony: `^7.4`, or `^8.1` on PHP 8.4+. The 8.0 line has no release with the fixes of `symfony/http-client` (8.1.12) and `symfony/http-foundation` (8.1.11), so it is excluded. The platform pin keeps the lock on 7.4, the CI job `symfony-8` removes it to run against 8.x
+- Symfony: `^7.4`, or `^8.1` on PHP 8.4+. The 8.0 line has no release with the fixes of `symfony/http-client` (8.1.12) and `symfony/http-foundation` (8.1.11), so it is excluded. The platform pin keeps the lock on 7.4, the CI job `symfony-8` removes it to run against 8.x. To reproduce it locally, run `composer config --unset platform.php && composer update`, then restore `composer.json` and `composer.lock` before committing
 - Integrations live in their own packages: [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) requires this package. Nothing here may depend on a framework
 
 ## Structure
