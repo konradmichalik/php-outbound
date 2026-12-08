@@ -9,4 +9,4 @@ Four groups, in the order you meet them: declare an API, add the behaviour it ne
 | [Plain PHP](plain-php/README.md) | `Outbound::create()`, replaceable seams, commands, testing, demo |
 | [Background](background/README.md) | Architecture, security model, performance, comparison |
 
-Framework integrations: [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound).
+Framework integrations: [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) for TYPO3 and [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) for Symfony.
