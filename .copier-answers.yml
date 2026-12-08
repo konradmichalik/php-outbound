@@ -1,0 +1,19 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: 0.1.1
+_src_path: git@github.com:konradmichalik/php-package-template.git
+author_email: hej@konradmichalik.dev
+author_name: Konrad Michalik
+cgl: true
+composer_name: konradmichalik/php-outbound
+copyright_year: 2026
+description: 'Outbound - Declarative API clients for PHP: describe external APIs as
+    interfaces with attributes, with retries, caching, rate limits and safe defaults.'
+license: MIT
+maintainer: konradmichalik
+own_tests: false
+package_name: php-outbound
+php_max: '8.6'
+php_min: '8.2'
+php_namespace: KonradMichalik\Outbound
+rector: true
+vendor: konradmichalik

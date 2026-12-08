@@ -8,7 +8,7 @@
 [![CGL](https://img.shields.io/github/actions/workflow/status/konradmichalik/php-outbound/cgl.yml?label=cgl&logo=github)](https://github.com/konradmichalik/php-outbound/actions/workflows/cgl.yml)
 [![Tests](https://img.shields.io/github/actions/workflow/status/konradmichalik/php-outbound/tests.yml?label=tests&logo=github)](https://github.com/konradmichalik/php-outbound/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/coverallsCoverage/github/konradmichalik/php-outbound?logo=coveralls)](https://coveralls.io/github/konradmichalik/php-outbound)
-[![License](https://img.shields.io/packagist/l/konradmichalik/php-outbound)](LICENSE)
+[![License](https://img.shields.io/packagist/l/konradmichalik/php-outbound)](LICENSE.md)
 
 </div>
 
@@ -104,4 +104,4 @@ Please have a look at [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## ⭐ License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE.md).
