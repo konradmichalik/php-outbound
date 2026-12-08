@@ -15,7 +15,12 @@ namespace KonradMichalik\Outbound\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\Authentication;
 use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, RateLimit, Retry, Timeout};
-use KonradMichalik\Outbound\Value\Setting;
+use KonradMichalik\Outbound\Value\{Secret, Setting};
+
+use function array_filter;
+use function array_values;
+use function get_object_vars;
+use function is_array;
 
 /**
  * ConnectionMetadata.
@@ -44,12 +49,12 @@ final readonly class ConnectionMetadata
 
     /**
      * Key for state that belongs to the API behind the connection, such as the circuit breaker
-     * or a quota. A base URI from a setting points to a different API per scope, so those
-     * scopes must not share it; one base URI is one API for all scopes.
+     * or a quota. A base URI or credentials from settings point to a different API or account
+     * per scope, so those scopes must not share it; otherwise all scopes share one state.
      */
     public function stateScope(?string $scope): string
     {
-        return $this->definition->baseUri instanceof Setting && null !== $scope ? $this->name.'@'.$scope : $this->name;
+        return null !== $scope && $this->variesPerScope() ? $this->name.'@'.$scope : $this->name;
     }
 
     /**
@@ -67,5 +72,16 @@ final readonly class ConnectionMetadata
     public function withEtagTracking(): self
     {
         return new self($this->name, $this->interface, $this->definition, $this->auth, $this->retry, $this->timeout, $this->cache, $this->rateLimit, $this->circuitBreaker, true);
+    }
+
+    private function variesPerScope(): bool
+    {
+        $values = [$this->definition->baseUri, ...array_values($this->definition->headers)];
+        foreach (null !== $this->auth ? get_object_vars($this->auth) : [] as $value) {
+            // The TokenLogin body is an array of values.
+            $values = [...$values, ...(is_array($value) ? array_values($value) : [$value])];
+        }
+
+        return [] !== array_filter($values, static fn (mixed $value): bool => $value instanceof Setting || $value instanceof Secret);
     }
 }

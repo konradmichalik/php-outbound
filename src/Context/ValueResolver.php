@@ -19,6 +19,7 @@ use KonradMichalik\Outbound\Value\{Env, Secret, Setting, ValueSource};
 use function getenv;
 use function is_scalar;
 use function is_string;
+use function preg_match;
 use function rtrim;
 use function sprintf;
 use function str_starts_with;
@@ -29,7 +30,8 @@ use function substr;
  *
  * Resolves Env, Setting and Secret at call time. A Secret's setting must
  * hold a reference `env:NAME`; anything else is rejected, so a secret written
- * into settings.yaml by mistake fails loudly instead of being used.
+ * into settings.yaml by mistake fails loudly instead of being used. A reference
+ * to request data such as a header or the Basic auth password is rejected too.
  *
  * @internal
  *
@@ -37,6 +39,8 @@ use function substr;
  */
 final readonly class ValueResolver
 {
+    private const REQUEST_VARIABLES = '/^(HTTP_|REDIRECT_|PHP_AUTH_|SSL_CLIENT_|(QUERY_STRING|REQUEST_URI|REMOTE_USER|AUTH_TYPE|CONTENT_TYPE|CONTENT_LENGTH|PATH_INFO)$)/i';
+
     public function __construct(
         private CallContext $context,
     ) {}
@@ -88,6 +92,12 @@ final readonly class ValueResolver
             throw new MissingContext(sprintf('Setting "%s" must reference an environment variable as "env:NAME", not hold the secret itself.', $secret->key), 1794700054);
         }
 
-        return $this->env(new Env(substr($reference, 4)));
+        $name = substr($reference, 4);
+        // CGI and PHP put request data into $_SERVER, so such a reference would send a visitor's header or password on.
+        if (1 === preg_match(self::REQUEST_VARIABLES, $name)) {
+            throw new MissingContext(sprintf('Setting "%s" references "%s", request data and not an environment variable.', $secret->key, $name), 1794700247);
+        }
+
+        return $this->env(new Env($name));
     }
 }

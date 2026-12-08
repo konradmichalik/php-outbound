@@ -65,7 +65,7 @@ interface WeatherApi {}
 - An exhausted limit throws `ApiRateLimited` in web requests and waits in CLI. Quotas the API announces (`X-RateLimit-Remaining`/`-Reset`) count the same way
 - An open breaker fails fast with `ApiUnavailable` without touching the network
 - Retries need a rate limit token and a closed breaker like the first request
-- State is shared by all scopes; with a base URI from a setting, every scope keeps its own
+- State is shared by all scopes; with a base URI or credentials from a setting or secret, every scope keeps its own
 
 ## Pagination
 

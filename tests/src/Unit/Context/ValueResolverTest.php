@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Context;
 use KonradMichalik\Outbound\Context\{StaticCallContext, ValueResolver};
 use KonradMichalik\Outbound\Exception\MissingContext;
 use KonradMichalik\Outbound\Value\{Env, Secret, Setting};
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,6 +49,28 @@ final class ValueResolverTest extends TestCase
     {
         $this->expectExceptionCode(1794700054);
         (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'plain-secret'])))->resolve(new Secret('crm.token'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function requestVariables(): iterable
+    {
+        yield 'request header' => ['http_cookie'];
+        yield 'basic auth password' => ['PHP_AUTH_PW'];
+        yield 'header after an Apache rewrite' => ['REDIRECT_HTTP_AUTHORIZATION'];
+        yield 'query string' => ['QUERY_STRING'];
+        yield 'request URI' => ['REQUEST_URI'];
+        yield 'authenticated user' => ['REMOTE_USER'];
+        yield 'client certificate' => ['SSL_CLIENT_CERT'];
+    }
+
+    #[Test]
+    #[DataProvider('requestVariables')]
+    public function aSecretCannotReferenceRequestData(string $name): void
+    {
+        $this->expectExceptionCode(1794700247);
+        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:'.$name])))->resolve(new Secret('crm.token'));
     }
 
     #[Test]

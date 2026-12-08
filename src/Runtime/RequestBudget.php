@@ -15,6 +15,7 @@ namespace KonradMichalik\Outbound\Runtime;
 
 use KonradMichalik\Outbound\Context\ExecutionContext;
 use KonradMichalik\Outbound\Support\Clock;
+use Symfony\Contracts\Service\ResetInterface;
 
 use function max;
 use function min;
@@ -31,7 +32,7 @@ use const INF;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final class RequestBudget
+final class RequestBudget implements ResetInterface
 {
     private ?float $startedAt = null;
 
@@ -72,5 +73,13 @@ final class RequestBudget
     public function retryAfterCap(): float
     {
         return $this->context->isWeb() ? $this->settings->webRetryAfterCap : $this->settings->cliRetryAfterCap;
+    }
+
+    /**
+     * Starts the budget of the next request in a process that serves several, such as a worker.
+     */
+    public function reset(): void
+    {
+        $this->startedAt = null;
     }
 }
