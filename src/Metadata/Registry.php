@@ -16,7 +16,10 @@ namespace KonradMichalik\Outbound\Metadata;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use ReflectionClass;
 
+use function array_diff;
 use function array_keys;
+use function array_unique;
+use function array_values;
 use function serialize;
 use function sprintf;
 use function unserialize;
@@ -27,6 +30,7 @@ use function unserialize;
  * All connections and endpoints known to the installation. Built once while the
  * container is compiled and stored as serialized chunks per interface, so a
  * request only materializes the metadata of the interfaces it actually calls.
+ * Without a container, `Outbound` grows it with `register()` as interfaces are used.
  *
  * @internal
  *
@@ -46,10 +50,32 @@ final class Registry
      * @param array<class-string, string> $interfaces       Interface => connection name
      */
     public function __construct(
-        private readonly array $connectionChunks,
-        private readonly array $endpointChunks,
-        private readonly array $interfaces,
+        private array $connectionChunks,
+        private array $endpointChunks,
+        private array $interfaces,
     ) {}
+
+    /**
+     * Adds interfaces to a registry that is already in use. The whole set is validated again, so
+     * name collisions and base interfaces with endpoints are caught in any registration order,
+     * and the registry stays untouched when validation fails.
+     *
+     * @param class-string ...$interfaces
+     */
+    public function register(string ...$interfaces): void
+    {
+        $missing = array_values(array_diff(array_unique($interfaces), $this->interfaces()));
+        if ([] === $missing) {
+            return;
+        }
+
+        $built = self::build([...$this->interfaces(), ...$missing]);
+        $this->connectionChunks = $built->connectionChunks;
+        $this->endpointChunks = $built->endpointChunks;
+        $this->interfaces = $built->interfaces;
+        $this->connections = [];
+        $this->endpoints = [];
+    }
 
     /**
      * @param list<class-string> $interfaces

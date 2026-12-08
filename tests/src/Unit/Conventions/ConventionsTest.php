@@ -167,7 +167,7 @@ final class ConventionsTest extends TestCase
 
     private function api(?Transport $transport = null): DocumentsApi
     {
-        return Outbound::create([DocumentsApi::class])
+        return Outbound::create()->register(DocumentsApi::class)
             ->withTransport($transport ?? $this->mock)
             ->withClock($this->clock)
             ->withStateStore($this->store)

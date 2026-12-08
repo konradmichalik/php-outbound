@@ -30,7 +30,7 @@ final class PetstoreKernel
 
     public static function create(Transport $transport, FakeClock $clock, ?RecordingTagReporter $reporter = null, bool $web = true): Outbound
     {
-        return Outbound::create([PetApi::class, StoreApi::class, UserApi::class])
+        return Outbound::create()->register(PetApi::class, StoreApi::class, UserApi::class)
             ->withTransport($transport)
             ->withClock($clock)
             ->withExecutionContext(new SapiExecutionContext($web))

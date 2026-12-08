@@ -310,7 +310,7 @@ final class CacheBehaviourTest extends TestCase
      */
     private function inLanguage(string $interface, string $language): object
     {
-        return Outbound::create([$interface])
+        return Outbound::create()->register($interface)
             ->withTransport($this->mock)
             ->withClock($this->clock)
             ->withCache($this->cache)
@@ -321,7 +321,7 @@ final class CacheBehaviourTest extends TestCase
 
     private function searchApi(): SearchApi
     {
-        return Outbound::create([SearchApi::class])
+        return Outbound::create()->register(SearchApi::class)
             ->withTransport($this->mock)
             ->withClock($this->clock)
             ->withCache($this->cache)
@@ -332,7 +332,7 @@ final class CacheBehaviourTest extends TestCase
 
     private function api(?CacheLock $lock = null): ProductsApi
     {
-        $outbound = Outbound::create([ProductsApi::class])
+        $outbound = Outbound::create()->register(ProductsApi::class)
             ->withTransport($this->mock)
             ->withClock($this->clock)
             ->withCache($this->cache)

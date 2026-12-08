@@ -102,7 +102,7 @@ final class CallCommandTest extends TestCase
         $mock = new MockTransport();
         $tokens = new TokenProvider($mock, $store, $values, $context, $clock, new RequestBudget($settings, $execution, $clock));
         $calls = new CallFactory(new RequestBuilder($values, $context), new Authenticator($values, $tokens, $context), $store, $execution, $settings);
-        $outbound = Outbound::create([QueryCommandApi::class])->withTransport($mock)->withClock($clock)->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
+        $outbound = Outbound::create()->register(QueryCommandApi::class)->withTransport($mock)->withClock($clock)->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
 
         return new CommandTester(new CallCommand($outbound->registry(), new EndpointLocator($outbound->registry()), $outbound->invoker(), $calls, $scopes));
     }

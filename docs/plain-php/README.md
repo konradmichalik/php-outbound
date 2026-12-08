@@ -5,11 +5,14 @@
 ```php
 use KonradMichalik\Outbound\Outbound;
 
-$outbound = Outbound::create([ContactsApi::class]);
+$outbound = Outbound::create();
 $contacts = $outbound->api(ContactsApi::class);
+$deals = $outbound->api(DealsApi::class);
 
 $contact = $contacts->find(42);
 ```
+
+`api()` registers an interface on first use and validates it right away, so an invalid declaration throws there and not on the first call. `register(string ...$interfaces)` checks several declarations up front, e.g. in tests. The console commands only see registered interfaces, so call `register()` for all of them before wiring the commands. The same applies to `ifMatch`: ETags are remembered only once an interface of the connection with an `ifMatch` endpoint is registered, so a GET made before that cannot feed a later `If-Match`. Register such interfaces together before the first call. The `with*` methods return clones that share one registry.
 
 Defaults are in-memory implementations, so cache and breaker state live for one process. Replace what you need with the `with*` methods:
 
@@ -52,7 +55,7 @@ The Symfony Console commands in `Command\` (`outbound:debug`, `outbound:lint`, `
 $mock = new MockTransport();
 $mock->on(ContactsApi::class, 'find', ['id' => 42])->respondWithFixture(__DIR__.'/contact.json');
 
-$contacts = Outbound::create([ContactsApi::class])->withTransport($mock)->api(ContactsApi::class);
+$contacts = Outbound::create()->withTransport($mock)->api(ContactsApi::class);
 ```
 
 `OutboundTestTrait` routes all outbound calls of a test with a booted container to a `MockTransport`. The integration decorates the transport with `SwitchableTransport` in its test context.

@@ -44,7 +44,7 @@ final class TokenBudgetTest extends TestCase
         $mock = new MockTransport();
         $mock->onKey('token_budget::token')->respondWithJson(['access_token' => 'first', 'expires_in' => 31])->respondWithJson(['access_token' => 'second', 'expires_in' => 31]);
         $mock->on(TokenBudgetApi::class, 'find')->respondWithJson('one')->respondWithJson('two');
-        $api = Outbound::create([TokenBudgetApi::class])
+        $api = Outbound::create()->register(TokenBudgetApi::class)
             ->withTransport($mock)
             ->withClock($clock)
             ->withExecutionContext(new SapiExecutionContext(true))
@@ -68,7 +68,7 @@ final class TokenBudgetTest extends TestCase
         $mock = new MockTransport();
         $mock->onKey('token_budget::token')->respondWithJson(['access_token' => 'first', 'expires_in' => 3600])->respondWithJson(['access_token' => 'second', 'expires_in' => 3600])->respondWithJson(['access_token' => 'third', 'expires_in' => 3600]);
         $mock->on(TokenBudgetApi::class, 'find')->respondWith(401)->respondWith(401)->respondWithJson('one');
-        $api = Outbound::create([TokenBudgetApi::class])
+        $api = Outbound::create()->register(TokenBudgetApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withExecutionContext(new SapiExecutionContext(false))
@@ -92,7 +92,7 @@ final class TokenBudgetTest extends TestCase
         $mock = new MockTransport();
         $mock->onKey('token_budget::token')->respondWithJson(['access_token' => 'first', 'expires_in' => '3600'])->respondWithJson(['access_token' => 'second', 'expires_in' => '3600']);
         $mock->on(TokenBudgetApi::class, 'find')->respondWithJson('one')->respondWithJson('two');
-        $api = Outbound::create([TokenBudgetApi::class])
+        $api = Outbound::create()->register(TokenBudgetApi::class)
             ->withTransport($mock)
             ->withClock($clock)
             ->withExecutionContext(new SapiExecutionContext(false))

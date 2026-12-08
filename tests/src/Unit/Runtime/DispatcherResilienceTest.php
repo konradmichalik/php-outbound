@@ -316,7 +316,7 @@ final class DispatcherResilienceTest extends TestCase
      */
     private function outbound(string $interface, ?Settings $settings = null): Outbound
     {
-        $outbound = Outbound::create([$interface])
+        $outbound = Outbound::create()->register($interface)
             ->withClock($this->clock)
             ->withTransport($this->transport)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));

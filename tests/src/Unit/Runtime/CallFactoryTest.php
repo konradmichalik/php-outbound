@@ -77,7 +77,7 @@ final class CallFactoryTest extends TestCase
     {
         $transport = new MockTransport();
         $transport->on($interface, 'ping')->respondWith(200, 'ok', ['content-type' => 'text/plain']);
-        Outbound::create([$interface])
+        Outbound::create()->register($interface)
             ->withClock(new FakeClock())
             ->withSettings($settings)
             ->withExecutionContext($execution)

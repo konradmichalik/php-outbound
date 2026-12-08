@@ -230,7 +230,7 @@ final class CacheLayerStaleTest extends TestCase
 
     private function outbound(): Outbound
     {
-        return Outbound::create([DocumentApi::class])
+        return Outbound::create()->register(DocumentApi::class)
             ->withClock($this->clock)
             ->withTransport($this->transport)
             ->withCache($this->cache)

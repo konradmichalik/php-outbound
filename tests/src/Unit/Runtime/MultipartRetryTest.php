@@ -84,7 +84,7 @@ final class MultipartRetryTest extends TestCase
         file_put_contents($path, 'from-disk');
 
         try {
-            return Outbound::create([UploadApi::class])
+            return Outbound::create()->register(UploadApi::class)
                 ->withClock(new FakeClock())
                 ->withTransport($transport)
                 ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))

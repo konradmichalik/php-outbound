@@ -84,7 +84,7 @@ final class HeaderValueTest extends TestCase
             return new MockResponse('ok', ['response_headers' => ['content-type: text/plain']]);
         });
 
-        return Outbound::create([StaticHeaderApi::class])
+        return Outbound::create()->register(StaticHeaderApi::class)
             ->withClock(new FakeClock())
             ->withTransport(new SymfonyTransport($client))
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
