@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Metadata;
 
+use KonradMichalik\Outbound\Attribute\Resource;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use ReflectionClass;
 
@@ -58,13 +59,15 @@ final class Registry
     /**
      * Adds interfaces to a registry that is already in use. The whole set is validated again, so
      * name collisions and base interfaces with endpoints are caught in any registration order,
-     * and the registry stays untouched when validation fails.
+     * and the registry stays untouched when validation fails. Names are canonicalized and resource
+     * ancestors come along, because the generated proxy dispatches an inherited endpoint under the
+     * interface that declares it.
      *
      * @param class-string ...$interfaces
      */
     public function register(string ...$interfaces): void
     {
-        $missing = array_values(array_diff(array_unique($interfaces), $this->interfaces()));
+        $missing = array_values(array_diff(self::withResourceAncestors($interfaces), $this->interfaces()));
         if ([] === $missing) {
             return;
         }
@@ -210,5 +213,26 @@ final class Registry
     public function connectionNames(): array
     {
         return array_keys($this->connectionChunks);
+    }
+
+    /**
+     * @param array<class-string> $interfaces
+     *
+     * @return list<class-string>
+     */
+    private static function withResourceAncestors(array $interfaces): array
+    {
+        $names = [];
+        foreach ($interfaces as $interfaceName) {
+            $interface = new ReflectionClass($interfaceName);
+            $names[] = $interface->getName();
+            foreach ($interface->getInterfaces() as $parent) {
+                if ([] !== $parent->getAttributes(Resource::class)) {
+                    $names[] = $parent->getName();
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 }

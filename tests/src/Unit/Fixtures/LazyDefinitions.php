@@ -62,3 +62,19 @@ interface LazyGuardedApi extends LazyBaseApi
     #[Outbound\Put('/{id}', ifMatch: true)]
     public function update(int $id): array;
 }
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Outbound\Resource('/parents')]
+interface LazyParentApi extends LazyBaseApi
+{
+    #[Outbound\Get('/{id}')]
+    public function find(int $id): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Outbound\Resource('/children')]
+interface LazyChildApi extends LazyParentApi {}

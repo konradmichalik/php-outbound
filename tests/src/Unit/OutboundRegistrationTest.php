@@ -16,8 +16,10 @@ namespace KonradMichalik\Outbound\Tests\Unit;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
+use KonradMichalik\Outbound\Proxy\FileProxyStore;
+use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\{ExtendsWithEndpointsApi, ItemsApi, LazyGuardedApi, LazyPlainApi, OrphanApi, SharedNameOneApi, SharedNameTwoApi, WithEndpointsApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\{ExtendsWithEndpointsApi, ItemsApi, LazyChildApi, LazyGuardedApi, LazyParentApi, LazyPlainApi, OrphanApi, SharedNameOneApi, SharedNameTwoApi, WithEndpointsApi};
 use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -157,5 +159,30 @@ final class OutboundRegistrationTest extends TestCase
         $clone->api(ItemsApi::class);
 
         self::assertSame([ItemsApi::class], $outbound->registry()->interfaces());
+    }
+
+    #[Test]
+    public function aNameWithALeadingBackslashOrOtherCaseRegistersTheCanonicalInterface(): void
+    {
+        $outbound = Outbound::create();
+
+        $outbound->api('\\'.ItemsApi::class);
+        $outbound->api(strtolower(ItemsApi::class));
+
+        self::assertSame([ItemsApi::class], $outbound->registry()->interfaces());
+    }
+
+    #[Test]
+    public function aResourceThatInheritsEndpointsAlsoRegistersItsResourceAncestor(): void
+    {
+        $mock = new MockTransport();
+        $mock->on(LazyParentApi::class, 'find')->respondWithJson('found');
+        $outbound = Outbound::create()
+            ->withTransport($mock)
+            ->withClock(new FakeClock())
+            ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
+
+        self::assertSame('found', $outbound->api(LazyChildApi::class)->find(1));
+        self::assertEqualsCanonicalizing([LazyChildApi::class, LazyParentApi::class], $outbound->registry()->interfaces());
     }
 }
