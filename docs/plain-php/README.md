@@ -24,6 +24,7 @@ Defaults are in-memory implementations, so cache and breaker state live for one 
 | Miss lock | `Cache\CacheLock` | `InMemoryCacheLock` |
 | Tag flush after writes | `Cache\CacheInvalidator` | `ResponseCacheInvalidator` |
 | Page cache tags | `Cache\CacheTagReporter` | `NullCacheTagReporter` |
+| Call records for profilers | `Observer\CallObserver` | `NullCallObserver` |
 | Scope, settings, language | `Context\CallContext` | `StaticCallContext` |
 | Development or production | `Context\ExecutionContext` | `SapiExecutionContext` |
 | Generated proxy code | `Proxy\ProxyStore` | `FileProxyStore` in the temp directory |
@@ -37,6 +38,19 @@ $outbound = $outbound->withCallContext(new StaticCallContext(
     scope: 'tenant-a',
     settings: ['crm.baseUri' => 'https://crm.example.com', 'crm.token' => 'env:CRM_TOKEN'],
 ));
+```
+
+A `CallObserver` receives one `CallRecord` per finished call, cache hits and failures included: endpoint, connection, method, URL, status, duration, retries, cache outcome and the error. The cache outcome is `hit` (also for a call that joined a running request for the same entry), `miss`, `stale` or `revalidated`, and `null` when the endpoint is not cached or the call failed. The error covers failures before an answer arrived, such as an open breaker, an exhausted budget or a network error. An error status is recorded as status; mapping it or the body to an exception happens afterwards. A `Deferred` that is never read leaves no record. Credentials and sensitive query keys in the URL are masked, other path and query values are not, so keep records in debug tooling:
+
+```php
+use KonradMichalik\Outbound\Observer\{CallObserver, CallRecord};
+
+$outbound = $outbound->withCallObserver(new class implements CallObserver {
+    public function observe(CallRecord $record): void
+    {
+        printf("%s %s %s in %.0f ms\n", $record->method, $record->url, $record->status ?? $record->error, $record->duration * 1000);
+    }
+});
 ```
 
 ## Dependency injection

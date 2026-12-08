@@ -301,13 +301,13 @@ parameters:
 			path: src/Proxy/ProxyGenerator.php
 
 		-
-			message: '#^Class cognitive complexity is 50, keep it under 40$#'
+			message: '#^Class cognitive complexity is 53, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Runtime/CacheLayer.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:begin\(\)" is 20, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:open\(\)" is 20, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/CacheLayer.php

@@ -19,9 +19,10 @@ use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext, SapiExecutio
 use KonradMichalik\Outbound\Http\RequestBuilder;
 use KonradMichalik\Outbound\Mapping\{ResponseMapper, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
+use KonradMichalik\Outbound\Observer\{CallObserver, NullCallObserver};
 use KonradMichalik\Outbound\Proxy\{FileProxyStore, ProxyFactory, ProxyStore};
 use KonradMichalik\Outbound\Resilience\{CircuitBreaker, InMemoryStateStore, RateLimitGuard, StateStore};
-use KonradMichalik\Outbound\Runtime\{CacheLayer, CallFactory, ConventionObserver, Dispatcher, EndpointInvoker, Paginator, RequestBudget, ResultMapper, Settings};
+use KonradMichalik\Outbound\Runtime\{CacheLayer, CallFactory, CallRecorder, ConventionObserver, Dispatcher, EndpointInvoker, Paginator, RequestBudget, ResultMapper, Settings};
 use KonradMichalik\Outbound\Support\{Clock, SystemClock};
 use KonradMichalik\Outbound\Transport\{SymfonyTransport, Transport};
 use Psr\Log\{LoggerInterface, NullLogger};
@@ -72,6 +73,7 @@ final class Outbound
         private ResponseMapper $mapper,
         private StorageInterface $rateLimitStorage,
         private CacheLock $cacheLock,
+        private CallObserver $observer,
         private ?CacheInvalidator $invalidator = null,
     ) {}
 
@@ -92,6 +94,7 @@ final class Outbound
             new ValinorMapper(),
             new InMemoryStorage(),
             new InMemoryCacheLock(),
+            new NullCallObserver(),
         );
     }
 
@@ -123,6 +126,11 @@ final class Outbound
     public function withCacheTagReporter(CacheTagReporter $reporter): self
     {
         return $this->with('reporter', $reporter);
+    }
+
+    public function withCallObserver(CallObserver $observer): self
+    {
+        return $this->with('observer', $observer);
     }
 
     public function withCallContext(CallContext $context): self
@@ -211,7 +219,7 @@ final class Outbound
             $this->logger,
         );
         $calls = new CallFactory(new RequestBuilder($values, $this->context), $authenticator, $this->store, $this->execution, $this->settings);
-        $layer = new CacheLayer($dispatcher, $this->cache, $this->reporter, $this->invalidator ?? new ResponseCacheInvalidator($this->cache), $this->cacheLock, $budget, $this->store, $this->context, $this->clock, $this->logger);
+        $layer = new CacheLayer($dispatcher, $this->cache, $this->reporter, $this->invalidator ?? new ResponseCacheInvalidator($this->cache), $this->cacheLock, $budget, $this->store, $this->context, $this->clock, $this->logger, new CallRecorder($this->observer, $this->clock));
         $results = new ResultMapper($this->mapper, $this->logger);
 
         return new EndpointInvoker($this->registry, $calls, $layer, $results, new Paginator($calls, $layer, $results, $this->logger));

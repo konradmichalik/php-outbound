@@ -54,12 +54,12 @@ final readonly class Dispatcher
         private LoggerInterface $logger,
     ) {}
 
-    public function start(Execution $execution): Pending
+    public function start(Execution $execution, float $startedAt): Pending
     {
         $this->breaker->guard($execution->connection, $execution->endpoint->key);
         $this->rateLimit->acquire($execution->connection, $execution->endpoint->key);
 
-        return new Pending($execution, $this->send($execution), $this->clock->now());
+        return new Pending($execution, $this->send($execution), $startedAt);
     }
 
     public function wait(Pending $pending): Result
@@ -121,7 +121,7 @@ final readonly class Dispatcher
             $this->logger->warning('{endpoint} still answered {status} after {retries} retries.', ['endpoint' => $execution->endpoint->key, 'status' => $status, 'retries' => $retries]);
         }
 
-        return new Result($status, $headers, $body, $execution->request->url, $retries, false, $response);
+        return new Result($status, $headers, $body, $execution->request->url, $retries, null, $response);
     }
 
     private function retry(Execution $execution, RetryPolicy $policy, int $attempt, ?int $status, ?string $retryAfter): bool
