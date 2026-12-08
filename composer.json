@@ -38,6 +38,7 @@
 		"symfony/http-foundation": "^7.4.23",
 		"symfony/mime": "^7.4",
 		"symfony/rate-limiter": "^7.4.23",
+		"symfony/service-contracts": "^3.5",
 		"symfony/yaml": "^7.4"
 	},
 	"require-dev": {
