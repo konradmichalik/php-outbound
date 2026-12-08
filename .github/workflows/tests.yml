@@ -18,3 +18,40 @@ jobs:
     with:
       php-versions: '["8.2", "8.3", "8.4", "8.5", "8.6"]'
       dependencies: '["highest", "lowest"]'
+
+  symfony-8:
+    name: Tests (PHP ${{ matrix.php-version }} & Symfony 8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: composer:v2
+          coverage: none
+
+      # The platform pin to PHP 8.2 would resolve Symfony 7.4 on every PHP version
+      - name: Lift the platform pin
+        run: composer config --unset platform.php
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+        with:
+          dependency-versions: highest
+
+      - name: Check for Symfony 8
+        run: composer show symfony/console | grep -E '^versions\s*:.*\* v?8\.'
+
+      - name: Run tests
+        run: composer test
