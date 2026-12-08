@@ -98,6 +98,12 @@ See [Defining endpoints](docs/endpoints/README.md) for connections, resources, p
 
 Full documentation lives in [`docs/`](docs/README.md): [defining endpoints](docs/endpoints/README.md), [features](docs/features/README.md), [plain PHP usage](docs/plain-php/README.md) and [background](docs/background/README.md).
 
+> [!TIP]
+> Running it in TYPO3? <img src="https://github.com/konradmichalik/typo3-outbound/raw/main/Resources/Public/Icons/Extension.png?raw=true" width="16" height="16" alt=""> [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) wires it into TYPO3 and ties the responses to the page cache.
+
+> [!TIP]
+> Running it in Symfony? <img src="https://github.com/konradmichalik/symfony-outbound-bundle/raw/main/icon.png?raw=true" width="16" height="16" alt=""> [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) autowires your API interfaces and uses the caches of your application.
+
 ## 🧑‍💻 Contributing
 
 Please have a look at [`CONTRIBUTING.md`](CONTRIBUTING.md).
