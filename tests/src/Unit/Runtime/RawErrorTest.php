@@ -40,7 +40,7 @@ final class RawErrorTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(DownloadsApi::class, 'download')->respondWithJson(['title' => 'Not Found', 'detail' => 'No file 7'], 404, ['content-type' => 'application/problem+json']);
-        $api = Outbound::create([DownloadsApi::class])
+        $api = Outbound::create()->register(DownloadsApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
@@ -59,7 +59,7 @@ final class RawErrorTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(SmallDownloadsApi::class, 'download')->respondWith(503, str_repeat('x', 500));
-        $api = Outbound::create([SmallDownloadsApi::class])
+        $api = Outbound::create()->register(SmallDownloadsApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))

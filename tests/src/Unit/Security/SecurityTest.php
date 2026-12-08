@@ -311,7 +311,7 @@ final class SecurityTest extends TestCase
      */
     private function outbound(array $interfaces): Outbound
     {
-        return Outbound::create($interfaces)
+        return Outbound::create()->register(...$interfaces)
             ->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
     }

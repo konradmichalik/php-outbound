@@ -42,7 +42,7 @@ final class ErrorLogTest extends TestCase
         $logger = new RecordingLogger();
         $mock = new MockTransport();
         $mock->on(ItemsApi::class, 'find')->respondWithJson(['title' => 'Invalid', 'submitted' => ['email' => 'jane.doe@example.com']], 422);
-        $api = Outbound::create([ItemsApi::class])
+        $api = Outbound::create()->register(ItemsApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withLogger($logger)
@@ -64,7 +64,7 @@ final class ErrorLogTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(ItemsApi::class, 'find')->respondWithJson(['id' => 'jane.doe@example.com']);
-        $api = Outbound::create([ItemsApi::class])
+        $api = Outbound::create()->register(ItemsApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
@@ -87,7 +87,7 @@ final class ErrorLogTest extends TestCase
         $logger = new RecordingLogger();
         $mock = new MockTransport();
         $mock->on(ContactLookupApi::class, 'byEmail')->respondWithJson('found');
-        $api = Outbound::create([ContactLookupApi::class])
+        $api = Outbound::create()->register(ContactLookupApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withLogger($logger)

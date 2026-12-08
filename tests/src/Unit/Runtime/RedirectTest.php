@@ -40,7 +40,7 @@ final class RedirectTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(ItemsApi::class, 'find')->respondWith(301, '', ['location' => 'https://api.example.com/v2/items/1?api_key=s3cr3t']);
-        $api = Outbound::create([ItemsApi::class])
+        $api = Outbound::create()->register(ItemsApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))

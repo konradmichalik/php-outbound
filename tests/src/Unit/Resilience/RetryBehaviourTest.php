@@ -137,7 +137,7 @@ final class RetryBehaviourTest extends TestCase
 
     private function api(bool $web, ?Settings $settings = null): ItemsApi
     {
-        $outbound = Outbound::create([ItemsApi::class])
+        $outbound = Outbound::create()->register(ItemsApi::class)
             ->withTransport($this->mock)
             ->withClock($this->clock)
             ->withExecutionContext(new SapiExecutionContext($web))

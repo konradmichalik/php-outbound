@@ -42,7 +42,7 @@ final class RetryGuardsTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(LimitedApi::class, 'find')->respondWith(503)->respondWith(503)->respondWith(503)->respondWith(503);
-        $api = Outbound::create([LimitedApi::class])
+        $api = Outbound::create()->register(LimitedApi::class)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withExecutionContext(new SapiExecutionContext(true))
@@ -97,7 +97,7 @@ final class RetryGuardsTest extends TestCase
      */
     private function api(MockTransport $mock, string $interface): object
     {
-        return Outbound::create([$interface])
+        return Outbound::create()->register($interface)
             ->withTransport($mock)
             ->withClock(new FakeClock())
             ->withExecutionContext(new SapiExecutionContext(true))

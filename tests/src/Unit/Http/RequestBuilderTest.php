@@ -224,7 +224,7 @@ final class RequestBuilderTest extends TestCase
         };
 
         try {
-            Outbound::create([BuilderApi::class])
+            Outbound::create()->register(BuilderApi::class)
                 ->withClock(new FakeClock())
                 ->withTransport($recorder)
                 ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
@@ -259,7 +259,7 @@ final class RequestBuilderTest extends TestCase
 
     private function api(?StaticCallContext $context = null): BuilderApi
     {
-        $outbound = Outbound::create([BuilderApi::class])
+        $outbound = Outbound::create()->register(BuilderApi::class)
             ->withClock(new FakeClock())
             ->withTransport($this->transport)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));

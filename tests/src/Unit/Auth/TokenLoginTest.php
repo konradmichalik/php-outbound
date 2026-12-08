@@ -257,7 +257,7 @@ final class TokenLoginTest extends TestCase
      */
     private function api(string $interface): object
     {
-        return Outbound::create([$interface])
+        return Outbound::create()->register($interface)
             ->withTransport($this->mock)
             ->withClock($this->clock)
             ->withLogger($this->logger)

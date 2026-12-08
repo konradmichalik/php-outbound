@@ -62,7 +62,7 @@ final class RawArrayMappingTest extends TestCase
     {
         $mock = new MockTransport();
         $mock->on(StrictRawArraysApi::class, 'search')->respondWithJson(['content' => [['a' => 1]], 'totalPages' => 1]);
-        $api = Outbound::create([StrictRawArraysApi::class])
+        $api = Outbound::create()->register(StrictRawArraysApi::class)
             ->withTransport($mock)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
             ->api(StrictRawArraysApi::class);
@@ -74,7 +74,7 @@ final class RawArrayMappingTest extends TestCase
 
     private function api(MockTransport $mock): RawArraysApi
     {
-        return Outbound::create([RawArraysApi::class])
+        return Outbound::create()->register(RawArraysApi::class)
             ->withTransport($mock)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
             ->api(RawArraysApi::class);

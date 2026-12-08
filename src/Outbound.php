@@ -39,8 +39,12 @@ use function sys_get_temp_dir;
  * Composes the runtime without a DI container: for tests, scripts and use
  * outside TYPO3. Inside TYPO3 the same services are wired by the container.
  *
- *     $outbound = Outbound::create([ContactsApi::class])->withTransport($mock);
+ *     $outbound = Outbound::create()->withTransport($mock);
  *     $contacts = $outbound->api(ContactsApi::class);
+ *     $deals = $outbound->api(DealsApi::class);
+ *
+ * `api()` registers an interface on first use and validates it right away. All
+ * clones made by the `with*()` methods share one registry.
  *
  * @api
  *
@@ -71,13 +75,10 @@ final class Outbound
         private ?CacheInvalidator $invalidator = null,
     ) {}
 
-    /**
-     * @param list<class-string> $interfaces
-     */
-    public static function create(array $interfaces): self
+    public static function create(): self
     {
         return new self(
-            Registry::build($interfaces),
+            Registry::build([]),
             SymfonyTransport::create(),
             new InMemoryResponseCache(),
             new InMemoryStateStore(),
@@ -163,12 +164,25 @@ final class Outbound
      */
     public function api(string $interface): object
     {
+        $this->registry->register($interface);
         $this->proxies ??= new ProxyFactory($this->proxyStore, $this->invoker());
 
         /** @var T $proxy */
         $proxy = $this->instances[$interface] ??= $this->proxies->create($interface);
 
         return $proxy;
+    }
+
+    /**
+     * Validates declarations up front instead of on first use, e.g. in tests or commands.
+     *
+     * @param class-string ...$interfaces
+     */
+    public function register(string ...$interfaces): self
+    {
+        $this->registry->register(...$interfaces);
+
+        return $this;
     }
 
     public function registry(): Registry

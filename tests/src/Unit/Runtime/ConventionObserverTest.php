@@ -108,7 +108,7 @@ final class ConventionObserverTest extends TestCase
 
     private function api(): ResultApi
     {
-        return Outbound::create([ResultApi::class])
+        return Outbound::create()->register(ResultApi::class)
             ->withClock(new FakeClock())
             ->withLogger($this->logger)
             ->withStateStore($this->store)

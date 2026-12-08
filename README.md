@@ -65,7 +65,7 @@ Compose the runtime and call the method:
 ```php
 use KonradMichalik\Outbound\Outbound;
 
-$weather = Outbound::create([WeatherApi::class])->api(WeatherApi::class);
+$weather = Outbound::create()->api(WeatherApi::class);
 
 $temperature = $weather->forecast('Dresden')['temperature'];
 ```

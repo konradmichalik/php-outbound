@@ -36,7 +36,7 @@ require getenv('OUTBOUND_AUTOLOAD') ?: dirname(__DIR__, 3).'/vendor/autoload.php
 $mock = '1' === ($_GET['mock'] ?? getenv('OUTBOUND_DEMO_MOCK'));
 $storage = sys_get_temp_dir().'/outbound-demo/'.($mock ? 'mock' : 'live');
 $transport = new RecordingTransport($mock ? MockPetstore::create() : SymfonyTransport::create());
-$outbound = Outbound::create([PetApi::class, StoreApi::class])
+$outbound = Outbound::create()
     ->withTransport($transport)
     ->withExecutionContext(new SapiExecutionContext(web: true))
     ->withCache(new FileResponseCache($storage.'/cache'))

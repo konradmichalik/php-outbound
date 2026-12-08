@@ -363,7 +363,7 @@ final class ResultMapperTest extends TestCase
 
     private function api(): ResultApi
     {
-        return Outbound::create([ResultApi::class])
+        return Outbound::create()->register(ResultApi::class)
             ->withClock(new FakeClock())
             ->withTransport($this->transport)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))

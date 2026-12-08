@@ -126,7 +126,7 @@ final class PaginatorTest extends TestCase
 
     private function api(MockTransport $mock): ItemsApi
     {
-        return Outbound::create([ItemsApi::class])->withTransport($mock)->withClock(new FakeClock())
+        return Outbound::create()->register(ItemsApi::class)->withTransport($mock)->withClock(new FakeClock())
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))->api(ItemsApi::class);
     }
 }

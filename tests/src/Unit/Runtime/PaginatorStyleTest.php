@@ -143,7 +143,7 @@ final class PaginatorStyleTest extends TestCase
 
     private function api(): PagesApi
     {
-        return Outbound::create([PagesApi::class])
+        return Outbound::create()->register(PagesApi::class)
             ->withClock(new FakeClock())
             ->withTransport($this->transport)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
