@@ -31,15 +31,15 @@
 		"ext-tokenizer": "*",
 		"cuyz/valinor": "^2.7",
 		"psr/log": "^2.0 || ^3.0",
-		"symfony/console": "^7.4",
-		"symfony/dependency-injection": "^7.4",
-		"symfony/http-client": "^7.4.24",
+		"symfony/console": "^7.4 || ^8.1",
+		"symfony/dependency-injection": "^7.4 || ^8.1",
+		"symfony/http-client": "^7.4.24 || ^8.1.12",
 		"symfony/http-client-contracts": "^3.5",
-		"symfony/http-foundation": "^7.4.23",
-		"symfony/mime": "^7.4",
-		"symfony/rate-limiter": "^7.4.23",
+		"symfony/http-foundation": "^7.4.23 || ^8.1.11",
+		"symfony/mime": "^7.4 || ^8.1",
+		"symfony/rate-limiter": "^7.4.23 || ^8.1",
 		"symfony/service-contracts": "^3.5",
-		"symfony/yaml": "^7.4"
+		"symfony/yaml": "^7.4 || ^8.1"
 	},
 	"require-dev": {
 		"armin/editorconfig-cli": "^2.0",
@@ -56,7 +56,7 @@
 		"rector/rector": "^2.0",
 		"shipmonk/composer-dependency-analyser": "^1.8",
 		"spaze/phpstan-disallowed-calls": "^4.0",
-		"symfony/config": "^7.4",
+		"symfony/config": "^7.4 || ^8.1",
 		"tomasvotruba/cognitive-complexity": "^1.0",
 		"tomasvotruba/type-coverage": "^2.5"
 	},
