@@ -164,11 +164,14 @@ final class Outbound
      */
     public function api(string $interface): object
     {
-        $this->registry->register($interface);
-        $this->proxies ??= new ProxyFactory($this->proxyStore, $this->invoker());
+        if (!isset($this->instances[$interface])) {
+            $this->registry->register($interface);
+            $this->proxies ??= new ProxyFactory($this->proxyStore, $this->invoker());
+            $this->instances[$interface] = $this->proxies->create($interface);
+        }
 
         /** @var T $proxy */
-        $proxy = $this->instances[$interface] ??= $this->proxies->create($interface);
+        $proxy = $this->instances[$interface];
 
         return $proxy;
     }
