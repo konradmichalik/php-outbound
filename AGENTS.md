@@ -18,6 +18,7 @@ Guidance for coding agents working in this repository.
 - `src/DependencyInjection/`: `OutboundCompilerPass` and `OutboundServices::discover()` register interfaces and build the registry at compile time
 - `src/Proxy/`: proxy code generation and storage; generated code contains only reflection names and types, never attribute values
 - `src/Runtime/`: `EndpointInvoker` -> `CallFactory` -> `CacheLayer` -> `Dispatcher` -> `ResultMapper` / `Paginator`
+- `src/Observer/`: `CallObserver` receives one `CallRecord` per finished call from `CacheLayer`, for profilers
 - `src/Context/`: `CallContext` (scope, settings, language), `ScopeRunner`, `ExecutionContext`, `ValueResolver`
 - `src/Http/`, `src/Format/`, `src/Mapping/`, `src/Resilience/`, `src/Cache/`, `src/Auth/`, `src/Transport/`, `src/Support/`, `src/Value/`
 - `src/Codegen/`, `src/Command/`: generators and Symfony Console commands

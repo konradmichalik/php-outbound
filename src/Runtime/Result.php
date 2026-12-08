@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Runtime;
 
+use KonradMichalik\Outbound\Observer\CacheOutcome;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -35,7 +36,7 @@ final readonly class Result
         public string $body,
         public string $url,
         public int $retries = 0,
-        public bool $fromCache = false,
+        public ?CacheOutcome $cache = null,
         public ?ResponseInterface $response = null,
     ) {}
 
