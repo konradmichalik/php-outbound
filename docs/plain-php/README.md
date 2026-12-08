@@ -28,7 +28,7 @@ Defaults are in-memory implementations, so cache and breaker state live for one 
 | Development or production | `Context\ExecutionContext` | `SapiExecutionContext` |
 | Generated proxy code | `Proxy\ProxyStore` | `FileProxyStore` in the temp directory |
 
-A `CallContext` provides the scope that keeps breaker, rate limit and token state apart, and the settings behind `Setting` and `Secret`:
+A `CallContext` provides the settings behind `Setting` and `Secret`, and the scope that keeps token state apart. Breaker and rate limit state are kept apart per scope only when the base URI, default headers or credentials come from a setting or secret:
 
 ```php
 use KonradMichalik\Outbound\Context\StaticCallContext;

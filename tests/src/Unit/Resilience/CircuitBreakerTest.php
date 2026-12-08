@@ -13,13 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Resilience;
 
+use KonradMichalik\Outbound\Attribute\Auth\{Bearer, TokenLogin};
 use KonradMichalik\Outbound\Attribute\{CircuitBreaker as CircuitBreakerSettings, Connection};
 use KonradMichalik\Outbound\Exception\ApiUnavailable;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
 use KonradMichalik\Outbound\Resilience\{CircuitBreaker, InMemoryStateStore};
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, SwitchableCallContext};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\MyCRMApi;
-use KonradMichalik\Outbound\Value\Setting;
+use KonradMichalik\Outbound\Value\{Secret, Setting};
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -98,6 +99,43 @@ final class CircuitBreakerTest extends TestCase
     public function aConnectionWithASiteSpecificBaseUriTripsOnlyForItsSite(): void
     {
         $perSite = $this->connection('crm', new Connection(new Setting('crm.baseUri'), allowedHosts: ['crm.example.com']));
+        $this->recordFailures($perSite, 3);
+
+        $this->assertBlocked($perSite);
+        $this->context->site = 'site_b';
+        $this->breaker->guard($perSite, 'E');
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function aConnectionWithSiteSpecificCredentialsTripsOnlyForItsSite(): void
+    {
+        $perSite = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), new Bearer(new Secret('crm.token')), circuitBreaker: new CircuitBreakerSettings(failureThreshold: 3, cooldown: 30));
+        $this->recordFailures($perSite, 3);
+
+        $this->assertBlocked($perSite);
+        $this->context->site = 'site_b';
+        $this->breaker->guard($perSite, 'E');
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function aConnectionWithSiteSpecificLoginCredentialsTripsOnlyForItsSite(): void
+    {
+        $login = new TokenLogin('https://x/login', ['user' => 'api', 'password' => new Secret('crm.password')]);
+        $perSite = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), $login, circuitBreaker: new CircuitBreakerSettings(failureThreshold: 3, cooldown: 30));
+        $this->recordFailures($perSite, 3);
+
+        $this->assertBlocked($perSite);
+        $this->context->site = 'site_b';
+        $this->breaker->guard($perSite, 'E');
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function aConnectionWithASiteSpecificHeaderTripsOnlyForItsSite(): void
+    {
+        $perSite = $this->connection('crm', new Connection('https://x', headers: ['X-Api-Key' => new Secret('crm.key')]));
         $this->recordFailures($perSite, 3);
 
         $this->assertBlocked($perSite);
