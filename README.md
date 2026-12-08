@@ -36,13 +36,14 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 [![Packagist](https://img.shields.io/packagist/v/konradmichalik/php-outbound?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/php-outbound)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/konradmichalik/php-outbound?color=brightgreen)](https://packagist.org/packages/konradmichalik/php-outbound)
 
-Requires PHP 8.2+ and Symfony components 7.4. Symfony 8.1 and later is supported on PHP 8.4+.
+Requirements:
+
+- PHP 8.2+ with Symfony components 7.4
+- PHP 8.4+ with Symfony components 8.1 or later
 
 ```bash
 composer require konradmichalik/php-outbound
 ```
-
-Using TYPO3? Install [`konradmichalik/typo3-outbound`](https://github.com/konradmichalik/typo3-outbound), which builds on this package.
 
 ## 🚀 Quick start
 
@@ -96,7 +97,14 @@ See [Defining endpoints](docs/endpoints/README.md) for connections, resources, p
 
 ## 📚 Documentation
 
-Full documentation lives in [`docs/`](docs/README.md): [defining endpoints](docs/endpoints/README.md), [features](docs/features/README.md), [plain PHP usage](docs/plain-php/README.md) and [background](docs/background/README.md).
+Full documentation lives in [`docs/`](docs/README.md):
+
+| Part | What's inside |
+|------|---------------|
+| [Defining endpoints](docs/endpoints/README.md) | Connections, resources, endpoints, parameters, return types, DTOs, large APIs, naming |
+| [Features](docs/features/README.md) | Caching, retries and timeouts, rate limits, circuit breaker, pagination, formats, deferred calls, API conventions |
+| [Plain PHP](docs/plain-php/README.md) | `Outbound::create()`, replaceable seams, commands, testing, demo |
+| [Background](docs/background/README.md) | Architecture, security model, performance, comparison |
 
 > [!TIP]
 > Running it in TYPO3? <img src="https://github.com/konradmichalik/typo3-outbound/raw/main/Resources/Public/Icons/Extension.png?raw=true" width="16" height="16" alt=""> [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) wires it into TYPO3 and ties the responses to the page cache.
