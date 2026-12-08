@@ -1,6 +1,8 @@
-/.build
-/.idea
-/vendor
-/.php-cs-fixer.cache
-/.phpunit.result.cache
+.build/
+.idea/
+.php-cs-fixer.cache
+.phpunit.result.cache
+vendor/
+composer.lock
+.DS_Store
 MIGRATION.md
