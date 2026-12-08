@@ -43,10 +43,27 @@ final class SymfonyTransport implements Transport
 
     /**
      * A proxy given here is trusted: the private network block lets its address through.
+     *
+     * @api
      */
     public static function create(?string $proxy = null, ?string $noProxy = null): self
     {
-        $client = HttpClient::create(self::clientOptions($proxy, $noProxy));
+        return self::fromClient(HttpClient::create(), $proxy, $noProxy);
+    }
+
+    /**
+     * For a client a framework configured, such as a traced one. The private network block
+     * applies to it all the same; a proxy given here is trusted like in create(). A proxy
+     * set on the client itself is not, so a private one has to be passed here.
+     *
+     * @api
+     */
+    public static function fromClient(HttpClientInterface $client, ?string $proxy = null, ?string $noProxy = null): self
+    {
+        $options = self::clientOptions($proxy, $noProxy);
+        if ([] !== $options) {
+            $client = $client->withOptions($options);
+        }
 
         return new self(null === $proxy || '' === $proxy ? $client : new ProxyAddressClient($client, $proxy));
     }

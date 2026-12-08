@@ -217,7 +217,7 @@ final class TransportGuardsTest extends TestCase
 
         return Outbound::create()->register($interface)
             ->withClock(new FakeClock())
-            ->withTransport(new SymfonyTransport(null === $proxy ? $client : new ProxyAddressClient($client, $proxy)))
+            ->withTransport(SymfonyTransport::fromClient($client, $proxy))
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
             ->api($interface);
     }
