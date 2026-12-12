@@ -13,13 +13,24 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use KonradMichalik\Outbound\Enum\QueryStyle;
+
 use function array_map;
+use function array_unique;
+use function array_values;
 use function implode;
+use function in_array;
 use function mb_scrub;
+use function preg_match_all;
 use function preg_replace;
+use function sort;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function str_starts_with;
+use function strrpos;
+use function strtolower;
+use function substr;
 use function trim;
 use function usort;
 use function var_export;
@@ -103,5 +114,33 @@ final class ClassFile
         $imports = [] !== $uses ? implode("\n", array_map(static fn (string $use): string => 'use '.$use.';', $uses))."\n\n" : '';
 
         return sprintf("<?php\n\ndeclare(strict_types=1);\n\nnamespace %s;\n\n%s%s", $namespace, $imports, $body);
+    }
+
+    /**
+     * Attributes are built as `#[Outbound\Name` and imported here by their own name. A name
+     * that clashes with an imported or declared class stays fully qualified instead.
+     *
+     * @param list<string> $uses
+     */
+    public static function withAttributes(string $namespace, string $body, array $uses, string ...$declared): string
+    {
+        $taken = array_map(strtolower(...), [...$declared, ...array_map(static fn (string $use): string => substr($use, (int) strrpos('\\'.$use, '\\')), $uses)]);
+        preg_match_all('/#\[Outbound\\\\(\w+)/', $body, $matches);
+        foreach (array_unique($matches[1]) as $name) {
+            $class = 'KonradMichalik\\Outbound\\Attribute\\'.$name;
+            if (in_array(strtolower($name), $taken, true)) {
+                $body = (string) preg_replace('/#\\[Outbound\\\\'.$name.'\\b/', '#[\\\\'.str_replace('\\', '\\\\', $class), $body);
+                continue;
+            }
+            $body = (string) preg_replace('/#\\[Outbound\\\\'.$name.'\\b/', '#['.$name, $body);
+            $uses[] = $class;
+        }
+        if (str_contains($body, 'QueryStyle::')) {
+            $uses[] = QueryStyle::class;
+        }
+        $uses = array_values(array_unique($uses));
+        sort($uses);
+
+        return self::file($namespace, $body, $uses);
     }
 }
