@@ -28,7 +28,7 @@ A connection carries at most one authentication attribute:
 `TokenLogin` covers APIs that exchange user and password for a token:
 
 ```php
-#[Outbound\Auth\TokenLogin(
+#[Auth\TokenLogin(
     url: '/api/auth/token',
     body: ['username' => new Env('CRM_USER'), 'password' => new Env('CRM_PASSWORD')],
     ttl: 43200,
