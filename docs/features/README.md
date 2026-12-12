@@ -3,30 +3,30 @@
 All examples extend this connection and use these imports:
 
 ```php
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidatesCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Cache\CacheTags;
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Format\JsonApi;
 use KonradMichalik\Outbound\Value\{Deferred, FilePart, Secret, Setting};
 
-#[Outbound\Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Outbound\Auth\Bearer(token: new Secret('crm.token'))]
+#[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
+#[Auth\Bearer(token: new Secret('crm.token'))]
 interface CrmApi {}
 ```
 
 ## Timeouts and retries
 
 ```php
-#[Outbound\Resource('/contacts')]
-#[Outbound\Retry(maxRetries: 2)]
+#[Resource('/contacts')]
+#[Retry(maxRetries: 2)]
 interface ContactsApi extends CrmApi
 {
-    #[Outbound\Get('/{id}')]
-    #[Outbound\Timeout(1.5)]
+    #[Get('/{id}')]
+    #[Timeout(1.5)]
     public function find(int $id): ContactDto;
 
-    #[Outbound\Post('', idempotencyKey: true)]
-    public function create(#[Outbound\Body] ContactDto $contact): ContactDto;
+    #[Post('', idempotencyKey: true)]
+    public function create(#[Body] ContactDto $contact): ContactDto;
 }
 ```
 
@@ -38,13 +38,13 @@ interface ContactsApi extends CrmApi
 ## Caching
 
 ```php
-#[Outbound\Get('/{id}')]
-#[Outbound\Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+#[Get('/{id}')]
+#[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
 public function find(int $id): ContactDto;
 
-#[Outbound\Put('/{id}')]
-#[Outbound\InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
-public function update(int $id, #[Outbound\Body] ContactDto $contact): ContactDto;
+#[Put('/{id}')]
+#[InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
+public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 
 - The cache key covers URL, body, site language, principal and `#[Header]` parameters. The language only counts when the connection sends it, so with `sendLanguage: false` all languages share one entry. On a method `#[Cache]` needs an idempotent endpoint; on a connection or resource it applies to the reading endpoints only
@@ -56,9 +56,9 @@ public function update(int $id, #[Outbound\Body] ContactDto $contact): ContactDt
 ## Rate limits and circuit breaker
 
 ```php
-#[Outbound\Connection(baseUri: 'https://api.example.com')]
-#[Outbound\RateLimit(100, per: '1 minute')]
-#[Outbound\CircuitBreaker(failureThreshold: 5, cooldown: 30)]
+#[Connection(baseUri: 'https://api.example.com')]
+#[RateLimit(100, per: '1 minute')]
+#[CircuitBreaker(failureThreshold: 5, cooldown: 30)]
 interface WeatherApi {}
 ```
 
@@ -71,13 +71,13 @@ interface WeatherApi {}
 
 ```php
 /** @return iterable<ContactDto> */
-#[Outbound\Get('')]
-#[Outbound\Paginate(style: PaginationStyle::Page, size: 100, maxPages: 50)]
+#[Get('')]
+#[Paginate(style: PaginationStyle::Page, size: 100, maxPages: 50)]
 public function all(): iterable;
 
 /** @return iterable<ContactDto> */
-#[Outbound\Get('/changes')]
-#[Outbound\Paginate(style: PaginationStyle::Cursor, itemsPath: 'items', cursorPath: 'next')]
+#[Get('/changes')]
+#[Paginate(style: PaginationStyle::Cursor, itemsPath: 'items', cursorPath: 'next')]
 public function changes(): iterable;
 ```
 
@@ -89,7 +89,7 @@ public function changes(): iterable;
 ## Formats
 
 ```php
-#[Outbound\Connection(baseUri: 'https://shop.example.com/api', format: new JsonApi(includeDepth: 2))]
+#[Connection(baseUri: 'https://shop.example.com/api', format: new JsonApi(includeDepth: 2))]
 interface ShopApi {}
 ```
 
@@ -102,7 +102,7 @@ interface ShopApi {}
 
 ```php
 /** @return Deferred<ContactDto> */
-#[Outbound\Get('/{id}')]
+#[Get('/{id}')]
 public function findLater(int $id): Deferred;
 ```
 
@@ -116,8 +116,8 @@ render($first->get(), $second->get()); // both requests ran in parallel
 
 ```php
 /** @param array<string, string|FilePart> $parts */
-#[Outbound\Post('/{id}/documents')]
-public function upload(int $id, #[Outbound\Multipart] array $parts): DocumentDto;
+#[Post('/{id}/documents')]
+public function upload(int $id, #[Multipart] array $parts): DocumentDto;
 ```
 
 ```php

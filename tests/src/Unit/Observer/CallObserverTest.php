@@ -13,10 +13,11 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Observer;
 
-use KonradMichalik\Outbound\{Attribute as Outbound, Outbound as Runtime};
+use KonradMichalik\Outbound\Attribute\{Connection, Get, Query};
 use KonradMichalik\Outbound\Cache\{CacheLock, CacheLockHandle};
 use KonradMichalik\Outbound\Exception\{ApiTransportFailed, ApiValidationFailed};
 use KonradMichalik\Outbound\Observer\{CacheOutcome, CallObserver, CallRecord};
+use KonradMichalik\Outbound\Outbound as Runtime;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Runtime\CacheLayer;
 use KonradMichalik\Outbound\Testing\MockTransport;
@@ -235,10 +236,10 @@ final class RecordingObserver implements CallObserver
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://keyed.example.com')]
+#[Connection(baseUri: 'https://keyed.example.com')]
 interface KeyedApi
 {
     /** @return list<mixed> */
-    #[Outbound\Get('/search')]
-    public function search(#[Outbound\Query] string $q, #[Outbound\Query('api_key')] string $key): array;
+    #[Get('/search')]
+    public function search(#[Query] string $q, #[Query('api_key')] string $key): array;
 }

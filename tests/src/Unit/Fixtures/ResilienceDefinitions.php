@@ -13,68 +13,68 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, Multipart, Put, Retry};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://documents.example.com')]
-#[Outbound\CircuitBreaker(failureThreshold: 2, cooldown: 600)]
+#[Connection(baseUri: 'https://documents.example.com')]
+#[CircuitBreaker(failureThreshold: 2, cooldown: 600)]
 interface DocumentApi
 {
-    #[Outbound\Get('/doc/{id}')]
-    #[Outbound\Cache(lifetime: 60, staleOnError: 300)]
+    #[Get('/doc/{id}')]
+    #[Cache(lifetime: 60, staleOnError: 300)]
     public function doc(int $id): string;
 
     /**
      * @param array<string, mixed> $data
      */
-    #[Outbound\Put('/doc/{id}', ifMatch: true)]
-    public function save(int $id, #[Outbound\Body] array $data): void;
+    #[Put('/doc/{id}', ifMatch: true)]
+    public function save(int $id, #[Body] array $data): void;
 
-    #[Outbound\Get('/doc/{id}')]
+    #[Get('/doc/{id}')]
     public function fresh(int $id): string;
 
-    #[Outbound\Get('/flaky')]
+    #[Get('/flaky')]
     public function flaky(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://flaky.example.com')]
-#[Outbound\Retry(maxRetries: 2)]
+#[Connection(baseUri: 'https://flaky.example.com')]
+#[Retry(maxRetries: 2)]
 interface FlakyApi
 {
-    #[Outbound\Get('/x')]
+    #[Get('/x')]
     public function x(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://uploads.example.com')]
-#[Outbound\Retry(maxRetries: 2)]
+#[Connection(baseUri: 'https://uploads.example.com')]
+#[Retry(maxRetries: 2)]
 interface UploadApi
 {
     /**
      * @param array<string, mixed> $parts
      */
-    #[Outbound\Put('/files/{id}', idempotencyKey: true)]
-    public function upload(int $id, #[Outbound\Multipart] array $parts): string;
+    #[Put('/files/{id}', idempotencyKey: true)]
+    public function upload(int $id, #[Multipart] array $parts): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://refresh.example.com')]
-#[Outbound\Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: 'client', clientSecret: 'shh')]
+#[Connection(baseUri: 'https://refresh.example.com')]
+#[Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: 'client', clientSecret: 'shh')]
 interface RefreshApi
 {
-    #[Outbound\Get('/data')]
+    #[Get('/data')]
     public function data(): string;
 
-    #[Outbound\Get('/cached')]
-    #[Outbound\Cache(lifetime: 60)]
+    #[Get('/cached')]
+    #[Cache(lifetime: 60)]
     public function cached(): string;
 }

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Result;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get, OnStatus, Post};
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Value\RawResponse;
 
@@ -32,38 +32,38 @@ final readonly class UserDto
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://results.example.com', keyCase: KeyCase::Camel)]
+#[Connection(baseUri: 'https://results.example.com', keyCase: KeyCase::Camel)]
 interface ResultApi
 {
-    #[Outbound\Get('/user')]
+    #[Get('/user')]
     public function user(): UserDto;
 
-    #[Outbound\Get('/maybe')]
+    #[Get('/maybe')]
     public function maybe(): ?UserDto;
 
     /**
      * @return list<UserDto>
      */
-    #[Outbound\Get('/users')]
+    #[Get('/users')]
     public function users(): array;
 
-    #[Outbound\Get('/wrapped', unwrap: 'data.user')]
+    #[Get('/wrapped', unwrap: 'data.user')]
     public function wrapped(): UserDto;
 
-    #[Outbound\Get('/gone')]
-    #[Outbound\OnStatus(404, returns: null)]
-    #[Outbound\OnStatus(409, returns: 'conflict')]
+    #[Get('/gone')]
+    #[OnStatus(404, returns: null)]
+    #[OnStatus(409, returns: 'conflict')]
     public function gone(): mixed;
 
-    #[Outbound\Get('/text')]
+    #[Get('/text')]
     public function text(): string;
 
-    #[Outbound\Get('/anything')]
+    #[Get('/anything')]
     public function anything(): mixed;
 
-    #[Outbound\Post('/nothing')]
+    #[Post('/nothing')]
     public function nothing(): void;
 
-    #[Outbound\Get('/raw')]
+    #[Get('/raw')]
     public function raw(): RawResponse;
 }

@@ -13,22 +13,22 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundPetstore\Api;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Get, OnStatus, Query, Resource, Sensitive};
 use KonradMichalik\OutboundPetstore\Dto\UserDto;
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource('/user')]
+#[Resource('/user')]
 interface UserApi extends PetstoreApi
 {
-    #[Outbound\Get('/login')]
-    public function login(#[Outbound\Query] string $username, #[Outbound\Query] #[Outbound\Sensitive] string $password): string;
+    #[Get('/login')]
+    public function login(#[Query] string $username, #[Query] #[Sensitive] string $password): string;
 
-    #[Outbound\Get('/logout')]
+    #[Get('/logout')]
     public function logout(): void;
 
-    #[Outbound\Get('/{username}')]
-    #[Outbound\OnStatus(404, returns: null)]
+    #[Get('/{username}')]
+    #[OnStatus(404, returns: null)]
     public function find(string $username): ?UserDto;
 }

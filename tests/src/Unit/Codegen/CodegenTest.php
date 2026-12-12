@@ -137,4 +137,35 @@ final class CodegenTest extends TestCase
             self::assertStringNotContainsString('<?php', substr($code, 5), $path);
         }
     }
+
+    #[Test]
+    public function attributesAreImportedByNameUnlessASchemaTakesTheName(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Clash', 'version' => '1'],
+            'servers' => [['url' => 'https://clash.example.com']],
+            'paths' => ['/things' => ['post' => [
+                'tags' => ['things'],
+                'operationId' => 'create',
+                'parameters' => [['name' => 'filter', 'in' => 'query', 'style' => 'deepObject', 'schema' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]],
+                'requestBody' => ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Body']]]],
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Resource']]]]],
+            ]]],
+            'components' => ['schemas' => [
+                'Body' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]],
+                'Resource' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]],
+            ]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Clash', 'Clash')['Api/ThingsApi.php'];
+
+        self::assertStringNotContainsString('Outbound\\Attribute as', $code);
+        self::assertStringContainsString("use KonradMichalik\\Outbound\\Attribute\\Post;\n", $code);
+        self::assertStringContainsString("use KonradMichalik\\Outbound\\Enum\\QueryStyle;\n", $code);
+        self::assertStringContainsString("#[Post('/things')]", $code);
+        self::assertStringContainsString("#[\\KonradMichalik\\Outbound\\Attribute\\Resource('')]", $code);
+        self::assertStringContainsString('#[\\KonradMichalik\\Outbound\\Attribute\\Body] Body $body', $code);
+        self::assertStringContainsString('#[Query(style: QueryStyle::DeepObject)]', $code);
+    }
 }

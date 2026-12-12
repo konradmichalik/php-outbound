@@ -13,26 +13,26 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get};
 use KonradMichalik\Outbound\Value\RawResponse;
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://files.example.com')]
+#[Connection(baseUri: 'https://files.example.com')]
 interface DownloadsApi
 {
-    #[Outbound\Get('/files/{id}')]
+    #[Get('/files/{id}')]
     public function download(int $id): RawResponse;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://small-files.example.com', maxResponseBytes: 100)]
+#[Connection(baseUri: 'https://small-files.example.com', maxResponseBytes: 100)]
 interface SmallDownloadsApi
 {
-    #[Outbound\Get('/files/{id}')]
+    #[Get('/files/{id}')]
     public function download(int $id): RawResponse;
 }
 
@@ -53,25 +53,25 @@ final readonly class RawPage
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://raw.example.com', permissiveTypes: true)]
+#[Connection(baseUri: 'https://raw.example.com', permissiveTypes: true)]
 interface RawArraysApi
 {
-    #[Outbound\Get('/search')]
+    #[Get('/search')]
     public function search(): RawPage;
 
     /**
      * @return array<string, mixed>
      */
-    #[Outbound\Get('/object')]
+    #[Get('/object')]
     public function object(): array;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://strict.example.com')]
+#[Connection(baseUri: 'https://strict.example.com')]
 interface StrictRawArraysApi
 {
-    #[Outbound\Get('/search')]
+    #[Get('/search')]
     public function search(): RawPage;
 }

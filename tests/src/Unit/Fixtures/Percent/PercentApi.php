@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Percent;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://percent.example.com')]
+#[Connection(baseUri: 'https://percent.example.com')]
 interface PercentApi
 {
-    #[Outbound\Get('/discount/100%%/%foo%')]
+    #[Get('/discount/100%%/%foo%')]
     public function discount(): void;
 }

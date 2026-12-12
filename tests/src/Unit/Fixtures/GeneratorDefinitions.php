@@ -14,34 +14,34 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
 use Generator;
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get, Paginate, Resource};
 
 require_once __DIR__.'/Definitions.php';
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://generators.example.com')]
+#[Connection(baseUri: 'https://generators.example.com')]
 interface GeneratorBaseApi {}
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource('/g')]
+#[Resource('/g')]
 interface GeneratorApi extends GeneratorBaseApi
 {
     /** @return Generator<int, ItemDto, mixed, void> */
-    #[Outbound\Get('/four')]
-    #[Outbound\Paginate]
+    #[Get('/four')]
+    #[Paginate]
     public function four(): Generator;
 
     /** @return Generator<ItemDto> */
-    #[Outbound\Get('/one')]
-    #[Outbound\Paginate]
+    #[Get('/one')]
+    #[Paginate]
     public function one(): Generator;
 
     /** @return iterable<int, ItemDto> */
-    #[Outbound\Get('/keyed')]
-    #[Outbound\Paginate]
+    #[Get('/keyed')]
+    #[Paginate]
     public function keyed(): iterable;
 }
