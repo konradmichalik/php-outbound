@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Body, Cache, Connection, Delete, Get, Paginate, Path, Post, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 
 /**
@@ -27,197 +27,197 @@ final readonly class ItemDto
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://api.example.com/v1', allowedHosts: ['api.example.com', 'cdn.example.com'])]
-#[Outbound\Retry(maxRetries: 1)]
-#[Outbound\Timeout(4)]
+#[Connection(baseUri: 'https://api.example.com/v1', allowedHosts: ['api.example.com', 'cdn.example.com'])]
+#[Retry(maxRetries: 1)]
+#[Timeout(4)]
 interface MyCRMApi {}
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource('/items')]
-#[Outbound\Timeout(2)]
+#[Resource('/items')]
+#[Timeout(2)]
 interface ItemsApi extends MyCRMApi
 {
-    #[Outbound\Get('/{id}')]
-    #[Outbound\Timeout(1)]
+    #[Get('/{id}')]
+    #[Timeout(1)]
     public function find(int $id): ItemDto;
 
     /** @return iterable<ItemDto> */
-    #[Outbound\Get]
-    #[Outbound\Paginate(style: PaginationStyle::Page, size: 2, maxPages: 5)]
+    #[Get]
+    #[Paginate(style: PaginationStyle::Page, size: 2, maxPages: 5)]
     public function pages(): iterable;
 
     /** @return iterable<ItemDto> */
-    #[Outbound\Get('/cursor')]
-    #[Outbound\Paginate(style: PaginationStyle::Cursor, size: 2, itemsPath: 'items', cursorPath: 'next')]
+    #[Get('/cursor')]
+    #[Paginate(style: PaginationStyle::Cursor, size: 2, itemsPath: 'items', cursorPath: 'next')]
     public function cursor(): iterable;
 
     /** @return iterable<ItemDto> */
-    #[Outbound\Get('/linked')]
-    #[Outbound\Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    #[Get('/linked')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
     public function linked(): iterable;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'http://insecure.example.com')]
+#[Connection(baseUri: 'http://insecure.example.com')]
 interface InsecureApi {}
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface OrphanApi {}
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://a.example.com')]
+#[Connection(baseUri: 'https://a.example.com')]
 interface WithEndpointsApi
 {
-    #[Outbound\Get('/ping')]
+    #[Get('/ping')]
     public function ping(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource('/x')]
+#[Resource('/x')]
 interface ExtendsWithEndpointsApi extends WithEndpointsApi
 {
-    #[Outbound\Get]
+    #[Get]
     public function x(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://b.example.com')]
+#[Connection(baseUri: 'https://b.example.com')]
 interface BrokenApi {}
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface NoRoleApi extends BrokenApi
 {
-    #[Outbound\Get('/a')]
+    #[Get('/a')]
     public function a(int $id): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface UnboundPlaceholderApi extends BrokenApi
 {
-    #[Outbound\Get('/a/{id}')]
+    #[Get('/a/{id}')]
     public function a(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface BodyOnGetApi extends BrokenApi
 {
     /**
      * @param array<string, mixed> $body
      */
-    #[Outbound\Get('/a')]
-    public function a(#[Outbound\Body] array $body): string;
+    #[Get('/a')]
+    public function a(#[Body] array $body): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface CachedPostApi extends BrokenApi
 {
-    #[Outbound\Post('/a')]
-    #[Outbound\Cache(lifetime: 10)]
+    #[Post('/a')]
+    #[Cache(lifetime: 10)]
     public function a(): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface PaginateWithoutIterableApi extends BrokenApi
 {
     /**
      * @return array<mixed>
      */
-    #[Outbound\Get('/a')]
-    #[Outbound\Paginate]
+    #[Get('/a')]
+    #[Paginate]
     public function a(): array;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://catalog.example.com')]
-#[Outbound\Cache(lifetime: 60)]
+#[Connection(baseUri: 'https://catalog.example.com')]
+#[Cache(lifetime: 60)]
 interface CachedCatalogApi
 {
-    #[Outbound\Get('/items/{id}')]
+    #[Get('/items/{id}')]
     public function find(int $id): string;
 
-    #[Outbound\Post('/items')]
-    public function create(#[Outbound\Body] string $item): string;
+    #[Post('/items')]
+    public function create(#[Body] string $item): string;
 
-    #[Outbound\Delete('/items/{id}')]
+    #[Delete('/items/{id}')]
     public function remove(int $id): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface ByReferenceApi extends BrokenApi
 {
-    #[Outbound\Get('/a')]
+    #[Get('/a')]
     public function a(int &$id): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface NeverReturnApi extends BrokenApi
 {
-    #[Outbound\Get('/a')]
+    #[Get('/a')]
     public function a(): never;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface DuplicatePathApi extends BrokenApi
 {
-    #[Outbound\Get('/a/{id}')]
-    public function a(int $id, #[Outbound\Path('id')] int $other): string;
+    #[Get('/a/{id}')]
+    public function a(int $id, #[Path('id')] int $other): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource]
+#[Resource]
 interface NullablePathApi extends BrokenApi
 {
-    #[Outbound\Get('/a/{id}')]
+    #[Get('/a/{id}')]
     public function a(?int $id = null): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://untyped.example.com')]
+#[Connection(baseUri: 'https://untyped.example.com')]
 interface UntypedPathApi
 {
-    #[Outbound\Get('/a/{id}')]
+    #[Get('/a/{id}')]
     public function a($id): string;
 }

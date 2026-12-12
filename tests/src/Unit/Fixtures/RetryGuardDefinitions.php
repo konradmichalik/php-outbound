@@ -13,28 +13,28 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Auth, Connection, Get, RateLimit, Retry};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://limited.example.com')]
-#[Outbound\RateLimit(1, per: '1 minute')]
-#[Outbound\Retry(maxRetries: 3)]
+#[Connection(baseUri: 'https://limited.example.com')]
+#[RateLimit(1, per: '1 minute')]
+#[Retry(maxRetries: 3)]
 interface LimitedApi
 {
-    #[Outbound\Get('/items/{id}')]
+    #[Get('/items/{id}')]
     public function find(int $id): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://limited-oauth.example.com')]
-#[Outbound\Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.limited-oauth.example.com/token', clientId: 'id', clientSecret: 'secret')]
-#[Outbound\RateLimit(1, per: '1 minute')]
+#[Connection(baseUri: 'https://limited-oauth.example.com')]
+#[Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.limited-oauth.example.com/token', clientId: 'id', clientSecret: 'secret')]
+#[RateLimit(1, per: '1 minute')]
 interface LimitedOAuthApi
 {
-    #[Outbound\Get('/items/{id}')]
+    #[Get('/items/{id}')]
     public function find(int $id): string;
 }

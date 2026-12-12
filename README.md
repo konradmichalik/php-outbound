@@ -50,13 +50,13 @@ composer require konradmichalik/php-outbound
 Declare the API as an interface carrying `#[Connection]` and annotate a method with an HTTP verb:
 
 ```php
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get};
 
-#[Outbound\Connection(baseUri: 'https://api.weather.example.com')]
+#[Connection(baseUri: 'https://api.weather.example.com')]
 interface WeatherApi
 {
     /** @return array{city: string, temperature: float} */
-    #[Outbound\Get('/forecast/{city}')]
+    #[Get('/forecast/{city}')]
     public function forecast(string $city): array;
 }
 ```
@@ -76,19 +76,20 @@ $temperature = $weather->forecast('Dresden')['temperature'];
 Everything else is opt-in. A larger API splits into resources, takes its base URI and secret from the runtime configuration, maps responses to DTOs, retries, caches and maps a 404 to `null`, all declared with attributes:
 
 ```php
+use KonradMichalik\Outbound\Attribute\{Auth, Cache, Connection, Get, OnStatus, Resource, Retry};
 use KonradMichalik\Outbound\Value\{Secret, Setting};
 
-#[Outbound\Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Outbound\Auth\Bearer(token: new Secret('crm.token'))]
-#[Outbound\Retry(maxRetries: 2)]
+#[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
+#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Retry(maxRetries: 2)]
 interface CrmApi {}
 
-#[Outbound\Resource('/contacts')]
+#[Resource('/contacts')]
 interface ContactsApi extends CrmApi
 {
-    #[Outbound\Get('/{id}')]
-    #[Outbound\Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
-    #[Outbound\OnStatus(404, returns: null)]
+    #[Get('/{id}')]
+    #[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+    #[OnStatus(404, returns: null)]
     public function find(int $id): ?ContactDto;
 }
 ```

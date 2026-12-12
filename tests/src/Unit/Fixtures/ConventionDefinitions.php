@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, Connection, Get, Multipart, Post, Put};
 use KonradMichalik\Outbound\Value\{Env, FilePart};
 
 /**
@@ -27,20 +27,20 @@ final readonly class DocumentDto
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://docs.example.com/api')]
-#[Outbound\Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: new Env('OUTBOUND_TEST_CLIENT_ID'), clientSecret: new Env('OUTBOUND_TEST_CLIENT_SECRET'), scope: 'documents')]
+#[Connection(baseUri: 'https://docs.example.com/api')]
+#[Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: new Env('OUTBOUND_TEST_CLIENT_ID'), clientSecret: new Env('OUTBOUND_TEST_CLIENT_SECRET'), scope: 'documents')]
 interface DocumentsApi
 {
-    #[Outbound\Get('/documents/{id}')]
-    #[Outbound\Cache(lifetime: 60)]
+    #[Get('/documents/{id}')]
+    #[Cache(lifetime: 60)]
     public function find(int $id): DocumentDto;
 
-    #[Outbound\Put('/documents/{id}', ifMatch: true)]
-    public function update(int $id, #[Outbound\Body] DocumentDto $document): DocumentDto;
+    #[Put('/documents/{id}', ifMatch: true)]
+    public function update(int $id, #[Body] DocumentDto $document): DocumentDto;
 
     /**
      * @param array<string, string|FilePart> $parts
      */
-    #[Outbound\Post('/documents/upload')]
-    public function upload(#[Outbound\Multipart] array $parts): DocumentDto;
+    #[Post('/documents/upload')]
+    public function upload(#[Multipart] array $parts): DocumentDto;
 }
