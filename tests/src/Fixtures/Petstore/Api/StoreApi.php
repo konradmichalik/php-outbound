@@ -13,27 +13,27 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundPetstore\Api;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Body, Delete, Get, HealthCheck, OnStatus, Post, Resource};
 use KonradMichalik\OutboundPetstore\Dto\OrderDto;
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Resource('/store')]
+#[Resource('/store')]
 interface StoreApi extends PetstoreApi
 {
     /** @return array<string, int> */
-    #[Outbound\Get('/inventory')]
-    #[Outbound\HealthCheck]
+    #[Get('/inventory')]
+    #[HealthCheck]
     public function inventory(): array;
 
-    #[Outbound\Post('/order', idempotencyKey: true)]
-    public function placeOrder(#[Outbound\Body] OrderDto $order): OrderDto;
+    #[Post('/order', idempotencyKey: true)]
+    public function placeOrder(#[Body] OrderDto $order): OrderDto;
 
-    #[Outbound\Get('/order/{orderId}')]
-    #[Outbound\OnStatus(404, returns: null)]
+    #[Get('/order/{orderId}')]
+    #[OnStatus(404, returns: null)]
     public function order(int $orderId): ?OrderDto;
 
-    #[Outbound\Delete('/order/{orderId}')]
+    #[Delete('/order/{orderId}')]
     public function deleteOrder(int $orderId): void;
 }

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundPetstore\Api;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{CircuitBreaker, Connection, Retry, Timeout};
 
 /**
  * Connection to the public Swagger Petstore (https://petstore3.swagger.io).
@@ -23,8 +23,8 @@ use KonradMichalik\Outbound\Attribute as Outbound;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://petstore3.swagger.io/api/v3')]
-#[Outbound\Retry(maxRetries: 2)]
-#[Outbound\Timeout(5)]
-#[Outbound\CircuitBreaker(failureThreshold: 5, cooldown: 30)]
+#[Connection(baseUri: 'https://petstore3.swagger.io/api/v3')]
+#[Retry(maxRetries: 2)]
+#[Timeout(5)]
+#[CircuitBreaker(failureThreshold: 5, cooldown: 30)]
 interface PetstoreApi {}

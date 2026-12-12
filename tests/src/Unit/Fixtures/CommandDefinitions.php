@@ -13,24 +13,24 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get, Query};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://search.example.com')]
+#[Connection(baseUri: 'https://search.example.com')]
 interface QueryCommandApi
 {
-    #[Outbound\Get('/search')]
-    public function search(#[Outbound\Query] string $q): string;
+    #[Get('/search')]
+    public function search(#[Query] string $q): string;
 }
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://contacts.example.com')]
+#[Connection(baseUri: 'https://contacts.example.com')]
 interface ContactLookupApi
 {
-    #[Outbound\Get('/contacts/by-email/{email}')]
-    public function byEmail(string $email, #[Outbound\Query] string $note): string;
+    #[Get('/contacts/by-email/{email}')]
+    public function byEmail(string $email, #[Query] string $note): string;
 }

@@ -13,15 +13,15 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Auth, Connection, Get};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://budget.example.com')]
-#[Outbound\Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.budget.example.com/token', clientId: 'id', clientSecret: 'secret')]
+#[Connection(baseUri: 'https://budget.example.com')]
+#[Auth\OAuth2ClientCredentials(tokenUrl: 'https://auth.budget.example.com/token', clientId: 'id', clientSecret: 'secret')]
 interface TokenBudgetApi
 {
-    #[Outbound\Get('/items/{id}')]
+    #[Get('/items/{id}')]
     public function find(int $id): string;
 }

@@ -13,17 +13,17 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Proxy;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Connection, Get};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Outbound\Connection(baseUri: 'https://constants.example.com')]
+#[Connection(baseUri: 'https://constants.example.com')]
 interface ConstantDefaultsApi
 {
     public const MAX = 25;
 
-    #[Outbound\Get('/items')]
+    #[Get('/items')]
     public function list(int $limit = self::MAX, int $cap = \PHP_INT_MAX, int $size = \PHP_INT_SIZE, int $other = ConstantHolder::LIMIT): string;
 }
 
