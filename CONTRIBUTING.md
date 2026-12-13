@@ -50,4 +50,4 @@ Anything that needs TYPO3, the Symfony kernel or another framework belongs in an
 
 ## Submit a pull request
 
-Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci). Update the matching page in [docs/](docs/README.md) in the same pull request when a change affects an attribute, command or behaviour. CI runs the checks above, see [`.github/workflows`](.github/workflows).
+Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci). Update the matching page in [docs/](docs/README.md) in the same pull request when a change affects an attribute, command or behaviour. CI runs the linters, static analysis and unit tests, see [`.github/workflows`](.github/workflows).

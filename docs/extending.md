@@ -17,6 +17,9 @@ Defaults are in-memory implementations, so cache and breaker state live for one 
 | Call records for profilers | `Observer\CallObserver` | `NullCallObserver` |
 | Scope, settings, language | `Context\CallContext` | `StaticCallContext` |
 | Development or production | `Context\ExecutionContext` | `SapiExecutionContext` |
+| Clock | `Support\Clock` | `SystemClock` |
+| Logger | `Psr\Log\LoggerInterface` | `NullLogger`, so nothing is logged until you pass one |
+| Timeouts, budget, Retry-After caps, response size limit | `Runtime\Settings` | `new Settings()`: 3 s web and 30 s CLI timeout, 8 s web budget, Retry-After caps of 1 s and 60 s, 5 MiB |
 | Generated proxy code | `Proxy\ProxyStore` | `FileProxyStore` in the temp directory |
 
 ## `CallContext`

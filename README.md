@@ -25,7 +25,7 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 - [**Fast**](docs/usage/features.md#caching): cached responses, revalidation with ETags and a miss lock
 - [**Keeps working when an API fails**](docs/usage/features.md#timeouts-and-retries): short timeouts, safe retries, a circuit breaker and, if you allow it, stale data to bridge an outage
 - [**Secure by default**](docs/background.md#security-model): HTTPS only, allowed hosts, private networks blocked, secrets from the environment and redacted logs
-- [**Quick start from OpenAPI**](docs/reference/commands.md#outboundgenerate): interfaces and DTOs generated from an OpenAPI document or a sample response
+- [**Quick start from OpenAPI**](docs/reference/commands.md#outboundgenerate): interfaces and DTOs generated from an OpenAPI document, or DTOs [from a sample response](docs/reference/commands.md#outboundmakedto)
 - [**Tests without network**](docs/usage/plain-php.md#mock-calls-in-tests): mocks by endpoint instead of URL
 
 ## 🔥 Installation

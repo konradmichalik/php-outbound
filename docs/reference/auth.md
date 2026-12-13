@@ -92,7 +92,7 @@ The token is kept until 30 seconds before `expires_in`; without `expires_in` it 
 
 ## `#[Auth\TokenLogin]`
 
-Posts the credentials as JSON to a login endpoint and sends the token from the answer as bearer token, shared across all resources of the connection for `ttl` seconds.
+Posts the credentials as JSON to a login endpoint and sends the token from the answer as bearer token, shared across all resources of the connection and renewed 30 s before `ttl` runs out.
 
 ```php
 #[Connection(baseUri: 'https://crm.example.com/api')]

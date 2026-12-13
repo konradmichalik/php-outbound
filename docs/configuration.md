@@ -20,11 +20,11 @@ The value objects live in `KonradMichalik\Outbound\Value` and are checked by IDE
 interface CrmApi {}
 ```
 
-For a base URI from an environment variable [`outbound:lint`](reference/commands.md#outboundlint) warns.
+For a base URI from an environment variable without `allowedHosts`, [`outbound:lint`](reference/commands.md#outboundlint) warns.
 
 ## `Setting`
 
-`new Setting('crm.baseUri')` reads a setting of the current site. Without a framework, the settings come from the [`CallContext`](extending.md#callcontext).
+`new Setting('crm.baseUri')` reads a setting of the current scope, such as a site in an integration. Without a framework, the settings come from the [`CallContext`](extending.md#callcontext).
 
 A base URI, OAuth token URL or login URL from a setting needs `allowedHosts` on the connection; without it the container build fails, because whoever can edit the setting could redirect calls and credentials to any host.
 

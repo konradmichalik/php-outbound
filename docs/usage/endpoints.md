@@ -31,19 +31,11 @@ A connection is an interface carrying `#[Connection]`: everything that belongs t
 
 Base URI, credentials and other values can come from the environment or the runtime settings: see [Configuration](../configuration.md).
 
-A connection carries at most one authentication attribute, all parameters in [Authentication](../reference/auth.md):
-
-| Attribute | Sends |
-|-----------|-------|
-| `#[Auth\Bearer(token: …)]` | `Authorization: Bearer <token>` |
-| `#[Auth\Basic(username: …, password: …)]` | HTTP basic authentication |
-| `#[Auth\ApiKey(name: …, value: …)]` | the key as header or query parameter |
-| `#[Auth\OAuth2ClientCredentials(tokenUrl: …, clientId: …, clientSecret: …)]` | a bearer token from the client credentials grant, cached until shortly before `expires_in` |
-| `#[Auth\TokenLogin(url: …, body: […], tokenField: 'token', ttl: 3600)]` | a bearer token from a login endpoint: the body goes out as JSON, the token is read from `tokenField` and cached for `ttl` seconds |
-
-`TokenLogin` covers APIs that exchange user and password for a token:
+A connection carries at most one authentication attribute: `Bearer`, `Basic`, `ApiKey`, `OAuth2ClientCredentials` or `TokenLogin`, all described in [Authentication](../reference/auth.md). `TokenLogin` covers APIs that exchange user and password for a token:
 
 ```php
+use KonradMichalik\Outbound\Value\Env;
+
 #[Auth\TokenLogin(
     url: '/api/auth/token',
     body: ['username' => new Env('CRM_USER'), 'password' => new Env('CRM_PASSWORD')],
@@ -51,9 +43,7 @@ A connection carries at most one authentication attribute, all parameters in [Au
 )]
 ```
 
-A url starting with `/` is resolved against the base URI. Every body value is treated as sensitive. Both token types are shared by all resources of the connection, and a 401 discards the token and logs in once more before the call is repeated.
-
-Values that would misbehave at runtime also fail the container build: a `#[Cache]` lifetime below 1 (the database backend treats 0 as "never expires"), a non-positive `#[Timeout]`, a `#[Retry]` with a negative `maxRetries`, `delayMs` or `maxDelayMs`, a multiplier below 1 or status codes outside 100 to 599, a `#[Paginate]` size or `maxPages` below 1 or the `Cursor` style without `cursorPath`, a `#[CircuitBreaker]` threshold or cooldown below 1, a `#[RateLimit]` interval that is not a positive duration, and path braces that are not a `{name}` placeholder.
+Values that would misbehave at runtime fail the container build with `InvalidDefinition`; the limits are listed per parameter in [Attributes](../reference/attributes.md).
 
 ## Endpoints and parameters
 
@@ -74,7 +64,7 @@ Verb options: `unwrap: 'data'` for envelopes, `idempotent: true` for safe POSTs 
 
 ## DTOs
 
-Plain `final readonly` classes; Valinor fills them through the constructor. They need no attributes and no dependency on this extension. Superfluous response fields are ignored, missing nullable values become null. Lists need an item type in PHPDoc (`@param list<string> $tags`); Valinor's strict mode rejects untyped arrays and `ApiMappingFailed` says so. When a response is handed on unchanged to existing code, `#[Connection(permissiveTypes: true)]` allows `mixed`, e.g. `@param list<array<string, mixed>> $content`, for that connection only.
+Plain `final readonly` classes; Valinor fills them through the constructor. They need no attributes and no dependency on this library. Superfluous response fields are ignored, missing nullable values become null. Lists need an item type in PHPDoc (`@param list<string> $tags`); Valinor's strict mode rejects untyped arrays and `ApiMappingFailed` says so. When a response is handed on unchanged to existing code, `#[Connection(permissiveTypes: true)]` allows `mixed`, e.g. `@param list<array<string, mixed>> $content`, for that connection only.
 
 Differences between API and DTO are declared on the interface: `keyCase: KeyCase::Camel` on the connection, `#[MapKeys(['towns.*.label' => 'name'])]` on a method, `unwrap` on the verb.
 

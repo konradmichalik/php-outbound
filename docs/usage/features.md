@@ -4,7 +4,7 @@
 
 Add timeouts, retries, caching, limits, pagination, formats and parallel calls to an API, each with an attribute. All parameters: [Attributes](../reference/attributes.md).
 
-All examples extend this connection and use these imports:
+Unless an example declares its own connection, the examples extend this one and use these imports:
 
 ```php
 use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidatesCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
@@ -37,7 +37,6 @@ interface ContactsApi extends CrmApi
 - Each attempt may take 3 s in web requests and 30 s in CLI; `#[Timeout]` overrides it. All calls of one web request share a budget of 8 s
 - `#[Retry]` backs off exponentially with jitter. A `Retry-After` above 1 s (web) or 60 s (CLI) gives up instead of blocking the page
 - A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `force: true` on `#[Retry]`, so a timeout never creates a contact twice
-- After a 401 an OAuth or login token is fetched again once and the request resent
 
 ## Caching
 
@@ -69,7 +68,7 @@ interface WeatherApi {}
 - An exhausted limit throws `ApiRateLimited` in web requests and waits in CLI. Quotas the API announces (`X-RateLimit-Remaining`/`-Reset`) count the same way
 - An open breaker fails fast with `ApiUnavailable` without touching the network
 - Retries need a rate limit token and a closed breaker like the first request
-- State is shared by all scopes; with a base URI or credentials from a setting or secret, every scope keeps its own
+- State is shared by all scopes; with a base URI, default headers or credentials from a setting or secret, every scope keeps its own
 
 ## Pagination
 
@@ -129,5 +128,4 @@ $contacts->upload(42, ['title' => 'Contract', 'file' => FilePart::fromPath('/tmp
 ```
 
 - `Accept-Language` follows the site language; `sendLanguage: false` on the connection turns it off
-- `idempotencyKey: true` sends a stable `Idempotency-Key` across retries; `ifMatch: true` sends the last known ETag as `If-Match`
 - `Deprecation` and `Sunset` headers are logged and listed by [`outbound:health`](../reference/commands.md#outboundhealth)

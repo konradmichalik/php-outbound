@@ -54,7 +54,7 @@ interface CrmApi {}
 | `sendLanguage` | `bool` | `true` | Send the language of the current context as `Accept-Language` |
 | `dateFormat` | `string` | `DateTimeInterface::ATOM` | Format of dates in requests, and the first format tried when mapping response dates |
 | `booleansAsStrings` | `bool` | `true` | Booleans in query parameters and form bodies as `true`/`false`; `false` sends `1`/`0` |
-| `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit |
+| `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit from [`Runtime\Settings`](../extending.md#replaceable-seams) |
 | `verifyTls` | `bool` | `true` | Only effective in the Development context |
 | `idempotencyHeader` | `string` | `'Idempotency-Key'` | Header name used by `idempotencyKey: true` |
 | `quoteIdempotencyKey` | `bool` | `true` | Send the idempotency key in double quotes |
@@ -115,7 +115,7 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 | `path` | `string` | `''` | Path below the resource prefix, placeholders as `{name}` (letters, digits, underscores). Other braces fail the build |
 | `unwrap` | `?string` | `null` | Dot path of the payload inside an envelope, e.g. `'data'` |
 | `idempotent` | `?bool` | `null` | Overrides the idempotency derived from the HTTP method. GET, PUT, DELETE and QUERY count as idempotent |
-| `idempotencyKey` | `bool` | `false` | Send an `Idempotency-Key` header, reused across retries. Also makes the endpoint idempotent |
+| `idempotencyKey` | `bool` | `false` | Send an `Idempotency-Key` header, reused across retries; header name per `idempotencyHeader` on the connection. Also makes the endpoint idempotent unless `idempotent` is set |
 | `ifMatch` | `bool` | `false` | Send the last known ETag of this resource as `If-Match` |
 
 GET requests carry no body, so `#[Body]` and `#[Multipart]` fail the build there.
@@ -271,7 +271,7 @@ See also: [Timeouts and retries](../usage/features.md#timeouts-and-retries)
 
 ## `#[Retry]`
 
-Retries with exponential backoff and jitter; a `Retry-After` header is honoured but capped by the time budget of the execution context. Allowed on: class, method.
+Retries with exponential backoff and jitter; a `Retry-After` within the cap (1 s web, 60 s CLI, at most the remaining budget) is honoured, a longer one gives up. Allowed on: class, method.
 
 ```php
 #[Resource('/contacts')]
@@ -302,7 +302,7 @@ public function find(int $id): ContactDto;
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `lifetime` | `int` | required | Seconds. At least 1 |
+| `lifetime` | `int` | required | Seconds. At least 1, because a cache backend may treat 0 as "never expires" |
 | `tags` | `list<string>` | `[]` | Cache tags; `{name}` placeholders take the argument of a non-nullable int, string or backed enum parameter. Besides placeholders only letters, digits, `_`, `-`, `%` and `&` |
 | `staleOnError` | `int` | `0` | Seconds an expired entry is still served while the API fails. 0 or more |
 
@@ -330,7 +330,7 @@ See also: [Caching](../usage/features.md#caching)
 
 ## `#[RateLimit]`
 
-Outgoing limit for the whole connection, shared by all its resources. Allowed on: class.
+Outgoing limit for the whole connection, shared by all its resources. Allowed on: the connection interface; ignored on resource interfaces.
 
 ```php
 #[Connection(baseUri: 'https://crm.example.com/api')]
@@ -349,7 +349,7 @@ See also: [Rate limits and circuit breaker](../usage/features.md#rate-limits-and
 
 ## `#[CircuitBreaker]`
 
-Opens after `failureThreshold` consecutive failures of the connection; calls then fail immediately until `cooldown` seconds have passed. Allowed on: class.
+Opens after `failureThreshold` consecutive failures of the connection; calls then fail immediately until `cooldown` seconds have passed. Allowed on: the connection interface; ignored on resource interfaces.
 
 ```php
 #[Connection(baseUri: 'https://crm.example.com/api')]
@@ -377,14 +377,14 @@ public function all(): iterable;
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `style` | `PaginationStyle` | `PaginationStyle::Page` | `Page`: page number and size. `Offset`: offset and limit. `Cursor`: cursor from the body. `LinkHeader`: `rel="next"` from the `Link` header. `Format`: next link of the response format |
+| `style` | `PaginationStyle` | `PaginationStyle::Page` | `Page`: page number and size. `Offset`: `pageParam` carries the offset (from 0) and `sizeParam` the limit. `Cursor`: cursor from the body. `LinkHeader`: `rel="next"` from the `Link` header. `Format`: next link of the response format |
 | `size` | `int` | `50` | Items per page. At least 1 |
 | `maxPages` | `int` | `20` | Upper bound of requests. At least 1 |
-| `pageParam` | `string` | `'page'` | Query parameter of the page |
-| `sizeParam` | `string` | `'size'` | Query parameter of the page size |
-| `firstPage` | `int` | `1` | Number of the first page |
-| `itemsPath` | `?string` | `null` | Dot path of the items in the page document; `null` uses the format's collection |
-| `cursorPath` | `?string` | `null` | Dot path of the next cursor. Required for `Cursor` |
+| `pageParam` | `string` | `'page'` | Query parameter of the page, or of the offset with `Offset`, e.g. `'offset'` |
+| `sizeParam` | `string` | `'size'` | Query parameter of the page size, or of the limit with `Offset`, e.g. `'limit'` |
+| `firstPage` | `int` | `1` | Number of the first page, only for `Page` |
+| `itemsPath` | `?string` | `null` | Dot path of the items, relative to the payload after `unwrap`; `null` uses the format's collection |
+| `cursorPath` | `?string` | `null` | Dot path of the next cursor, relative to the full response document. Required for `Cursor` |
 | `cursorParam` | `string` | `'cursor'` | Query parameter of the cursor |
 
 `#[Paginate]` and an `iterable` return type belong together; one without the other fails the build.

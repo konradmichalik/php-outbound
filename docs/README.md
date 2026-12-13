@@ -9,5 +9,3 @@ Everything about declaring and calling APIs with php-outbound, by chapter.
 | [Reference](reference.md) | Every attribute, authentication method and console command |
 | [Extending](extending.md) | Replaceable seams, `CallContext`, `CallObserver`, framework integration |
 | [Background](background.md) | Architecture, security model, performance, comparison |
-
-Framework integrations: [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) for TYPO3 and [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) for Symfony.

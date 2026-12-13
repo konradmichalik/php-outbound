@@ -88,7 +88,7 @@ outbound:call <endpoint> [<name=value>...] [--scope=SCOPE] [--dry-run]
 | `endpoint` | Endpoint key, e.g. `ContactsApi::find` (required) |
 | `arguments` | `name=value` pairs named after the method parameters, each name once; objects and lists as JSON |
 | `--scope` | Scope for runtime settings and secrets |
-| `--dry-run` | Build and show the request, including authentication, with redacted credentials, without sending it |
+| `--dry-run` | Build and show the request, including authentication, with redacted credentials, without sending it. With OAuth2 or `TokenLogin`, the token is still fetched |
 
 ```bash
 outbound:call ContactsApi::find id=42
@@ -109,7 +109,7 @@ The command has no arguments or options. Exit code 1 if any health check fails, 
 
 ## `outbound:cache:flush`
 
-Flushes the tag `outbound_<connection>` in all caches: the cached responses of the connection and every page that rendered its data. Class: `Command\CacheFlushCommand`.
+Flushes the tag `outbound_<connection>` in all caches: the cached responses of the connection and, with an integration that tags pages, every page that rendered its data. Class: `Command\CacheFlushCommand`.
 
 ```bash
 outbound:cache:flush <connection>
