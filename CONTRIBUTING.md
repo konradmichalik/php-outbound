@@ -2,13 +2,52 @@
 
 Thanks for helping out. Open an issue first for larger changes.
 
+## Requirements
+
+- PHP 8.2 or higher
+- Composer 2
+
+## Preparation
+
 ```bash
+git clone https://github.com/konradmichalik/php-outbound.git
+cd php-outbound
 composer install
-composer fix     # code style
-composer sca     # static analysis
-composer test    # unit tests
 ```
 
-- Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci)
-- Add a test for new behaviour and for every bug fix
-- The core stays free of framework code: anything that needs TYPO3, Symfony kernel or another framework belongs in an integration package
+## Run linters
+
+```bash
+composer lint               # composer normalize, editorconfig, php-cs-fixer (dry run)
+composer fix                # the same with fixes
+```
+
+## Run static code analysis
+
+```bash
+composer sca                # PHPStan
+composer analyze            # composer-dependency-analyser
+```
+
+## Run migrations
+
+```bash
+composer migration          # Rector
+```
+
+## Run tests
+
+```bash
+composer test               # unit tests
+composer test:live          # Petstore live, needs network
+```
+
+Add a test for new behaviour and for every bug fix.
+
+## Keep the core framework-free
+
+Anything that needs TYPO3, the Symfony kernel or another framework belongs in an integration package such as [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound).
+
+## Submit a pull request
+
+Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci). Update the matching page in [docs/](docs/README.md) in the same pull request when a change affects an attribute, command or behaviour. CI runs the checks above, see [`.github/workflows`](.github/workflows).
