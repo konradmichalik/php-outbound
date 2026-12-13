@@ -24,12 +24,12 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 
 ## ✨ Features
 
-- [**Less code per API**](docs/endpoints/README.md): one interface method per endpoint and typed DTOs instead of request classes and HTTP plumbing
-- [**Fast**](docs/features/README.md#caching): cached responses, revalidation with ETags and a miss lock
-- [**Keeps working when an API fails**](docs/features/README.md#timeouts-and-retries): short timeouts, safe retries, a circuit breaker and, if you allow it, stale data to bridge an outage
-- [**Secure by default**](docs/background/README.md#security-model): HTTPS only, allowed hosts, private networks blocked, secrets from the environment and redacted logs
-- [**Quick start from OpenAPI**](docs/plain-php/README.md#commands): interfaces and DTOs generated from an OpenAPI document or a sample response
-- [**Tests without network**](docs/plain-php/README.md#testing): mocks by endpoint instead of URL
+- [**Less code per API**](docs/usage/endpoints.md): one interface method per endpoint and typed DTOs instead of request classes and HTTP plumbing
+- [**Fast**](docs/usage/features.md#caching): cached responses, revalidation with ETags and a miss lock
+- [**Keeps working when an API fails**](docs/usage/features.md#timeouts-and-retries): short timeouts, safe retries, a circuit breaker and, if you allow it, stale data to bridge an outage
+- [**Secure by default**](docs/background.md#security-model): HTTPS only, allowed hosts, private networks blocked, secrets from the environment and redacted logs
+- [**Quick start from OpenAPI**](docs/usage/plain-php.md#commands): interfaces and DTOs generated from an OpenAPI document or a sample response
+- [**Tests without network**](docs/usage/plain-php.md#testing): mocks by endpoint instead of URL
 
 ## 🔥 Installation
 
@@ -94,7 +94,7 @@ interface ContactsApi extends CrmApi
 }
 ```
 
-See [Defining endpoints](docs/endpoints/README.md) for connections, resources, parameters and return types, and [Features](docs/features/README.md) for every opt-in attribute.
+See [Defining endpoints](docs/usage/endpoints.md) for connections, resources, parameters and return types, and [Features](docs/usage/features.md) for every opt-in attribute.
 
 ## 📚 Documentation
 
@@ -102,10 +102,10 @@ Full documentation lives in [`docs/`](docs/README.md):
 
 | Part | What's inside |
 |------|---------------|
-| [Defining endpoints](docs/endpoints/README.md) | Connections, resources, endpoints, parameters, return types, DTOs, large APIs, naming |
-| [Features](docs/features/README.md) | Caching, retries and timeouts, rate limits, circuit breaker, pagination, formats, deferred calls, API conventions |
-| [Plain PHP](docs/plain-php/README.md) | `Outbound::create()`, replaceable seams, commands, testing, demo |
-| [Background](docs/background/README.md) | Architecture, security model, performance, comparison |
+| [Defining endpoints](docs/usage/endpoints.md) | Connections, resources, endpoints, parameters, return types, DTOs, large APIs, naming |
+| [Features](docs/usage/features.md) | Caching, retries and timeouts, rate limits, circuit breaker, pagination, formats, deferred calls, API conventions |
+| [Plain PHP](docs/usage/plain-php.md) | `Outbound::create()`, replaceable seams, commands, testing, demo |
+| [Background](docs/background.md) | Architecture, security model, performance, comparison |
 
 > [!TIP]
 > Running it in TYPO3? <img src="https://github.com/konradmichalik/typo3-outbound/raw/main/Resources/Public/Icons/Extension.png?raw=true" width="16" height="16" alt=""> [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) wires it into TYPO3 and ties the responses to the page cache.
