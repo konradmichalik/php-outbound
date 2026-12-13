@@ -1,4 +1,8 @@
+[Docs](../README.md) › [Usage](../usage.md) › Features
+
 # Features
+
+Add timeouts, retries, caching, limits, pagination, formats and parallel calls to an API, each with an attribute. All parameters: [Attributes](../reference/attributes.md).
 
 All examples extend this connection and use these imports:
 
@@ -48,7 +52,7 @@ public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 
 - The cache key covers URL, body, site language, principal and `#[Header]` parameters. The language only counts when the connection sends it, so with `sendLanguage: false` all languages share one entry. On a method `#[Cache]` needs an idempotent endpoint; on a connection or resource it applies to the reading endpoints only
-- Tags and the remaining lifetime reach the page cache: `outbound:cache:flush crm` or a successful `update()` clears the data and every page showing it
+- Tags and the remaining lifetime reach the page cache: [`outbound:cache:flush crm`](../reference/commands.md#outboundcacheflush) or a successful `update()` clears the data and every page showing it
 - `staleOnError` serves an expired entry while the API fails; such a page is cached for 10 s at most
 - Expired entries with an ETag are revalidated with `If-None-Match`; concurrent misses for the same key cause one API call
 - In your own code, e.g. a DataHandler hook, `CacheTags::tag('crm_contact_{id}', ['id' => 42])` produces exactly the tag the cache set
@@ -126,4 +130,4 @@ $contacts->upload(42, ['title' => 'Contract', 'file' => FilePart::fromPath('/tmp
 
 - `Accept-Language` follows the site language; `sendLanguage: false` on the connection turns it off
 - `idempotencyKey: true` sends a stable `Idempotency-Key` across retries; `ifMatch: true` sends the last known ETag as `If-Match`
-- `Deprecation` and `Sunset` headers are logged and listed by `outbound:health`
+- `Deprecation` and `Sunset` headers are logged and listed by [`outbound:health`](../reference/commands.md#outboundhealth)

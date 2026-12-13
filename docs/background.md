@@ -1,5 +1,7 @@
 # Background
 
+How the runtime is built, what it protects against, what it costs and how it compares.
+
 ## Architecture
 
 The compiler pass reads all API interfaces once and bakes their metadata into the container. A proxy generated on first use hands every call to the runtime:

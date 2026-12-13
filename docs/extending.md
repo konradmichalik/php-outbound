@@ -1,0 +1,58 @@
+# Extending
+
+Replace the parts of the runtime that `Outbound::create()` composes, and wire php-outbound into a framework.
+
+## Replaceable seams
+
+Defaults are in-memory implementations, so cache and breaker state live for one process. Replace what you need with the `with*` methods:
+
+| Seam | Interface | Default |
+|------|-----------|---------|
+| Transport | `Transport\Transport` | Symfony HttpClient |
+| Response cache | `Cache\ResponseCache` | `InMemoryResponseCache` |
+| Shared state (breaker, quotas, tokens) | `Resilience\StateStore` | `InMemoryStateStore` |
+| Miss lock | `Cache\CacheLock` | `InMemoryCacheLock` |
+| Tag flush after writes | `Cache\CacheInvalidator` | `ResponseCacheInvalidator` |
+| Page cache tags | `Cache\CacheTagReporter` | `NullCacheTagReporter` |
+| Call records for profilers | `Observer\CallObserver` | `NullCallObserver` |
+| Scope, settings, language | `Context\CallContext` | `StaticCallContext` |
+| Development or production | `Context\ExecutionContext` | `SapiExecutionContext` |
+| Generated proxy code | `Proxy\ProxyStore` | `FileProxyStore` in the temp directory |
+
+## `CallContext`
+
+`Context\CallContext` provides the settings behind `Setting` and `Secret`, and the scope that keeps token state apart. Breaker and rate limit state are kept apart per scope only when the base URI, default headers or credentials come from a setting or secret:
+
+```php
+use KonradMichalik\Outbound\Context\StaticCallContext;
+
+$outbound = $outbound->withCallContext(new StaticCallContext(
+    scope: 'tenant-a',
+    settings: ['crm.baseUri' => 'https://crm.example.com', 'crm.token' => 'env:CRM_TOKEN'],
+));
+```
+
+Where settings are used: [Configuration](configuration.md#setting).
+
+## `CallObserver`
+
+A `CallObserver` receives one `CallRecord` per finished call, cache hits and failures included: endpoint, connection, method, URL, status, duration, retries, cache outcome and the error. The cache outcome is `hit` (also for a call that joined a running request for the same entry), `miss`, `stale` or `revalidated`, and `null` when the endpoint is not cached or the call failed. The error covers failures before an answer arrived, such as an open breaker, an exhausted budget or a network error. An error status is recorded as status; mapping it or the body to an exception happens afterwards. A `Deferred` that is never read leaves no record. Credentials and sensitive query keys in the URL are masked, other path and query values are not, so keep records in debug tooling:
+
+```php
+use KonradMichalik\Outbound\Observer\{CallObserver, CallRecord};
+
+$outbound = $outbound->withCallObserver(new class implements CallObserver {
+    public function observe(CallRecord $record): void
+    {
+        printf("%s %s %s in %.0f ms\n", $record->method, $record->url, $record->status ?? $record->error, $record->duration * 1000);
+    }
+});
+```
+
+## Framework integration
+
+`DependencyInjection\OutboundCompilerPass` registers every interface with `#[Connection]` or `#[Resource]` found by the resource scan of a Symfony container, and `OutboundServices::discover()` covers interfaces outside it. Invalid declarations fail the container build.
+
+The Symfony Console commands are plain `Command` classes: register them in your application with the services they need, see [Console commands](reference/commands.md).
+
+Ready-made integrations: [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) for TYPO3 and [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) for Symfony.

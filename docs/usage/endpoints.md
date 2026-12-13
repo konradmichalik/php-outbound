@@ -1,21 +1,37 @@
+[Docs](../README.md) › [Usage](../usage.md) › Defining endpoints
+
 # Defining endpoints
+
+Declare an API as interfaces: a connection, its resources, endpoints with parameters, and the types they return. Every attribute with all parameters: [Attributes](../reference/attributes.md).
 
 ## Connection and resources
 
+A larger API splits into resources, takes its base URI and secret from the runtime configuration, maps responses to DTOs, retries, caches and maps a 404 to `null`, all declared with attributes:
+
+```php
+use KonradMichalik\Outbound\Attribute\{Auth, Cache, Connection, Get, OnStatus, Resource, Retry};
+use KonradMichalik\Outbound\Value\{Secret, Setting};
+
+#[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
+#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Retry(maxRetries: 2)]
+interface CrmApi {}
+
+#[Resource('/contacts')]
+interface ContactsApi extends CrmApi
+{
+    #[Get('/{id}')]
+    #[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+    #[OnStatus(404, returns: null)]
+    public function find(int $id): ?ContactDto;
+}
+```
+
 A connection is an interface carrying `#[Connection]`: everything that belongs to the API account (base URI, authentication, limits, format, safety settings). Resource interfaces extend it and carry `#[Resource]` with their path prefix. A small API declares its endpoints on the connection interface directly; once resources exist, the connection interface has no endpoints of its own (`InvalidDefinition` otherwise).
 
-Values from the environment are value objects, checked by IDE and PHPStan:
+Base URI, credentials and other values can come from the environment or the runtime settings: see [Configuration](../configuration.md).
 
-| Value | Resolves to |
-|-------|-------------|
-| `new Env('NAME')` | an environment variable |
-| `new Env('NAME', default: 'https://api.example.com')` | the environment variable, or the default when it is missing or empty |
-| `new Setting('crm.baseUri')` | a setting of the current site |
-| `new Secret('crm.token')` | a setting holding `env:NAME`, resolved from that environment variable; a plain value and a name of request data (`HTTP_*`, `REDIRECT_*`, `PHP_AUTH_*`, `SSL_CLIENT_*`, `QUERY_STRING`, `REQUEST_URI` and similar) are rejected |
-
-A base URI, OAuth token URL or login URL from a setting needs `allowedHosts`; without it the container build fails, because whoever can edit the setting could redirect calls and credentials to any host. For a base URI from an environment variable `outbound:lint` warns.
-
-A connection carries at most one authentication attribute:
+A connection carries at most one authentication attribute, all parameters in [Authentication](../reference/auth.md):
 
 | Attribute | Sends |
 |-----------|-------|
@@ -62,7 +78,7 @@ Plain `final readonly` classes; Valinor fills them through the constructor. They
 
 Differences between API and DTO are declared on the interface: `keyCase: KeyCase::Camel` on the connection, `#[MapKeys(['towns.*.label' => 'name'])]` on a method, `unwrap` on the verb.
 
-`outbound:make:dto` scaffolds DTOs from a sample response, `outbound:generate` creates interfaces and DTOs from an OpenAPI document.
+[`outbound:make:dto`](../reference/commands.md#outboundmakedto) scaffolds DTOs from a sample response, [`outbound:generate`](../reference/commands.md#outboundgenerate) creates interfaces and DTOs from an OpenAPI document.
 
 ## Naming
 
