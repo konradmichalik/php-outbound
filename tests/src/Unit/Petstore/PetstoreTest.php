@@ -17,7 +17,6 @@ use KonradMichalik\Outbound\Exception\{ApiUnavailable, ApiValidationFailed};
 use KonradMichalik\Outbound\Support\Redactor;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel, RecordingTagReporter};
-use KonradMichalik\Outbound\Value\Deferred;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{OrderDto, OrderStatus, PetDto, PetStatus};
 use PHPUnit\Framework\Attributes\Test;
@@ -189,7 +188,6 @@ final class PetstoreTest extends TestCase
         $first = $pets->findLater(10);
         $second = $pets->findLater(11);
 
-        self::assertInstanceOf(Deferred::class, $first);
         self::assertSame(2, $this->mock->count(PetApi::class, 'findLater'));
         self::assertSame('doggie', $first->get()->name);
         self::assertSame('doggie', $second->get()->name);

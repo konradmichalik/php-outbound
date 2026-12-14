@@ -264,6 +264,8 @@ final class TokenLoginTest extends TestCase
     }
 
     /**
+     * @phpstan-impure reads the mock, which grows between two calls
+     *
      * @return list<Call>
      */
     private function calls(string $key): array

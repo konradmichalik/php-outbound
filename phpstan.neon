@@ -60,6 +60,18 @@ parameters:
 		privateInFinalClass:
 			enabled: true
 	ignoreErrors:
+		# The fixture is untyped on purpose, it tests the validation
+		-
+			message: '#^Method .+\\UntypedPathApi::a\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: tests/src/Unit/Fixtures/Definitions.php
+		# OutboundTestTrait calls getContainer() through method_exists()
+		-
+			message: '#^Method .+\\OutboundTestTraitTest::getContainer\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: tests/src/Unit/Testing/OutboundTestTraitTest.php
 		-
 			identifier: disallowed.function
 			path: tests/*
