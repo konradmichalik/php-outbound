@@ -51,6 +51,21 @@ final class SpecLoaderTest extends TestCase
     }
 
     #[Test]
+    public function acceptsAnUnquotedOpenApiVersionThatYamlReadsAsANumber(): void
+    {
+        self::assertSame(['openapi' => 3.1], (new SpecLoader())->load($this->file('openapi: 3.1', '.yaml')));
+        self::assertSame(['openapi' => 3.0], (new SpecLoader())->load($this->file('openapi: 3.0', '.yaml')));
+    }
+
+    #[Test]
+    public function refusesAnUnquotedSwaggerVersionThatYamlReadsAsANumber(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new SpecLoader())->load($this->file('openapi: 2.0', '.yaml'));
+    }
+
+    #[Test]
     public function refusesAUrlAMissingFileBrokenJsonAndANonDocument(): void
     {
         $broken = $this->file('{nope', '.json');

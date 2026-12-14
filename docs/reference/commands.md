@@ -152,22 +152,23 @@ Without `--force`, existing files are skipped and the exit code is 1. The sample
 Generates the connection interface, one resource interface per tag, and DTOs and enums from an OpenAPI 3 document in JSON or YAML. Class: `Command\GenerateCommand`.
 
 ```bash
-outbound:generate --from=FILE --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force]
+outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force] [--allow-private-network]
 ```
 
 | Option | Effect |
 | --- | --- |
-| `--from` | OpenAPI 3 document, JSON or YAML |
+| `--from` | OpenAPI 3 document, JSON or YAML, as a file or an `https` URL |
 | `--name` | Name of the API: `Crm` gives `CrmApi` and the connection `crm` |
 | `--namespace` | Root namespace; interfaces go to `\Api`, DTOs to `\Dto` |
 | `--output` | Target directory |
 | `--force` | Overwrite existing files |
+| `--allow-private-network` | Let a `--from` URL point into a private network, see [`outbound:spec:check`](#outboundspeccheck) |
 
 ```bash
 outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --output=src/Crm
 ```
 
-Without `--force`, existing files are skipped and the exit code is 1. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
+A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
 
 ## `outbound:spec:check`
 
