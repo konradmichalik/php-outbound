@@ -69,6 +69,7 @@ final class ContractComparatorTest extends TestCase
         self::assertSame('PetApi::gone', $finding->symbol);
         self::assertSame('PetApi.php', $finding->file);
         self::assertSame(10, $finding->line);
+        self::assertSame('App\\PetApi', $finding->class);
         self::assertNull($finding->specPointer);
         self::assertStringContainsString('GET /old', $finding->message);
     }
@@ -121,6 +122,7 @@ final class ContractComparatorTest extends TestCase
         self::assertSame(['operation-deprecated', 'operation-deprecated'], array_map(static fn (Finding $finding): string => $finding->code, $findings));
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertSame('#/paths/~1old/get', $findings[0]->specPointer);
+        self::assertSame('App\\PetApi', $findings[0]->class);
         self::assertSame(['PetApi::one', 'PetApi::two'], array_map(static fn (Finding $finding): ?string => $finding->symbol, $findings));
     }
 
@@ -323,7 +325,7 @@ final class ContractComparatorTest extends TestCase
     {
         $list = [];
         foreach ($operations as $symbol => [$verb, $path]) {
-            $list[] = new ContractOperation($symbol, 'PetApi.php', 10, $verb, $path, [], $returnKind, ReturnKind::Void === $returnKind ? null : new ContractType(TypeKind::Object));
+            $list[] = new ContractOperation($symbol, 'PetApi.php', 10, $verb, $path, [], $returnKind, ReturnKind::Void === $returnKind ? null : new ContractType(TypeKind::Object), [], false, 'App\\PetApi');
         }
 
         return new ClientContract('test', $basePath, KeyCase::None, $list, [], []);

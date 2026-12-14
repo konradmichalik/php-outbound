@@ -48,6 +48,16 @@ final class FindingReportTest extends TestCase
     }
 
     #[Test]
+    public function theSummaryCountsIgnoredFindingsOnlyWhenThereAreSome(): void
+    {
+        self::assertSame('0 breaking, 0 warning, 0 info, 2 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text, null, 2));
+        self::assertStringEndsWith('0 info, 1 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Github, null, 1));
+        /** @var array{summary: array<string, int>} $json */
+        $json = json_decode(FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Json, null, 3), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(3, $json['summary']['ignored']);
+    }
+
+    #[Test]
     public function jsonKeepsEveryFieldAndTheNullsOfAFindingWithoutAPhpSide(): void
     {
         $json = FindingReport::render([new Finding(Severity::Info, 'new-operation', 'GET /x has no method', specPointer: '#/paths/~1x/get')], 'petstore', 'spec.yaml', ReportFormat::Json);
@@ -57,7 +67,7 @@ final class FindingReportTest extends TestCase
                 'schemaVersion' => 1,
                 'connection' => 'petstore',
                 'spec' => 'spec.yaml',
-                'summary' => ['breaking' => 0, 'warning' => 0, 'info' => 1],
+                'summary' => ['breaking' => 0, 'warning' => 0, 'info' => 1, 'ignored' => 0],
                 'findings' => [['severity' => 'info', 'code' => 'new-operation', 'message' => 'GET /x has no method', 'symbol' => null, 'file' => null, 'line' => null, 'specPointer' => '#/paths/~1x/get']],
             ],
             json_decode($json, true, 512, \JSON_THROW_ON_ERROR),

@@ -28,6 +28,7 @@ final readonly class Finding
      * @param string  $code        stable identifier such as `missing-operation`
      * @param ?string $symbol      PHP symbol, null when the finding has no PHP side
      * @param ?string $specPointer JSON pointer into the spec, null when the finding has no spec side
+     * @param ?string $class       the full name of the interface, DTO or enum the finding is about, null without a PHP side
      */
     public function __construct(
         public Severity $severity,
@@ -37,6 +38,7 @@ final readonly class Finding
         public ?string $file = null,
         public ?int $line = null,
         public ?string $specPointer = null,
+        public ?string $class = null,
     ) {}
 
     /**
@@ -44,6 +46,6 @@ final readonly class Finding
      */
     public static function at(Severity $severity, string $code, string $message, ContractOperation $client, string $pointer): self
     {
-        return new self($severity, $code, $message, $client->symbol, $client->file, $client->line, $pointer);
+        return new self($severity, $code, $message, $client->symbol, $client->file, $client->line, $pointer, $client->interface);
     }
 }

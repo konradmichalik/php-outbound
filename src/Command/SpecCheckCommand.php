@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Command;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, FindingReport, ReportFormat, Severity};
+use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, FindingReport, IgnoreFilter, ReportFormat, Severity};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Spec\{SpecLoader, SpecReader};
@@ -23,6 +23,7 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
+use function count;
 use function is_string;
 use function sprintf;
 
@@ -56,7 +57,7 @@ final class SpecCheckCommand extends Command
               <info>%command.full_name% petstore --spec=openapi.yaml --format=github</info>
               <info>%command.full_name% petstore --spec=https://example.com/openapi.json</info>
 
-            Exit code 0: no finding at or above --fail-on. 1: at least one. 2: the call itself
+            Exit code 0: no finding at or above --fail-on. 1: at least one, or a #[SpecIgnore] that covers nothing any more. 2: the call itself
             failed (unknown connection, unreadable spec, invalid option).
             HELP);
         $this->addArgument('connection', InputArgument::REQUIRED, 'Name of the connection to check')
@@ -80,12 +81,18 @@ final class SpecCheckCommand extends Command
         $connection = self::text($input->getArgument('connection'));
         try {
             $spec = (new SpecReader())->read((new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($source));
-            $findings = (new ContractComparator())->compare((new ClientReader())->read($this->registry, $connection), $spec, (int) $server);
+            $client = (new ClientReader())->read($this->registry, $connection);
+            $result = IgnoreFilter::apply((new ContractComparator())->compare($client, $spec, (int) $server), $client->ignores);
+            $findings = [...$result['active'], ...$result['stale']];
         } catch (InvalidArgumentException|InvalidDefinition $exception) {
             return $this->fail($output, $exception->getMessage());
         }
 
-        $output->writeln(FindingReport::render($findings, $connection, SpecLoader::shown($source), $format, getcwd() ?: null), OutputInterface::OUTPUT_RAW);
+        $output->writeln(FindingReport::render($findings, $connection, SpecLoader::shown($source), $format, getcwd() ?: null, count($result['ignored'])), OutputInterface::OUTPUT_RAW);
+        // A stale ignore fails the run whatever --fail-on says, otherwise nobody would ever clean it up.
+        if ([] !== $result['stale']) {
+            return Command::FAILURE;
+        }
         foreach ($findings as $finding) {
             if ($finding->severity->reaches($failOn)) {
                 return Command::FAILURE;

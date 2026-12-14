@@ -14,18 +14,23 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\SpecCheckCommand;
+use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\ThingApi;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Yaml\Yaml;
 
+use function array_column;
 use function file_put_contents;
 use function json_decode;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
+
+require_once __DIR__.'/../Fixtures/SpecIgnoreDefinitions.php';
 
 /**
  * SpecCheckCommandTest.
@@ -179,6 +184,26 @@ final class SpecCheckCommandTest extends TestCase
 
             self::assertSame(2, $tester->execute(['connection' => 'petstore', '--spec' => $path]));
             self::assertStringContainsString('is not an OpenAPI 3 document', $tester->getDisplay());
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function ignoredFindingsAreCountedAndAnIgnoreThatCoversNothingFailsTheRun(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'spec');
+        file_put_contents($path, Yaml::dump(['openapi' => '3.0.3', 'info' => ['title' => 't', 'version' => '1'], 'paths' => ['/v1/other' => ['get' => ['responses' => ['200' => ['description' => 'ok']]]]]], 6, 2));
+        try {
+            $tester = new CommandTester(new SpecCheckCommand(Registry::build([ThingApi::class])));
+
+            $exit = $tester->execute(['connection' => 'ignores', '--spec' => $path, '--format' => 'json']);
+
+            /** @var array{summary: array<string, int>, findings: list<array{code: string}>} $report */
+            $report = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
+            self::assertSame(2, $report['summary']['ignored']);
+            self::assertSame(['stale-ignore', 'stale-ignore'], array_column($report['findings'], 'code'));
+            self::assertSame(1, $exit);
         } finally {
             unlink($path);
         }

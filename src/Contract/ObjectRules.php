@@ -172,7 +172,9 @@ final class ObjectRules
             $findings[] = $this->finding($object, $severity, 'property-nullable', sprintf('%s is %s', $symbol, $nullability), $location, $symbol);
         }
 
-        return [...$findings, ...$this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $wireKey])];
+        $nested = $this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $wireKey]);
+
+        return [...$findings, ...array_map(fn (Finding $finding): Finding => $this->ownedBy($finding, $operation, $object, $symbol), $nested)];
     }
 
     /**
@@ -326,9 +328,17 @@ final class ObjectRules
         return true;
     }
 
+    /**
+     * Findings on collection items are made for the method, but belong to the property whose list they are in.
+     */
+    private function ownedBy(Finding $finding, ContractOperation $operation, ContractObject $object, string $symbol): Finding
+    {
+        return $finding->symbol === $operation->symbol ? $this->finding($object, $finding->severity, $finding->code, $finding->message, $finding->specPointer, $symbol) : $finding;
+    }
+
     private function finding(ContractObject|ContractEnum $source, Severity $severity, string $code, string $message, ?string $pointer, ?string $symbol = null): Finding
     {
-        return new Finding($severity, $code, $message, $symbol ?? self::shortName($source->class), $source->file, $source->line, $pointer);
+        return new Finding($severity, $code, $message, $symbol ?? self::shortName($source->class), $source->file, $source->line, $pointer, $source->class);
     }
 
     private static function symbol(ContractObject $object, ContractProperty $property): string
