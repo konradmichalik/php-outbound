@@ -17,6 +17,7 @@ use InvalidArgumentException;
 
 use function array_is_list;
 use function array_key_exists;
+use function array_values;
 use function get_debug_type;
 use function is_array;
 use function sprintf;
@@ -84,7 +85,7 @@ final class DtoGenerator
             if ([] === $value) {
                 return ['array', 'list<string> TODO: the sample list was empty, verify the item type'];
             }
-            $first = $this->merge($value);
+            $first = $this->merge(array_values($value));
             if (is_array($first)) {
                 $class = Names::studly(Names::singular($key)).'Dto';
                 $this->object($namespace, $class, $first, $camelCase);

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Runtime;
 
+use KonradMichalik\Outbound\Attribute\Cache;
 use KonradMichalik\Outbound\Cache\{CacheEntry, CacheInvalidator, CacheKey, CacheLock, CacheTagReporter, CacheTags, ResponseCache};
 use KonradMichalik\Outbound\Context\CallContext;
 use KonradMichalik\Outbound\Exception\{ApiRateLimited, ApiTransportFailed, ApiUnavailable};
@@ -242,19 +243,24 @@ final class CacheLayer
             return $this->servedStale($entry, $execution, 'status '.$result->status);
         }
         if ($result->isSuccessful()) {
-            $stored = new CacheEntry(
-                $result->status,
-                $result->body,
-                array_intersect_key($result->headers, array_flip(self::STORED_HEADERS)),
-                $result->header('etag'),
-                $now + $cache->lifetime,
-                $now + $cache->lifetime + $cache->staleOnError,
-            );
-            $this->cache->set($key, $stored, $cache->lifetime + $cache->staleOnError, $this->tags($execution));
-            $this->report($execution, $result, $cache->lifetime);
+            $this->store($execution, $result, $key, $cache, $now);
         }
 
         return $result;
+    }
+
+    private function store(Execution $execution, Result $result, string $key, Cache $cache, int $now): void
+    {
+        $stored = new CacheEntry(
+            $result->status,
+            $result->body,
+            array_intersect_key($result->headers, array_flip(self::STORED_HEADERS)),
+            $result->header('etag'),
+            $now + $cache->lifetime,
+            $now + $cache->lifetime + $cache->staleOnError,
+        );
+        $this->cache->set($key, $stored, $cache->lifetime + $cache->staleOnError, $this->tags($execution));
+        $this->report($execution, $result, $cache->lifetime);
     }
 
     private function cacheable(Execution $execution): bool

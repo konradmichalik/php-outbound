@@ -32,7 +32,6 @@ use function trim;
 use const T_CLASS;
 use const T_ENUM;
 use const T_INTERFACE;
-use const T_NAMESPACE;
 use const T_TRAIT;
 use const T_USE;
 
@@ -123,9 +122,6 @@ final class TypeResolver
             $token = $tokens[$i];
             if ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM])) {
                 break;
-            }
-            if ($token->is(T_NAMESPACE)) {
-                continue;
             }
             if (!$token->is(T_USE)) {
                 continue;

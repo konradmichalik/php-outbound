@@ -173,27 +173,34 @@ final readonly class ResultMapper
             $result->status,
             $result->headers,
             static fn (): string => $response?->getContent(false) ?? $result->body,
-            static function () use ($response, $result): iterable {
-                if (null === $response) {
-                    yield $result->body;
-
-                    return;
-                }
-                $stream = method_exists($response, 'toStream') ? $response->toStream(false) : null;
-                if (!is_resource($stream)) {
-                    yield $response->getContent(false);
-
-                    return;
-                }
-                while (!feof($stream)) {
-                    $chunk = fread($stream, 65_536);
-                    if (false === $chunk || '' === $chunk) {
-                        break;
-                    }
-                    yield $chunk;
-                }
-            },
+            static fn (): iterable => self::chunks($result),
         );
+    }
+
+    /**
+     * @return iterable<string>
+     */
+    private static function chunks(Result $result): iterable
+    {
+        $response = $result->response;
+        if (null === $response) {
+            yield $result->body;
+
+            return;
+        }
+        $stream = method_exists($response, 'toStream') ? $response->toStream(false) : null;
+        if (!is_resource($stream)) {
+            yield $response->getContent(false);
+
+            return;
+        }
+        while (!feof($stream)) {
+            $chunk = fread($stream, 65_536);
+            if (false === $chunk || '' === $chunk) {
+                break;
+            }
+            yield $chunk;
+        }
     }
 
     private static function isJson(Result $result): bool

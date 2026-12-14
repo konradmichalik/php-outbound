@@ -1,26 +1,8 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Parameter \#1 \$items of method KonradMichalik\\Outbound\\Codegen\\DtoGenerator\:\:merge\(\) expects list\<mixed\>, non\-empty\-array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Codegen/DtoGenerator.php
-
-		-
-			message: '#^Class cognitive complexity is 95, keep it under 40$#'
+			message: '#^Class cognitive complexity is 89, keep it under 40$#'
 			identifier: complexity.classLike
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:base\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:commonPrefix\(\)" is 12, keep it under 10$#'
-			identifier: complexity.functionLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
 
@@ -31,27 +13,9 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:phpType\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:requestBody\(\)" is 14, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Parameter \#1 \$schema of method KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:phpType\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 3
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
@@ -181,12 +145,6 @@ parameters:
 			path: src/Metadata/MetadataFactory.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:validateTags\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:validateValues\(\)" is 18, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
@@ -209,12 +167,6 @@ parameters:
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Metadata/Registry.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\TypeResolver\:\:parse\(\)" is 12, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Metadata/TypeResolver.php
 
 		-
 			message: '#^Variable property access on static\(KonradMichalik\\Outbound\\Outbound\)\.$#'
@@ -265,18 +217,6 @@ parameters:
 			path: src/Runtime/Paginator.php
 
 		-
-			message: '#^Class cognitive complexity is 42, keep it under 40$#'
-			identifier: complexity.classLike
-			count: 1
-			path: src/Runtime/ResultMapper.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\ResultMapper\:\:raw\(\)" is 12, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Runtime/ResultMapper.php
-
-		-
 			message: '#^Class cognitive complexity is 72, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
@@ -293,10 +233,6 @@ parameters:
 			identifier: notEqual.notAllowed
 			count: 1
 			path: src/Testing/MockExpectation.php
-
-
-
-
 
 		-
 			message: '#^Calling eval\(\) is forbidden, eval is evil, please write more code and do not use eval\(\)\.$#'

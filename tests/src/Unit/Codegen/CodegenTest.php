@@ -97,6 +97,22 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aNullInAnEnumIsNotGeneratedAsACase(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Nullable', 'version' => '1'],
+            'paths' => [],
+            'components' => ['schemas' => ['Status' => ['type' => 'string', 'enum' => ['open', null, 'done']]]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Nullable', 'Nullable')['Dto/Status.php'];
+
+        self::assertSame(2, substr_count($code, '    case '));
+        self::assertStringNotContainsString("= ''", $code);
+    }
+
+    #[Test]
     public function sampleResponseGeneratesNestedDtos(): void
     {
         $files = (new DtoGenerator())->generate('Vendor\\Dto', 'ContactDto', ['id' => 1, 'full_name' => 'Ada', 'address' => ['city' => 'Dresden'], 'tags' => [['label' => 'vip']], 'notes' => null], camelCase: true);
