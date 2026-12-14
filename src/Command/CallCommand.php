@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Command;
 
+use JsonException;
 use KonradMichalik\Outbound\Context\ScopeRunner;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ParameterMetadata, Registry};
@@ -93,16 +94,9 @@ final class CallCommand extends Command
     {
         $key = $input->getArgument('endpoint');
         $endpoint = $this->endpoints->byKey(is_string($key) ? $key : '');
-        $named = [];
-        foreach ((array) $input->getArgument('arguments') as $pair) {
-            $parts = explode('=', is_string($pair) ? $pair : '', 2);
-            if (2 !== count($parts) || array_key_exists($parts[0], $named)) {
-                $output->writeln(sprintf('<error>Arguments are name=value pairs with each name once, got "%s".</error>', is_string($pair) ? $pair : ''));
-
-                return Command::INVALID;
-            }
-            [$name, $value] = $parts;
-            $named[$name] = in_array($value[0] ?? '', ['{', '['], true) ? json_decode($value, true, 512, JSON_THROW_ON_ERROR) : $value;
+        $named = $this->namedArguments((array) $input->getArgument('arguments'), $output);
+        if (null === $named) {
+            return Command::INVALID;
         }
         $known = array_map(static fn (ParameterMetadata $parameter): string => $parameter->name, $endpoint->parameters);
         $unknown = array_diff(array_keys($named), $known);
@@ -154,5 +148,33 @@ final class CallCommand extends Command
         }
 
         return $this->scopes->runInScope($scope, $run);
+    }
+
+    /**
+     * @param array<array-key, mixed> $pairs
+     *
+     * @return array<string, mixed>|null Null after an error message was written
+     */
+    private function namedArguments(array $pairs, OutputInterface $output): ?array
+    {
+        $named = [];
+        foreach ($pairs as $pair) {
+            $parts = explode('=', is_string($pair) ? $pair : '', 2);
+            if (2 !== count($parts) || array_key_exists($parts[0], $named)) {
+                $output->writeln(sprintf('<error>Arguments are name=value pairs with each name once, got "%s".</error>', is_string($pair) ? $pair : ''));
+
+                return null;
+            }
+            [$name, $value] = $parts;
+            try {
+                $named[$name] = in_array($value[0] ?? '', ['{', '['], true) ? json_decode($value, true, 512, JSON_THROW_ON_ERROR) : $value;
+            } catch (JsonException $e) {
+                $output->writeln(sprintf('<error>Argument "%s" is not valid JSON: %s.</error>', $name, $e->getMessage()));
+
+                return null;
+            }
+        }
+
+        return $named;
     }
 }

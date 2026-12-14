@@ -64,6 +64,15 @@ final class CallCommandTest extends TestCase
     }
 
     #[Test]
+    public function malformedJsonFailsAsAnInvalidArgument(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::INVALID, $tester->execute(['endpoint' => 'QueryCommandApi::search', 'arguments' => ['q={bad'], '--dry-run' => true]));
+        self::assertStringContainsString('q', $tester->getDisplay());
+    }
+
+    #[Test]
     public function aScopeWithoutAScopeRunnerIsRejected(): void
     {
         $tester = $this->tester();

@@ -133,7 +133,13 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\CallCommand\:\:execute\(\)" is 32, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\CallCommand\:\:execute\(\)" is 22, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: src/Command/CallCommand.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\CallCommand\:\:namedArguments\(\)" is 13, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Command/CallCommand.php
