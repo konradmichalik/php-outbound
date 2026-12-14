@@ -232,4 +232,12 @@ final class SpecReaderTest extends TestCase
 
         self::assertNull($contract->operations[0]->requestBody);
     }
+
+    #[Test]
+    public function numericSchemaNamesAreKept(): void
+    {
+        $contract = (new SpecReader())->read(['components' => ['schemas' => ['404' => ['type' => 'object'], 'Pet' => ['type' => 'object']]]]);
+
+        self::assertSame([404, 'Pet'], array_keys($contract->schemas));
+    }
 }

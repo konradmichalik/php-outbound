@@ -73,12 +73,6 @@ parameters:
 			path: src/Command/DebugCommand.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: src/Command/GenerateCommand.php
-
-		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\HealthCommand\:\:execute\(\)" is 16, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
@@ -91,10 +85,10 @@ parameters:
 			path: src/Command/LintCommand.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: src/Command/MakeDtoCommand.php
+			message: '#^Using \$_SERVER is forbidden, Use PSR\-7 API instead\.$#'
+			identifier: disallowed.variable
+			count: 1
+			path: src/Context/ValueResolver.php
 
 		-
 			message: '#^Class cognitive complexity is 44, keep it under 40$#'
@@ -107,12 +101,6 @@ parameters:
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/ObjectRules.php
-
-		-
-			message: '#^Using \$_SERVER is forbidden, Use PSR\-7 API instead\.$#'
-			identifier: disallowed.variable
-			count: 1
-			path: src/Context/ValueResolver.php
 
 		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\DependencyInjection\\OutboundServices\:\:interfaceIn\(\)" is 13, keep it under 10$#'
@@ -289,74 +277,14 @@ parameters:
 			path: src/Runtime/ResultMapper.php
 
 		-
-			message: '#^Cannot access offset ''clientCredentials'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Cannot access offset ''schemas'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Cannot access offset ''securitySchemes'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Cannot access offset ''title'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Cannot access offset ''tokenUrl'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Cannot access offset 0 on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Class cognitive complexity is 70, keep it under 40$#'
+			message: '#^Class cognitive complexity is 72, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 17, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 14, keep it under 10$#'
 			identifier: complexity.functionLike
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Parameter \#1 \$schemas of class KonradMichalik\\Outbound\\Spec\\SpecRequestBody constructor expects array\<string, array\<string, mixed\>\>, array\<array\<mixed, mixed\>\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Parameter \#1 \$scheme of method KonradMichalik\\Outbound\\Spec\\SpecReader\:\:securityScheme\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Parameter \#3 \$schemas of class KonradMichalik\\Outbound\\Spec\\SpecContract constructor expects array\<array\<string, mixed\>\>, array\<array\<mixed, mixed\>\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Parameter \#4 \$schema of class KonradMichalik\\Outbound\\Spec\\SpecParameter constructor expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Spec/SpecReader.php
 
@@ -371,30 +299,6 @@ parameters:
 			identifier: staticMethod.impossibleType
 			count: 1
 			path: tests/src/Unit/Auth/TokenLoginTest.php
-
-		-
-			message: '#^Calling putenv\(\) is forbidden, might overwrite existing variables\.$#'
-			identifier: disallowed.function
-			count: 10
-			path: tests/src/Unit/Auth/TokenLoginTest.php
-
-		-
-			message: '#^Calling exec\(\) is forbidden\.$#'
-			identifier: disallowed.function
-			count: 1
-			path: tests/src/Unit/Codegen/CodegenTest.php
-
-		-
-			message: '#^Calling putenv\(\) is forbidden, might overwrite existing variables\.$#'
-			identifier: disallowed.function
-			count: 8
-			path: tests/src/Unit/Context/ValueResolverTest.php
-
-		-
-			message: '#^Calling putenv\(\) is forbidden, might overwrite existing variables\.$#'
-			identifier: disallowed.function
-			count: 2
-			path: tests/src/Unit/Conventions/ConventionsTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with array\{''Vendor\\\\OneLine…''\} and list\<class\-string\> will always evaluate to false\.$#'
@@ -413,24 +317,6 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: tests/src/Unit/Petstore/PetstoreTest.php
-
-		-
-			message: '#^Calling exec\(\) is forbidden\.$#'
-			identifier: disallowed.function
-			count: 2
-			path: tests/src/Unit/Proxy/ProxyGeneratorTest.php
-
-		-
-			message: '#^Calling putenv\(\) is forbidden, might overwrite existing variables\.$#'
-			identifier: disallowed.function
-			count: 3
-			path: tests/src/Unit/Runtime/HeaderValueTest.php
-
-		-
-			message: '#^Calling putenv\(\) is forbidden, might overwrite existing variables\.$#'
-			identifier: disallowed.function
-			count: 1
-			path: tests/src/Unit/Security/SecurityTest.php
 
 		-
 			message: '#^Calling eval\(\) is forbidden, eval is evil, please write more code and do not use eval\(\)\.$#'

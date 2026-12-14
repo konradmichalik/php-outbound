@@ -59,7 +59,7 @@ final class GenerateCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $from = (string) $input->getOption('from');
+        $from = OptionText::of($input->getOption('from'));
         try {
             $spec = str_ends_with($from, '.json') ? json_decode((string) file_get_contents($from), true) : Yaml::parseFile($from);
         } catch (Throwable $exception) {
@@ -73,8 +73,8 @@ final class GenerateCommand extends Command
             return Command::INVALID;
         }
         /** @var array<string, mixed> $spec */
-        $files = (new OpenApiGenerator())->generate($spec, (string) $input->getOption('namespace'), (string) $input->getOption('name'));
+        $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getOption('name')));
 
-        return Writer::write($files, (string) $input->getOption('output'), true === $input->getOption('force'), $output, static fn (string $path): string => $path);
+        return Writer::write($files, OptionText::of($input->getOption('output')), true === $input->getOption('force'), $output, static fn (string $path): string => $path);
     }
 }
