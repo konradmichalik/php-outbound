@@ -177,13 +177,16 @@ final class FindingReportTest extends TestCase
     }
 
     #[Test]
-    public function theCiFormatsPrintFilesRelativeToTheRoot(): void
+    public function everyFormatPrintsFilesRelativeToTheRoot(): void
     {
         $finding = new Finding(Severity::Breaking, 'c', 'm', file: '/work/repo/src/Api.php', line: 4);
 
         self::assertStringStartsWith('::error file=src/Api.php,line=4,title=c::m', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Github, '/work/repo/'));
         self::assertStringContainsString('<file name="src/Api.php">', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Checkstyle, '/work/repo'));
-        self::assertStringContainsString('/work/repo/src/Api.php', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Text, '/work/repo'));
+        self::assertStringContainsString('m (src/Api.php:4)', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Text, '/work/repo'));
+        self::assertStringContainsString('"file": "src/Api.php"', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Json, '/work/repo'));
+        self::assertStringContainsString('(src/Api.php:4) [reason: r]', FindingReport::render([], 'x', 's.yaml', ReportFormat::Text, '/work/repo', [new IgnoredFinding($finding, 'r')], true));
+        self::assertStringContainsString('"file": "/elsewhere/Api.php"', FindingReport::render([new Finding(Severity::Breaking, 'c', 'm', file: '/elsewhere/Api.php')], 'x', 's.yaml', ReportFormat::Json, '/work/repo'));
         self::assertStringStartsWith('::error file=/work/repository/Api.php', FindingReport::render([new Finding(Severity::Breaking, 'c', 'm', file: '/work/repository/Api.php')], 'x', 's.yaml', ReportFormat::Github, '/work/repo'));
     }
 

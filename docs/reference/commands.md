@@ -206,6 +206,8 @@ info     new-operation: POST /api/v3/pet/{petId} has no method
 
 </details>
 
+The PHP file paths of findings are relative to the working directory in every format, so reports do not carry local paths. A file outside of it keeps its absolute path. The `--spec` file is named as you gave it.
+
 In GitHub Actions, `--format=github` turns every finding into an annotation of the run. A finding with a PHP side points at the file and line of the client method or DTO, the others (a new spec operation, for example) stay plain annotations on the run:
 
 ```yaml
