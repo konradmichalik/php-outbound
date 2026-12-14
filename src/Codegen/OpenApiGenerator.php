@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
-use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse};
+use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
 
 use function array_filter;
 use function array_map;
@@ -24,6 +24,7 @@ use function explode;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_scalar;
 use function is_string;
 use function ltrim;
 use function preg_replace;
@@ -85,30 +86,35 @@ final class OpenApiGenerator
         return $this->files;
     }
 
+    private function securityAttribute(string $name, SpecSecurityScheme $scheme): string
+    {
+        $key = $this->connection.'.'.Names::camel($name);
+
+        return match (true) {
+            'apiKey' === $scheme->type && in_array($scheme->in, ['header', 'query'], true) => sprintf(
+                '#[Outbound\\Auth\\ApiKey(name: %s, value: new Secret(%s)%s)]',
+                var_export($scheme->name ?? 'api_key', true),
+                var_export($key, true),
+                'query' === $scheme->in ? ', in: ApiKeyLocation::Query' : '',
+            ),
+            'http' === $scheme->type && 'bearer' === strtolower($scheme->scheme ?? '') => sprintf('#[Outbound\\Auth\\Bearer(token: new Secret(%s))]', var_export($key, true)),
+            'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl => sprintf(
+                '#[Outbound\\Auth\\OAuth2ClientCredentials(tokenUrl: %s, clientId: new Secret(%s), clientSecret: new Secret(%s))]',
+                var_export($scheme->clientCredentialsTokenUrl, true),
+                var_export($key.'ClientId', true),
+                var_export($key.'ClientSecret', true),
+            ),
+            default => sprintf('// Security scheme "%s" (%s) is not generated; add an authentication attribute if needed.', self::slug($name), self::slug($scheme->type)),
+        };
+    }
+
     private function base(string $base): string
     {
         $contract = $this->contract();
         $url = $contract->serverUrls[0] ?? 'https://api.example.com';
         $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s)]', var_export($url, true))];
         foreach ($contract->securitySchemes as $name => $scheme) {
-            $key = $this->connection.'.'.Names::camel((string) $name);
-            $attribute = match (true) {
-                'apiKey' === $scheme->type && in_array($scheme->in, ['header', 'query'], true) => sprintf(
-                    '#[Outbound\\Auth\\ApiKey(name: %s, value: new Secret(%s)%s)]',
-                    var_export($scheme->name ?? 'api_key', true),
-                    var_export($key, true),
-                    'query' === $scheme->in ? ', in: ApiKeyLocation::Query' : '',
-                ),
-                'http' === $scheme->type && 'bearer' === strtolower($scheme->scheme ?? '') => sprintf('#[Outbound\\Auth\\Bearer(token: new Secret(%s))]', var_export($key, true)),
-                'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl => sprintf(
-                    '#[Outbound\\Auth\\OAuth2ClientCredentials(tokenUrl: %s, clientId: new Secret(%s), clientSecret: new Secret(%s))]',
-                    var_export($scheme->clientCredentialsTokenUrl, true),
-                    var_export($key.'ClientId', true),
-                    var_export($key.'ClientSecret', true),
-                ),
-                default => sprintf('// Security scheme "%s" (%s) is not generated; add an authentication attribute if needed.', self::slug($name), self::slug($scheme->type)),
-            };
-            $attributes[] = $attribute;
+            $attributes[] = $this->securityAttribute((string) $name, $scheme);
         }
         // A connection carries at most one authentication.
         $authSeen = false;
@@ -295,8 +301,42 @@ final class OpenApiGenerator
     }
 
     /**
-     * @param array<string, mixed> $schema
-     * @param list<string>         $uses
+     * @param array<mixed> $values
+     *
+     * @return list<string> the scalar enum values, a spec may hold anything
+     */
+    private static function enumCases(array $values): array
+    {
+        return array_values(array_map(strval(...), array_filter($values, is_scalar(...))));
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function objectType(array $schema, string $context, array &$uses): array
+    {
+        $additional = $schema['additionalProperties'] ?? null;
+        if (is_array($additional)) {
+            [$value] = $this->phpType($additional, $context.'Value', $uses);
+
+            return ['array', sprintf('array<string, %s>', $value)];
+        }
+        if (is_array($schema['properties'] ?? null)) {
+            $this->schema($context, $schema);
+            $uses[] = $this->namespace.'\\Dto\\'.$context;
+
+            return [$context, null];
+        }
+
+        return ['array', 'array<string, string>'];
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
      *
      * @return array{0: string, 1: ?string} PHP type and PHPDoc type
      */
@@ -315,23 +355,10 @@ final class OpenApiGenerator
             return ['array', sprintf('list<%s>', $item)];
         }
         if ('object' === $type) {
-            $additional = $schema['additionalProperties'] ?? null;
-            if (is_array($additional)) {
-                [$value] = $this->phpType($additional, $context.'Value', $uses);
-
-                return ['array', sprintf('array<string, %s>', $value)];
-            }
-            if (is_array($schema['properties'] ?? null)) {
-                $this->schema($context, $schema);
-                $uses[] = $this->namespace.'\\Dto\\'.$context;
-
-                return [$context, null];
-            }
-
-            return ['array', 'array<string, string>'];
+            return $this->objectType($schema, $context, $uses);
         }
         if ('string' === $type && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, array_values(array_map(strval(...), $schema['enum'])));
+            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']));
             $uses[] = $this->namespace.'\\Dto\\'.$context;
 
             return [$context, null];
@@ -347,12 +374,12 @@ final class OpenApiGenerator
     }
 
     /**
-     * @param array<string, mixed> $schema
+     * @param array<mixed> $schema
      */
     private function schema(string $class, array $schema): void
     {
         if ('string' === ($schema['type'] ?? null) && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, array_values(array_map(strval(...), $schema['enum'])));
+            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']));
 
             return;
         }
@@ -370,6 +397,25 @@ final class OpenApiGenerator
     }
 
     /**
+     * @param list<string> $left
+     * @param list<string> $right
+     *
+     * @return list<string> the leading segments both paths have, up to the first placeholder
+     */
+    private static function sharedSegments(array $left, array $right): array
+    {
+        $common = [];
+        foreach ($left as $index => $segment) {
+            if (($right[$index] ?? null) !== $segment || str_starts_with($segment, '{')) {
+                break;
+            }
+            $common[] = $segment;
+        }
+
+        return $common;
+    }
+
+    /**
      * @param list<string> $paths
      */
     private function commonPrefix(array $paths): string
@@ -381,14 +427,7 @@ final class OpenApiGenerator
                 $segments = $parts;
                 continue;
             }
-            $common = [];
-            foreach ($segments as $index => $segment) {
-                if (($parts[$index] ?? null) !== $segment || str_starts_with($segment, '{')) {
-                    break;
-                }
-                $common[] = $segment;
-            }
-            $segments = $common;
+            $segments = self::sharedSegments($segments, $parts);
         }
         $segments = array_values(array_filter($segments ?? [], static fn (string $segment): bool => !str_starts_with($segment, '{')));
         if (1 === count($paths) && [] !== $segments) {

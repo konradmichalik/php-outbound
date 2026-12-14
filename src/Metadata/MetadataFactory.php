@@ -401,15 +401,18 @@ final readonly class MetadataFactory
             }
             foreach (CacheTags::placeholders($template) as $name) {
                 $parameter = $parameters[$name] ?? throw new InvalidDefinition(sprintf('%s: %s tag "%s" uses {%s}, but the method has no such parameter.', $key, $attribute, $template, $name), 1794700032);
-                $type = $parameter->getType();
-                $valid = $type instanceof ReflectionNamedType
-                    && !$type->allowsNull()
-                    && (in_array($type->getName(), ['int', 'string'], true) || is_subclass_of($type->getName(), BackedEnum::class));
-                if (!$valid) {
+                if (!self::isTagPlaceholderType($parameter->getType())) {
                     throw new InvalidDefinition(sprintf('%s: %s tag placeholder {%s} needs a non-nullable int, string or backed enum parameter.', $key, $attribute, $name), 1794700033);
                 }
             }
         }
+    }
+
+    private static function isTagPlaceholderType(?ReflectionType $type): bool
+    {
+        return $type instanceof ReflectionNamedType
+            && !$type->allowsNull()
+            && (in_array($type->getName(), ['int', 'string'], true) || is_subclass_of($type->getName(), BackedEnum::class));
     }
 
     /**

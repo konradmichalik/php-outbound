@@ -15,13 +15,15 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
 use KonradMichalik\Outbound\Metadata\Registry;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 use function dirname;
 use function is_array;
 use function strlen;
+use function substr;
+use function substr_count;
 
 /**
  * CodegenTest.
@@ -97,6 +99,22 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aNullInAnEnumIsNotGeneratedAsACase(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Nullable', 'version' => '1'],
+            'paths' => [],
+            'components' => ['schemas' => ['Status' => ['type' => 'string', 'enum' => ['open', null, 'done']]]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Nullable', 'Nullable')['Dto/Status.php'];
+
+        self::assertSame(2, substr_count($code, '    case '));
+        self::assertStringNotContainsString("= ''", $code);
+    }
+
+    #[Test]
     public function sampleResponseGeneratesNestedDtos(): void
     {
         $files = (new DtoGenerator())->generate('Vendor\\Dto', 'ContactDto', ['id' => 1, 'full_name' => 'Ada', 'address' => ['city' => 'Dresden'], 'tags' => [['label' => 'vip']], 'notes' => null], camelCase: true);
@@ -165,5 +183,133 @@ final class CodegenTest extends TestCase
         self::assertStringContainsString("#[\\KonradMichalik\\Outbound\\Attribute\\Resource('')]", $code);
         self::assertStringContainsString('#[\\KonradMichalik\\Outbound\\Attribute\\Body] Body $body', $code);
         self::assertStringContainsString('#[Query(style: QueryStyle::DeepObject)]', $code);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function securitySchemes(): iterable
+    {
+        yield 'api key in a header' => [['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], "#[Auth\\ApiKey(name: 'X-Key', value: new Secret('shop.scheme'))]"];
+        yield 'api key in the query' => [['type' => 'apiKey', 'in' => 'query', 'name' => 'k'], "#[Auth\\ApiKey(name: 'k', value: new Secret('shop.scheme'), in: ApiKeyLocation::Query)]"];
+        yield 'api key without a name' => [['type' => 'apiKey', 'in' => 'header'], "#[Auth\\ApiKey(name: 'api_key', value: new Secret('shop.scheme'))]"];
+        yield 'bearer token' => [['type' => 'http', 'scheme' => 'Bearer'], "#[Auth\\Bearer(token: new Secret('shop.scheme'))]"];
+        yield 'oauth2 client credentials' => [
+            ['type' => 'oauth2', 'flows' => ['clientCredentials' => ['tokenUrl' => 'https://auth.example.com/token']]],
+            "#[Auth\\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: new Secret('shop.schemeClientId'), clientSecret: new Secret('shop.schemeClientSecret'))]",
+        ];
+        yield 'api key in a cookie' => [['type' => 'apiKey', 'in' => 'cookie', 'name' => 'c'], '// Security scheme "scheme" (apiKey) is not generated; add an authentication attribute if needed.'];
+        yield 'basic auth' => [['type' => 'http', 'scheme' => 'basic'], '// Security scheme "scheme" (http) is not generated; add an authentication attribute if needed.'];
+        yield 'oauth2 without client credentials' => [['type' => 'oauth2', 'flows' => ['implicit' => ['authorizationUrl' => 'https://auth.example.com']]], '// Security scheme "scheme" (oauth2) is not generated; add an authentication attribute if needed.'];
+        yield 'http with a bearer lookalike' => [['type' => 'apiKey', 'scheme' => 'bearer'], '// Security scheme "scheme" (apiKey) is not generated; add an authentication attribute if needed.'];
+    }
+
+    /**
+     * @param array<string, mixed> $scheme
+     */
+    #[Test]
+    #[DataProvider('securitySchemes')]
+    public function aSecuritySchemeBecomesTheMatchingAuthAttribute(array $scheme, string $expectedLine): void
+    {
+        $spec = ['openapi' => '3.0.3', 'info' => ['title' => 'Shop', 'version' => '1'], 'paths' => [], 'components' => ['securitySchemes' => ['scheme' => $scheme]]];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Shop', 'Shop')['Api/ShopApi.php'];
+
+        self::assertStringContainsString("\n".$expectedLine."\n", $code);
+    }
+
+    #[Test]
+    public function aConnectionCarriesOnlyTheFirstAuthentication(): void
+    {
+        $spec = ['openapi' => '3.0.3', 'info' => ['title' => 'Shop', 'version' => '1'], 'paths' => [], 'components' => ['securitySchemes' => [
+            'first' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'],
+            'second' => ['type' => 'http', 'scheme' => 'bearer'],
+        ]]];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Shop', 'Shop')['Api/ShopApi.php'];
+
+        self::assertSame(1, substr_count($code, '#[Auth\\'));
+        self::assertStringContainsString("'shop.first'", $code);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function pathsAndTheirResource(): iterable
+    {
+        yield 'stops at a placeholder' => [['/pets/{id}', '/pets/list'], '/pets'];
+        yield 'keeps several shared segments' => [['/api/pets/a', '/api/pets/b'], '/api/pets'];
+        yield 'stops at the first differing segment' => [['/a/x/c', '/a/y/c'], '/a'];
+        yield 'ignores a shared placeholder' => [['/pets/{id}/photos', '/pets/{id}/tags'], '/pets'];
+        yield 'drops the last segment of a single path' => [['/pets/list'], '/pets'];
+        yield 'nothing in common' => [['/a', '/b'], ''];
+    }
+
+    /**
+     * @param list<string> $paths
+     */
+    #[Test]
+    #[DataProvider('pathsAndTheirResource')]
+    public function theResourceTakesTheSharedLeadingPath(array $paths, string $expected): void
+    {
+        $operations = [];
+        foreach ($paths as $index => $path) {
+            $operations[$path] = ['get' => ['tags' => ['t'], 'operationId' => 'op'.$index, 'responses' => ['200' => ['description' => 'ok']]]];
+        }
+        $spec = ['openapi' => '3.0.3', 'info' => ['title' => 'T', 'version' => '1'], 'paths' => $operations];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\T', 'Shop')['Api/TApi.php'];
+
+        self::assertStringContainsString("#[Resource('".$expected."')]", $code);
+        foreach ($paths as $path) {
+            self::assertStringContainsString("#[Get('".substr($path, strlen($expected))."')]", $code);
+        }
+    }
+
+    #[Test]
+    public function anInlineResponseObjectIsImportedFromTheDtoNamespace(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Shop', 'version' => '1'],
+            'paths' => ['/p' => ['get' => ['tags' => ['pets'], 'operationId' => 'getP', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]]]]]]]],
+        ];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Shop', 'Shop');
+
+        self::assertStringContainsString("\nuse Generated\\Shop\\Dto\\GetPResult;\n", $files['Api/PetsApi.php']);
+        self::assertStringContainsString('public function getP(): GetPResult;', $files['Api/PetsApi.php']);
+    }
+
+    #[Test]
+    public function objectsAndEnumsBecomeTypedDtosInTheDtoNamespace(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Shop', 'version' => '1'],
+            'paths' => ['/p' => ['get' => ['tags' => ['pets'], 'operationId' => 'getP', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Pet']]]]]]]],
+            'components' => ['schemas' => [
+                'Pet' => ['type' => 'object', 'properties' => [
+                    'labels' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
+                    'groups' => ['type' => 'object', 'additionalProperties' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]],
+                    'extra' => ['type' => 'object'],
+                    'owner' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]],
+                    'state' => ['type' => 'string', 'enum' => ['open', null, 'done', 1]],
+                ]],
+                'Level' => ['type' => 'string', 'enum' => ['low', 'high']],
+            ]],
+        ];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Shop', 'Shop');
+
+        self::assertArrayHasKey('Dto/PetOwner.php', $files);
+        self::assertArrayHasKey('Dto/PetGroupsValue.php', $files);
+        self::assertStringContainsString('@param array<string, int> $labels', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, PetGroupsValue> $groups', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, string> $extra', $files['Dto/Pet.php']);
+        self::assertStringContainsString('public ?PetOwner $owner = null,', $files['Dto/Pet.php']);
+        self::assertStringContainsString('public ?PetState $state = null,', $files['Dto/Pet.php']);
+        self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);
+        self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum Level: string\n{\n    case Low = 'low';\n    case High = 'high';\n}", $files['Dto/Level.php']);
     }
 }
