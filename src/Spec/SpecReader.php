@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Spec;
+
+use function explode;
+use function in_array;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function str_starts_with;
+use function substr;
+
+/**
+ * SpecReader.
+ *
+ * Turns a parsed OpenAPI 3 document into a SpecContract. Generator and any
+ * other consumer read the spec through this class, so they cannot interpret
+ * it differently.
+ *
+ * @internal
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class SpecReader
+{
+    private const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+    private const SUCCESS_STATUSES = ['200', '201', '202'];
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    public function read(array $spec): SpecContract
+    {
+        $servers = (array) ($spec['servers'] ?? []);
+        $url = is_array($servers[0] ?? null) && is_string($servers[0]['url'] ?? null) ? $servers[0]['url'] : null;
+        $title = is_string($spec['info']['title'] ?? null) ? $spec['info']['title'] : null;
+
+        $schemas = [];
+        foreach ((array) ($spec['components']['schemas'] ?? []) as $name => $schema) {
+            if (is_array($schema)) {
+                $schemas[$name] = $schema;
+            }
+        }
+        $securitySchemes = [];
+        foreach ((array) ($spec['components']['securitySchemes'] ?? []) as $name => $scheme) {
+            if (is_array($scheme)) {
+                $securitySchemes[$name] = $this->securityScheme($scheme);
+            }
+        }
+
+        return new SpecContract($title, $url, $schemas, $securitySchemes, $this->operations($spec));
+    }
+
+    /**
+     * @param array<string, mixed> $scheme
+     */
+    private function securityScheme(array $scheme): SpecSecurityScheme
+    {
+        $tokenUrl = $scheme['flows']['clientCredentials']['tokenUrl'] ?? null;
+
+        return new SpecSecurityScheme(
+            is_string($scheme['type'] ?? null) ? $scheme['type'] : 'unknown',
+            is_string($scheme['in'] ?? null) ? $scheme['in'] : null,
+            is_string($scheme['name'] ?? null) ? $scheme['name'] : null,
+            is_string($scheme['scheme'] ?? null) ? $scheme['scheme'] : null,
+            is_string($tokenUrl) ? $tokenUrl : null,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return list<SpecOperation>
+     */
+    private function operations(array $spec): array
+    {
+        $operations = [];
+        foreach ((array) ($spec['paths'] ?? []) as $path => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            foreach (self::METHODS as $method) {
+                $operation = $item[$method] ?? null;
+                if (!is_array($operation)) {
+                    continue;
+                }
+                $parameters = [...(array) ($item['parameters'] ?? []), ...(array) ($operation['parameters'] ?? [])];
+                $operations[] = new SpecOperation(
+                    $method,
+                    (string) $path,
+                    is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
+                    is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
+                    is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
+                    $this->parameters($parameters),
+                    $this->requestBody($spec, $operation['requestBody'] ?? null),
+                    $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
+                );
+            }
+        }
+
+        return $operations;
+    }
+
+    /**
+     * @param array<mixed> $parameters
+     *
+     * @return list<SpecParameter>
+     */
+    private function parameters(array $parameters): array
+    {
+        $result = [];
+        foreach ($parameters as $parameter) {
+            if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
+                continue;
+            }
+            $style = $parameter['style'] ?? 'form';
+            $result[] = new SpecParameter(
+                $parameter['name'],
+                $parameter['in'],
+                'path' === $parameter['in'] || true === ($parameter['required'] ?? false),
+                (array) ($parameter['schema'] ?? []),
+                is_string($style) ? $style : '',
+                is_bool($parameter['explode'] ?? null) ? $parameter['explode'] : null,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private function requestBody(array $spec, mixed $body): ?SpecRequestBody
+    {
+        $body = $this->resolve($spec, $body);
+        if (!is_array($body) || !is_array($body['content'] ?? null)) {
+            return null;
+        }
+        $schemas = [];
+        foreach ($body['content'] as $type => $media) {
+            if (is_array($media)) {
+                $schemas[$type] = (array) ($media['schema'] ?? []);
+            }
+        }
+
+        return new SpecRequestBody($schemas);
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $responses
+     */
+    private function successResponse(array $spec, array $responses): ?SpecResponse
+    {
+        foreach (self::SUCCESS_STATUSES as $status) {
+            $response = $this->resolve($spec, $responses[$status] ?? null);
+            if (!is_array($response)) {
+                continue;
+            }
+            $content = (array) ($response['content'] ?? []);
+            $schema = is_array($content['application/json'] ?? null) ? ($content['application/json']['schema'] ?? null) : null;
+
+            return new SpecResponse(is_array($schema) ? $schema : null, [] !== $content);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private function resolve(array $spec, mixed $value): mixed
+    {
+        if (!is_array($value) || !is_string($value['$ref'] ?? null) || !str_starts_with($value['$ref'], '#/')) {
+            return $value;
+        }
+        $node = $spec;
+        foreach (explode('/', substr($value['$ref'], 2)) as $segment) {
+            if (!is_array($node) || !isset($node[$segment])) {
+                return null;
+            }
+            $node = $node[$segment];
+        }
+
+        return $node;
+    }
+}

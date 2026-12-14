@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse};
+
 use function array_filter;
 use function array_map;
 use function array_pop;
@@ -53,8 +55,7 @@ final class OpenApiGenerator
     /** @var array<string, string> */
     private array $files = [];
 
-    /** @var array<string, mixed> */
-    private array $spec = [];
+    private ?SpecContract $contract = null;
 
     private string $namespace = '';
     private string $connection = '';
@@ -67,15 +68,13 @@ final class OpenApiGenerator
     public function generate(array $spec, string $namespace, string $baseName): array
     {
         $this->files = [];
-        $this->spec = $spec;
+        $this->contract = (new SpecReader())->read($spec);
         $this->namespace = trim($namespace, '\\');
         $base = Names::studly($baseName).'Api';
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
-        foreach ((array) ($spec['components']['schemas'] ?? []) as $name => $schema) {
-            if (is_array($schema)) {
-                $this->schema(Names::className((string) $name), $schema);
-            }
+        foreach ($this->contract->schemas as $name => $schema) {
+            $this->schema(Names::className((string) $name), $schema);
         }
         $this->files['Api/'.$base.'.php'] = $this->base($base);
         foreach ($this->operationsByTag() as $tag => $operations) {
@@ -88,29 +87,26 @@ final class OpenApiGenerator
 
     private function base(string $base): string
     {
-        $servers = (array) ($this->spec['servers'] ?? []);
-        $url = is_array($servers[0] ?? null) && is_string($servers[0]['url'] ?? null) ? $servers[0]['url'] : 'https://api.example.com';
+        $contract = $this->contract();
+        $url = $contract->serverUrl ?? 'https://api.example.com';
         $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s)]', var_export($url, true))];
-        foreach ((array) ($this->spec['components']['securitySchemes'] ?? []) as $name => $scheme) {
-            if (!is_array($scheme)) {
-                continue;
-            }
+        foreach ($contract->securitySchemes as $name => $scheme) {
             $key = $this->connection.'.'.Names::camel((string) $name);
             $attribute = match (true) {
-                'apiKey' === ($scheme['type'] ?? null) && in_array($scheme['in'] ?? null, ['header', 'query'], true) => sprintf(
+                'apiKey' === $scheme->type && in_array($scheme->in, ['header', 'query'], true) => sprintf(
                     '#[Outbound\\Auth\\ApiKey(name: %s, value: new Secret(%s)%s)]',
-                    var_export((string) ($scheme['name'] ?? 'api_key'), true),
+                    var_export($scheme->name ?? 'api_key', true),
                     var_export($key, true),
-                    'query' === $scheme['in'] ? ', in: ApiKeyLocation::Query' : '',
+                    'query' === $scheme->in ? ', in: ApiKeyLocation::Query' : '',
                 ),
-                'http' === ($scheme['type'] ?? null) && 'bearer' === strtolower((string) ($scheme['scheme'] ?? '')) => sprintf('#[Outbound\\Auth\\Bearer(token: new Secret(%s))]', var_export($key, true)),
-                'oauth2' === ($scheme['type'] ?? null) && is_string($scheme['flows']['clientCredentials']['tokenUrl'] ?? null) => sprintf(
+                'http' === $scheme->type && 'bearer' === strtolower($scheme->scheme ?? '') => sprintf('#[Outbound\\Auth\\Bearer(token: new Secret(%s))]', var_export($key, true)),
+                'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl => sprintf(
                     '#[Outbound\\Auth\\OAuth2ClientCredentials(tokenUrl: %s, clientId: new Secret(%s), clientSecret: new Secret(%s))]',
-                    var_export($scheme['flows']['clientCredentials']['tokenUrl'], true),
+                    var_export($scheme->clientCredentialsTokenUrl, true),
                     var_export($key.'ClientId', true),
                     var_export($key.'ClientSecret', true),
                 ),
-                default => sprintf('// Security scheme "%s" (%s) is not generated; add an authentication attribute if needed.', self::slug($name), self::slug((string) ($scheme['type'] ?? 'unknown'))),
+                default => sprintf('// Security scheme "%s" (%s) is not generated; add an authentication attribute if needed.', self::slug($name), self::slug($scheme->type)),
             };
             $attributes[] = $attribute;
         }
@@ -125,7 +121,7 @@ final class OpenApiGenerator
 
             return !$seen;
         }));
-        $title = ClassFile::docLine(is_string($this->spec['info']['title'] ?? null) ? $this->spec['info']['title'] : $base);
+        $title = ClassFile::docLine($contract->title ?? $base);
 
         return ClassFile::withAttributes($this->namespace.'\\Api', sprintf("/**\n * %s, generated by outbound:generate.\n */\n%s\ninterface %s {}\n", $title, implode("\n", $attributes), $base), [
             \KonradMichalik\Outbound\Enum\ApiKeyLocation::class,
@@ -134,35 +130,24 @@ final class OpenApiGenerator
     }
 
     /**
-     * @return array<string, list<array{path: string, method: string, operation: array<string, mixed>}>>
+     * @return array<string, list<SpecOperation>>
      */
     private function operationsByTag(): array
     {
         $tags = [];
-        foreach ((array) ($this->spec['paths'] ?? []) as $path => $item) {
-            if (!is_array($item)) {
-                continue;
-            }
-            foreach (['get', 'post', 'put', 'patch', 'delete'] as $method) {
-                $operation = $item[$method] ?? null;
-                if (!is_array($operation)) {
-                    continue;
-                }
-                $operation['parameters'] = [...(array) ($item['parameters'] ?? []), ...(array) ($operation['parameters'] ?? [])];
-                $tag = is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default';
-                $tags[$tag][] = ['path' => (string) $path, 'method' => $method, 'operation' => $operation];
-            }
+        foreach ($this->contract()->operations as $operation) {
+            $tags[$operation->tag][] = $operation;
         }
 
         return $tags;
     }
 
     /**
-     * @param list<array{path: string, method: string, operation: array<string, mixed>}> $operations
+     * @param list<SpecOperation> $operations
      */
     private function resource(string $resource, string $base, array $operations): string
     {
-        $prefix = $this->commonPrefix(array_map(static fn (array $operation): string => $operation['path'], $operations));
+        $prefix = $this->commonPrefix(array_map(static fn (SpecOperation $operation): string => $operation->path, $operations));
         $methods = [];
         $uses = [];
         foreach ($operations as $operation) {
@@ -173,27 +158,22 @@ final class OpenApiGenerator
     }
 
     /**
-     * @param array{path: string, method: string, operation: array<string, mixed>} $operation
-     * @param list<string>                                                         $uses
+     * @param list<string> $uses
      */
-    private function method(array $operation, string $prefix, array &$uses): string
+    private function method(SpecOperation $operation, string $prefix, array &$uses): string
     {
-        $definition = $operation['operation'];
-        $name = Names::camel(is_string($definition['operationId'] ?? null) ? $definition['operationId'] : $operation['method'].' '.$operation['path']);
-        $path = substr($operation['path'], strlen($prefix));
+        $name = Names::camel($operation->operationId ?? $operation->method.' '.$operation->path);
+        $path = substr($operation->path, strlen($prefix));
         $parameters = [];
         $docs = [];
-        foreach ((array) $definition['parameters'] as $parameter) {
-            if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
-                continue;
-            }
-            [$type, $doc] = $this->phpType((array) ($parameter['schema'] ?? []), Names::studly($name).Names::studly($parameter['name']), $uses);
-            $variable = Names::camel($parameter['name']);
-            $required = 'path' === $parameter['in'] || true === ($parameter['required'] ?? false);
-            $attribute = match ($parameter['in']) {
-                'path' => $variable === $parameter['name'] ? '' : sprintf('#[Outbound\\Path(%s)] ', var_export($parameter['name'], true)),
-                'header' => sprintf('#[Outbound\\Header(%s)] ', var_export($parameter['name'], true)),
-                default => self::queryAttribute($variable !== $parameter['name'] ? 'name: '.var_export($parameter['name'], true) : '', $this->style($parameter)),
+        foreach ($operation->parameters as $parameter) {
+            [$type, $doc] = $this->phpType($parameter->schema, Names::studly($name).Names::studly($parameter->name), $uses);
+            $variable = Names::camel($parameter->name);
+            $required = $parameter->required;
+            $attribute = match ($parameter->in) {
+                'path' => $variable === $parameter->name ? '' : sprintf('#[Outbound\\Path(%s)] ', var_export($parameter->name, true)),
+                'header' => sprintf('#[Outbound\\Header(%s)] ', var_export($parameter->name, true)),
+                default => self::queryAttribute($variable !== $parameter->name ? 'name: '.var_export($parameter->name, true) : '', $this->style($parameter)),
             };
             if (null !== $doc) {
                 $docs[] = sprintf('     * @param %s $%s', $doc, $variable);
@@ -202,7 +182,7 @@ final class OpenApiGenerator
             $parameters[] = ['code' => $attribute.$typeCode.' $'.$variable.($required ? '' : ' = null'), 'required' => $required];
         }
 
-        $body = $this->requestBody($definition, Names::studly($name), $uses);
+        $body = $this->requestBody($operation->requestBody, Names::studly($name), $uses);
         if (null !== $body) {
             $parameters[] = ['code' => $body['code'], 'required' => true];
             if (null !== $body['doc']) {
@@ -211,13 +191,13 @@ final class OpenApiGenerator
         }
         usort($parameters, static fn (array $a, array $b): int => (int) $b['required'] <=> (int) $a['required']);
 
-        [$returnType, $returnDoc] = $this->returnType($definition, Names::studly($name), $uses);
+        [$returnType, $returnDoc] = $this->returnType($operation->successResponse, Names::studly($name), $uses);
         if (null !== $returnDoc) {
             $docs[] = sprintf('     * @return %s', $returnDoc);
         }
-        $summary = is_string($definition['summary'] ?? null) ? $definition['summary'] : null;
+        $summary = $operation->summary;
         $docBlock = null !== $summary || [] !== $docs ? "    /**\n".(null !== $summary ? '     * '.ClassFile::docLine($summary)."\n".([] !== $docs ? "     *\n" : '') : '').implode("\n", $docs).([] !== $docs ? "\n" : '')."     */\n" : '';
-        $verb = Names::studly($operation['method']);
+        $verb = Names::studly($operation->method);
 
         return sprintf(
             "%s    #[Outbound\\%s%s]\n    public function %s(%s): %s;\n",
@@ -245,18 +225,20 @@ final class OpenApiGenerator
         return '' === $arguments ? '#[Outbound\\Query] ' : '#[Outbound\\Query('.$arguments.')] ';
     }
 
+    private function contract(): SpecContract
+    {
+        return $this->contract ?? new SpecContract(null, null, [], [], []);
+    }
+
     private function nullable(string $type): string
     {
         return str_starts_with($type, '?') || 'mixed' === $type ? $type : '?'.$type;
     }
 
-    /**
-     * @param array<string, mixed> $parameter
-     */
-    private function style(array $parameter): string
+    private function style(SpecParameter $parameter): string
     {
-        $style = $parameter['style'] ?? 'form';
-        $explode = $parameter['explode'] ?? ('form' === $style);
+        $style = $parameter->style;
+        $explode = $parameter->explode ?? ('form' === $style);
 
         return match (true) {
             'deepObject' === $style => 'style: QueryStyle::DeepObject',
@@ -267,25 +249,23 @@ final class OpenApiGenerator
     }
 
     /**
-     * @param array<string, mixed> $definition
-     * @param list<string>         $uses
+     * @param list<string> $uses
      *
      * @return array{code: string, doc: ?string}|null
      */
-    private function requestBody(array $definition, string $context, array &$uses): ?array
+    private function requestBody(?SpecRequestBody $body, string $context, array &$uses): ?array
     {
-        $body = $this->resolve($definition['requestBody'] ?? null);
-        if (!is_array($body) || !is_array($body['content'] ?? null)) {
+        if (null === $body) {
             return null;
         }
         foreach (['application/json' => '', 'application/x-www-form-urlencoded' => 'format: BodyFormat::Form', 'multipart/form-data' => 'multipart'] as $type => $style) {
-            if (!is_array($body['content'][$type] ?? null)) {
+            if (!isset($body->schemas[$type])) {
                 continue;
             }
             if ('multipart' === $style) {
                 return ['code' => '#[Outbound\\Multipart] array $parts', 'doc' => '     * @param array<string, string|\\KonradMichalik\\Outbound\\Value\\FilePart> $parts'];
             }
-            [$phpType, $doc] = $this->phpType((array) ($body['content'][$type]['schema'] ?? []), $context.'Body', $uses);
+            [$phpType, $doc] = $this->phpType($body->schemas[$type], $context.'Body', $uses);
             if ('' !== $style) {
                 $uses[] = \KonradMichalik\Outbound\Enum\BodyFormat::class;
             }
@@ -298,28 +278,20 @@ final class OpenApiGenerator
     }
 
     /**
-     * @param array<string, mixed> $definition
-     * @param list<string>         $uses
+     * @param list<string> $uses
      *
      * @return array{0: string, 1: ?string}
      */
-    private function returnType(array $definition, string $context, array &$uses): array
+    private function returnType(?SpecResponse $response, string $context, array &$uses): array
     {
-        foreach (['200', '201', '202'] as $status) {
-            $response = $this->resolve($definition['responses'][$status] ?? null);
-            if (!is_array($response)) {
-                continue;
-            }
-            $content = (array) ($response['content'] ?? []);
-            $schema = $content['application/json']['schema'] ?? null;
-            if (is_array($schema)) {
-                return $this->phpType($schema, $context.'Result', $uses);
-            }
-
-            return [] === $content ? ['void', null] : ['string', null];
+        if (null === $response) {
+            return ['void', null];
+        }
+        if (null !== $response->jsonSchema) {
+            return $this->phpType($response->jsonSchema, $context.'Result', $uses);
         }
 
-        return ['void', null];
+        return $response->hasContent ? ['string', null] : ['void', null];
     }
 
     /**
@@ -395,22 +367,6 @@ final class OpenApiGenerator
             $properties[] = ['name' => Names::property((string) $name, true), 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
         }
         $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null);
-    }
-
-    private function resolve(mixed $value): mixed
-    {
-        if (!is_array($value) || !is_string($value['$ref'] ?? null) || !str_starts_with($value['$ref'], '#/')) {
-            return $value;
-        }
-        $node = $this->spec;
-        foreach (explode('/', substr($value['$ref'], 2)) as $segment) {
-            if (!is_array($node) || !isset($node[$segment])) {
-                return null;
-            }
-            $node = $node[$segment];
-        }
-
-        return $node;
     }
 
     /**

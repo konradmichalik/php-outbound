@@ -21,6 +21,7 @@ Guidance for coding agents working in this repository.
 - `src/Observer/`: `CallObserver` receives one `CallRecord` per finished call from `CacheLayer`, for profilers
 - `src/Context/`: `CallContext` (scope, settings, language), `ScopeRunner`, `ExecutionContext`, `ValueResolver`
 - `src/Http/`, `src/Format/`, `src/Mapping/`, `src/Resilience/`, `src/Cache/`, `src/Auth/`, `src/Transport/`, `src/Support/`, `src/Value/`
+- `src/Spec/`: `SpecReader` turns a parsed OpenAPI document into a `SpecContract`; generators read the spec only through it
 - `src/Codegen/`, `src/Command/`: generators and Symfony Console commands
 - `src/Testing/`: `MockTransport`, `OutboundTestTrait`, `SwitchableTransport`, public test API
 - `src/Outbound.php`: composes the runtime without a container
