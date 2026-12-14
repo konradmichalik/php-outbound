@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractComparator, ContractOperation, ContractType, Finding, Severity, TypeKind};
+use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractComparator, ContractOperation, ContractType, Finding, IgnoreFilter, Severity, TypeKind};
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Metadata\{Registry, ReturnKind};
 use KonradMichalik\Outbound\Spec\SpecReader;
@@ -312,10 +312,12 @@ final class ContractComparatorTest extends TestCase
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $contract = (new ClientReader())->read(Registry::build([PetApi::class, StoreApi::class, UserApi::class]), 'petstore');
 
-        $findings = (new ContractComparator())->compare($contract, (new SpecReader())->read($spec));
+        $all = (new ContractComparator())->compare($contract, (new SpecReader())->read($spec));
+        $findings = IgnoreFilter::apply($all, $contract->ignores)['active'];
 
         $severe = array_filter($findings, static fn (Finding $finding): bool => Severity::Info !== $finding->severity);
         self::assertSame([], array_map(static fn (Finding $finding): string => $finding->message, array_values($severe)));
+        self::assertContains('auth-missing', array_map(static fn (Finding $finding): string => $finding->code, $all));
     }
 
     /**

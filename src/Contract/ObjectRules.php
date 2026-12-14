@@ -30,8 +30,6 @@ use function is_string;
 use function json_encode;
 use function sprintf;
 use function str_contains;
-use function strrpos;
-use function substr;
 
 /**
  * ObjectRules.
@@ -239,8 +237,8 @@ final class ObjectRules
             $location = sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
             $required = Direction::Request === $direction && in_array($wireKey, $shape['required'], true);
             $findings[] = $required
-                ? $this->finding($object, Severity::Breaking, 'required-property-missing', sprintf('%s has no property for required "%s"', self::shortName($object->class), $wireKey), $location)
-                : $this->finding($object, Severity::Info, 'new-property', sprintf('%s has no property for "%s"', self::shortName($object->class), $wireKey), $location);
+                ? $this->finding($object, Severity::Breaking, 'required-property-missing', sprintf('%s has no property for required "%s"', ClassName::short($object->class), $wireKey), $location)
+                : $this->finding($object, Severity::Info, 'new-property', sprintf('%s has no property for "%s"', ClassName::short($object->class), $wireKey), $location);
         }
 
         return $findings;
@@ -265,7 +263,7 @@ final class ObjectRules
         $typed = !str_contains($pointer, '/parameters/');
         $specValues = self::byJson(array_filter($schema['enum'], is_scalar(...)), $typed);
         $phpValues = self::byJson($enum->cases, $typed);
-        $name = self::shortName($class);
+        $name = ClassName::short($class);
         $onlySpec = array_values(array_diff_key($specValues, $phpValues));
         $onlyPhp = array_values(array_diff_key($phpValues, $specValues));
         $findings = [];
@@ -338,12 +336,12 @@ final class ObjectRules
 
     private function finding(ContractObject|ContractEnum $source, Severity $severity, string $code, string $message, ?string $pointer, ?string $symbol = null): Finding
     {
-        return new Finding($severity, $code, $message, $symbol ?? self::shortName($source->class), $source->file, $source->line, $pointer, $source->class);
+        return new Finding($severity, $code, $message, $symbol ?? ClassName::short($source->class), $source->file, $source->line, $pointer, $source->class);
     }
 
     private static function symbol(ContractObject $object, ContractProperty $property): string
     {
-        return sprintf('%s::$%s', self::shortName($object->class), $property->name);
+        return sprintf('%s::$%s', ClassName::short($object->class), $property->name);
     }
 
     /**
@@ -368,12 +366,5 @@ final class ObjectRules
     private static function quote(array $values): string
     {
         return implode(', ', array_map(static fn (string $value): string => '"'.$value.'"', $values));
-    }
-
-    private static function shortName(string $class): string
-    {
-        $position = strrpos($class, '\\');
-
-        return false === $position ? $class : substr($class, $position + 1);
     }
 }

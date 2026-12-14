@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundPetstore\Api;
 
-use KonradMichalik\Outbound\Attribute\{CircuitBreaker, Connection, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{CircuitBreaker, Connection, Retry, SpecIgnore, Timeout};
 
 /**
  * Connection to the public Swagger Petstore (https://petstore3.swagger.io).
@@ -27,4 +27,5 @@ use KonradMichalik\Outbound\Attribute\{CircuitBreaker, Connection, Retry, Timeou
 #[Retry(maxRetries: 2)]
 #[Timeout(5)]
 #[CircuitBreaker(failureThreshold: 5, cooldown: 30)]
+#[SpecIgnore('The public Petstore instance accepts calls without a login', only: ['auth-missing'])]
 interface PetstoreApi {}
