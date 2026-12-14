@@ -98,6 +98,38 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function parametersWithDifferentNamesInTheSameLocationStayApart(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => [
+            'parameters' => [['name' => 'limit', 'in' => 'query'], ['name' => 'offset', 'in' => 'query']],
+            'get' => ['parameters' => [['name' => 'sort', 'in' => 'query']]],
+        ]]]);
+
+        self::assertSame(['limit', 'offset', 'sort'], array_map(static fn ($parameter) => $parameter->name, $contract->operations[0]->parameters));
+    }
+
+    #[Test]
+    public function resolvesReferencedParameters(): void
+    {
+        $contract = (new SpecReader())->read([
+            'components' => ['parameters' => [
+                'PageSize' => ['name' => 'pageSize', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'integer']],
+            ]],
+            'paths' => ['/pets' => [
+                'parameters' => [['$ref' => '#/components/parameters/PageSize']],
+                'get' => ['parameters' => [['$ref' => '#/components/parameters/Missing']]],
+            ]],
+        ]);
+
+        $parameters = $contract->operations[0]->parameters;
+        self::assertCount(1, $parameters);
+        self::assertSame('pageSize', $parameters[0]->name);
+        self::assertSame('query', $parameters[0]->in);
+        self::assertTrue($parameters[0]->required);
+        self::assertSame(['type' => 'integer'], $parameters[0]->schema);
+    }
+
+    #[Test]
     public function resolvesReferencedRequestBodyAndFirstSuccessResponse(): void
     {
         $contract = (new SpecReader())->read([

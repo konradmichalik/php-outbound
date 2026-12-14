@@ -19,6 +19,7 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function sprintf;
 use function str_starts_with;
 use function substr;
 
@@ -102,7 +103,7 @@ final class SpecReader
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
-                    $this->mergeParameters((array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
+                    $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
                 );
@@ -115,30 +116,33 @@ final class SpecReader
     /**
      * An operation parameter replaces a path-level one with the same name and location.
      *
-     * @param array<mixed> $pathLevel
-     * @param array<mixed> $own
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $pathLevel
+     * @param array<mixed>         $own
      *
      * @return list<SpecParameter>
      */
-    private function mergeParameters(array $pathLevel, array $own): array
+    private function mergeParameters(array $spec, array $pathLevel, array $own): array
     {
         $merged = [];
-        foreach ([...$this->parameters($pathLevel), ...$this->parameters($own)] as $parameter) {
-            $merged[$parameter->in.':'.$parameter->name] = $parameter;
+        foreach ([...$this->parameters($spec, $pathLevel), ...$this->parameters($spec, $own)] as $parameter) {
+            $merged[sprintf('%s:%s', $parameter->in, $parameter->name)] = $parameter;
         }
 
         return array_values($merged);
     }
 
     /**
-     * @param array<mixed> $parameters
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $parameters
      *
      * @return list<SpecParameter>
      */
-    private function parameters(array $parameters): array
+    private function parameters(array $spec, array $parameters): array
     {
         $result = [];
         foreach ($parameters as $parameter) {
+            $parameter = $this->resolve($spec, $parameter);
             if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
                 continue;
             }
