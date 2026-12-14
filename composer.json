@@ -117,6 +117,7 @@
 		"test": "@test:unit",
 		"test:coverage": "XDEBUG_MODE=coverage phpunit -c phpunit.xml",
 		"test:live": "OUTBOUND_LIVE=1 phpunit -c phpunit.xml --testsuite Integration --no-coverage",
+		"test:mutation": "XDEBUG_MODE=coverage infection --git-diff-lines --git-diff-base=origin/main --no-progress --show-mutations=20",
 		"test:unit": "phpunit -c phpunit.xml --no-coverage"
 	}
 }

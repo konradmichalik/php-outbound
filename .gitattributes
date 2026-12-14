@@ -24,3 +24,4 @@
 /composer-require-checker.json export-ignore
 /composer-unused.php           export-ignore
 /icon.png                      export-ignore
+/infection.json5               export-ignore
