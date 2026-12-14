@@ -13,14 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Metadata;
 
-use BackedEnum;
-use DateInterval;
-use DateTimeImmutable;
-use KonradMichalik\Outbound\Attribute\Auth\{Authentication, OAuth2ClientCredentials, TokenLogin};
+use KonradMichalik\Outbound\Attribute\Auth\{Authentication};
 use KonradMichalik\Outbound\Attribute\{Body, Cache, CircuitBreaker, Connection, Endpoint, Header, HealthCheck, InvalidatesCache, MapKeys, Multipart, OnStatus, Paginate, Path, Query, RateLimit, Resource, Retry, Sensitive, Timeout};
-use KonradMichalik\Outbound\Auth\TokenProvider;
-use KonradMichalik\Outbound\Cache\CacheTags;
-use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\{Deferred, RawResponse, Setting};
 use ReflectionAttribute;
@@ -29,16 +23,12 @@ use ReflectionIntersectionType;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionParameter;
-use ReflectionType;
 use ReflectionUnionType;
 use Reflector;
-use Throwable;
 
 use function array_filter;
-use function array_keys;
 use function count;
 use function in_array;
-use function is_int;
 use function is_string;
 use function sprintf;
 use function strlen;
@@ -124,9 +114,9 @@ final readonly class MetadataFactory
             throw new InvalidDefinition(sprintf('Connection %s declares more than one authentication.', $name), 1794700008);
         }
         $authentication = isset($auth[0]) ? $auth[0]->newInstance() : null;
-        self::validateAuthentication($name, $authentication, $definition);
+        ValueValidator::authentication($name, $authentication, $definition);
         $rateLimit = $this->attribute($base, RateLimit::class);
-        if ($rateLimit instanceof RateLimit && ($rateLimit->limit < 1 || !self::isPositiveInterval($rateLimit->per))) {
+        if ($rateLimit instanceof RateLimit && ($rateLimit->limit < 1 || !ValueValidator::isPositiveInterval($rateLimit->per))) {
             throw new InvalidDefinition(sprintf('Connection %s: #[RateLimit] needs a positive limit and an interval like "1 minute".', $name), 1794700009);
         }
         $breaker = $this->attribute($base, CircuitBreaker::class);
@@ -236,11 +226,11 @@ final readonly class MetadataFactory
             throw new InvalidDefinition(sprintf('%s: #[Cache] needs an idempotent endpoint. Mark it with idempotent: true if the request is safe to repeat.', $key), 1794700012);
         }
 
-        self::validateValues($key, $retry, $timeout, $cache, $paginate);
+        ValueValidator::values($key, $retry, $timeout, $cache, $paginate);
 
         $invalidates = $this->attribute($method, InvalidatesCache::class);
-        $this->validateTags($key, '#[Cache]', $cache->tags ?? [], $method);
-        $this->validateTags($key, '#[InvalidatesCache]', $invalidates->tags ?? [], $method);
+        PathAndTagValidator::tags($key, '#[Cache]', $cache->tags ?? [], $method);
+        PathAndTagValidator::tags($key, '#[InvalidatesCache]', $invalidates->tags ?? [], $method);
 
         $healthCheck = null !== $this->attribute($method, HealthCheck::class);
         if ($healthCheck && $method->getNumberOfRequiredParameters() > 0) {
@@ -292,7 +282,7 @@ final readonly class MetadataFactory
             }
             $metadata = $this->parameter($parameter, $placeholders, $key);
             if (ParameterKind::Path === $metadata->kind) {
-                self::validatePath($key, $path, $parameter, $metadata->wireName, $placeholders, $bound);
+                PathAndTagValidator::path($key, $path, $parameter, $metadata->wireName, $placeholders, $bound);
                 $bound[] = $metadata->wireName;
             }
             if (in_array($metadata->kind, [ParameterKind::Body, ParameterKind::Multipart], true)) {
@@ -384,38 +374,6 @@ final readonly class MetadataFactory
     }
 
     /**
-     * Every placeholder must be a non-nullable int, string or backed enum
-     * parameter, and the static part must be a valid TYPO3 cache tag.
-     *
-     * @param list<string> $templates
-     */
-    private function validateTags(string $key, string $attribute, array $templates, ReflectionMethod $method): void
-    {
-        $parameters = [];
-        foreach ($method->getParameters() as $parameter) {
-            $parameters[$parameter->getName()] = $parameter;
-        }
-        foreach ($templates as $template) {
-            if (1 !== preg_match(CacheTags::PATTERN, CacheTags::staticPart($template))) {
-                throw new InvalidDefinition(sprintf('%s: %s tag "%s" may only contain letters, digits, _, -, %% and & besides {placeholders}.', $key, $attribute, $template), 1794700031);
-            }
-            foreach (CacheTags::placeholders($template) as $name) {
-                $parameter = $parameters[$name] ?? throw new InvalidDefinition(sprintf('%s: %s tag "%s" uses {%s}, but the method has no such parameter.', $key, $attribute, $template, $name), 1794700032);
-                if (!self::isTagPlaceholderType($parameter->getType())) {
-                    throw new InvalidDefinition(sprintf('%s: %s tag placeholder {%s} needs a non-nullable int, string or backed enum parameter.', $key, $attribute, $name), 1794700033);
-                }
-            }
-        }
-    }
-
-    private static function isTagPlaceholderType(?ReflectionType $type): bool
-    {
-        return $type instanceof ReflectionNamedType
-            && !$type->allowsNull()
-            && (in_array($type->getName(), ['int', 'string'], true) || is_subclass_of($type->getName(), BackedEnum::class));
-    }
-
-    /**
      * @template T of object
      *
      * @param class-string<T>         $attribute
@@ -456,98 +414,6 @@ final readonly class MetadataFactory
         $attributes = $reflector->getAttributes($attribute, ReflectionAttribute::IS_INSTANCEOF);
 
         return isset($attributes[0]) ? $attributes[0]->newInstance() : null;
-    }
-
-    /**
-     * @param list<string> $placeholders
-     * @param list<string> $bound
-     */
-    private static function validatePath(string $key, string $path, ReflectionParameter $parameter, string $name, array $placeholders, array $bound): void
-    {
-        if (!in_array($name, $placeholders, true)) {
-            throw new InvalidDefinition(sprintf('%s: #[Path] "%s" has no placeholder in "%s".', $key, $name, $path), 1794700015);
-        }
-        if (in_array($name, $bound, true)) {
-            throw new InvalidDefinition(sprintf('%s: placeholder {%s} is bound by more than one parameter.', $key, $name), 1794700042);
-        }
-        // Untyped and mixed parameters allow null as well, but are not declared nullable.
-        $type = $parameter->getType();
-        $nullable = $type instanceof ReflectionType && $type->allowsNull() && !($type instanceof ReflectionNamedType && 'mixed' === $type->getName());
-        if ($nullable || ($parameter->isDefaultValueAvailable() && null === $parameter->getDefaultValue())) {
-            throw new InvalidDefinition(sprintf('%s: path parameter $%s must not be nullable, an empty segment would change the URL.', $key, $parameter->getName()), 1794700043);
-        }
-    }
-
-    private static function isPositiveInterval(string $interval): bool
-    {
-        try {
-            $parsed = @DateInterval::createFromDateString($interval);
-        } catch (Throwable) {
-            return false;
-        }
-
-        return $parsed instanceof DateInterval && (new DateTimeImmutable('@0'))->add($parsed)->getTimestamp() > 0;
-    }
-
-    /**
-     * Values that would not fail but misbehave: a lifetime of 0 means "never expires" in the
-     * database cache backend, a page size of 0 never advances.
-     */
-    private static function validateAuthentication(string $name, ?Authentication $authentication, Connection $definition): void
-    {
-        if ($authentication instanceof OAuth2ClientCredentials && $authentication->tokenUrl instanceof Setting && [] === $definition->allowedHosts) {
-            throw new InvalidDefinition(sprintf('Connection %s: a token URL from a setting needs allowedHosts that include its host.', $name), 1794700037);
-        }
-        if ($authentication instanceof TokenLogin) {
-            self::validateTokenLogin($name, $authentication, $definition);
-        }
-    }
-
-    private static function validateTokenLogin(string $name, TokenLogin $login, Connection $definition): void
-    {
-        $valid = [] !== $login->body;
-        foreach (array_keys($login->body) as $field) {
-            $valid = $valid && is_string($field) && '' !== $field;
-        }
-        if (!$valid) {
-            throw new InvalidDefinition(sprintf('Connection %s: #[TokenLogin] needs a body of named fields.', $name), 1794700237);
-        }
-        if ('' === $login->tokenField) {
-            throw new InvalidDefinition(sprintf('Connection %s: #[TokenLogin] needs a tokenField.', $name), 1794700238);
-        }
-        if ($login->ttl <= TokenProvider::EXPIRY_MARGIN) {
-            throw new InvalidDefinition(sprintf('Connection %s: #[TokenLogin] needs a ttl above %d seconds, the token is renewed that long before it expires.', $name, TokenProvider::EXPIRY_MARGIN), 1794700239);
-        }
-        if (is_string($login->url) && !str_starts_with($login->url, '/') && !str_starts_with($login->url, 'https://')) {
-            throw new InvalidDefinition(sprintf('Connection %s: the login URL must be a path or use https.', $name), 1794700240);
-        }
-        if ($login->url instanceof Setting && [] === $definition->allowedHosts) {
-            throw new InvalidDefinition(sprintf('Connection %s: a login URL from a setting needs allowedHosts that include its host.', $name), 1794700241);
-        }
-    }
-
-    private static function validateValues(string $key, ?Retry $retry, ?Timeout $timeout, ?Cache $cache, ?Paginate $paginate): void
-    {
-        if ($cache instanceof Cache && ($cache->lifetime < 1 || $cache->staleOnError < 0)) {
-            throw new InvalidDefinition(sprintf('%s: #[Cache] needs a lifetime of at least 1 second and a staleOnError of 0 or more.', $key), 1794700230);
-        }
-        if ($timeout instanceof Timeout && $timeout->seconds <= 0) {
-            throw new InvalidDefinition(sprintf('%s: #[Timeout] needs a positive number of seconds.', $key), 1794700231);
-        }
-        if ($retry instanceof Retry) {
-            $badStatus = array_filter($retry->statusCodes, static fn (mixed $status): bool => !is_int($status) || $status < 100 || $status > 599);
-            if ($retry->maxRetries < 0 || $retry->delayMs < 0 || $retry->maxDelayMs < 0 || $retry->multiplier < 1.0 || [] !== $badStatus) {
-                throw new InvalidDefinition(sprintf('%s: #[Retry] needs maxRetries, delayMs and maxDelayMs of 0 or more, a multiplier of at least 1 and HTTP status codes between 100 and 599.', $key), 1794700232);
-            }
-        }
-        if ($paginate instanceof Paginate) {
-            if ($paginate->size < 1 || $paginate->maxPages < 1) {
-                throw new InvalidDefinition(sprintf('%s: #[Paginate] needs a size and maxPages of at least 1.', $key), 1794700233);
-            }
-            if (PaginationStyle::Cursor === $paginate->style && (null === $paginate->cursorPath || '' === $paginate->cursorPath)) {
-                throw new InvalidDefinition(sprintf('%s: #[Paginate] with the Cursor style needs a cursorPath.', $key), 1794700236);
-            }
-        }
     }
 
     /**
