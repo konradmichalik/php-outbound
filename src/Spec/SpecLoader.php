@@ -51,14 +51,14 @@ use const PHP_URL_PATH;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final class SpecLoader
+final readonly class SpecLoader
 {
     private const MAX_BYTES = 10 * 1024 * 1024;
     private const MAX_SECONDS = 10.0;
 
     public function __construct(
-        private readonly ?HttpClientInterface $client = null,
-        private readonly bool $allowPrivateNetwork = false,
+        private ?HttpClientInterface $client = null,
+        private bool $allowPrivateNetwork = false,
     ) {}
 
     /**
