@@ -93,7 +93,7 @@ final readonly class Normalizer
             $normalized[$key] = $value;
         }
 
-        return $normalized;
+        return $query && array_is_list($members) ? array_values($normalized) : $normalized;
     }
 
     private function bool(bool $value): string

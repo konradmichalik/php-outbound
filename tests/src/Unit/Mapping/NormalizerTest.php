@@ -74,6 +74,16 @@ final class NormalizerTest extends TestCase
     }
 
     #[Test]
+    public function aListStaysAListWhenNullsAreDroppedFromQueries(): void
+    {
+        $normalizer = new Normalizer();
+
+        self::assertSame(['1', '2'], $normalizer->forQuery([1, null, 2]));
+        self::assertSame([1, null, 2], $normalizer->forBody([1, null, 2]));
+        self::assertSame(['a' => '1', 'c' => '2'], $normalizer->forQuery(['a' => 1, 'b' => null, 'c' => 2]));
+    }
+
+    #[Test]
     public function emptyListsAreDroppedFromQueriesOnly(): void
     {
         $normalizer = new Normalizer();
