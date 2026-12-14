@@ -54,7 +54,8 @@ final class TokenBudgetTest extends TestCase
         try {
             $api->find(2);
             self::fail('The exhausted budget must stop the call.');
-        } catch (ApiTransportFailed) {
+        } catch (ApiTransportFailed $exception) {
+            self::assertSame(1794700072, $exception->getCode());
         }
 
         self::assertCount(1, array_filter($mock->calls(), static fn ($call): bool => 'token_budget::token' === $call->endpoint));

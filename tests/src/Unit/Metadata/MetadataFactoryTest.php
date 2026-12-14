@@ -15,12 +15,13 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{Naming, Registry, ReturnKind};
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\{BodyOnGetApi, ByReferenceApi, CachedCatalogApi, CachedPostApi, DuplicatePathApi, ExtendsWithEndpointsApi, GeneratorApi, InsecureApi, ItemDto, ItemsApi, NeverReturnApi, NoRoleApi, NullablePathApi, OrphanApi, PaginateWithoutIterableApi, UnboundPlaceholderApi, UntypedPathApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\{BodyOnGetApi, ByReferenceApi, CachedCatalogApi, CachedPostApi, DefaultedPathApi, DuplicatePathApi, ExtendsWithEndpointsApi, GeneratorApi, InsecureApi, ItemDto, ItemsApi, MixedPathApi, NeverReturnApi, NoRoleApi, NullablePathApi, NullableWithoutDefaultPathApi, OrphanApi, PaginateWithoutIterableApi, UnboundPlaceholderApi, UnionWithNullPathApi, UntypedNullDefaultPathApi, UntypedPathApi};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/Definitions.php';
 require_once __DIR__.'/../Fixtures/GeneratorDefinitions.php';
+require_once __DIR__.'/../Fixtures/PathParameterDefinitions.php';
 
 /**
  * MetadataFactoryTest.
@@ -105,12 +106,29 @@ final class MetadataFactoryTest extends TestCase
         yield 'never return type' => [NeverReturnApi::class, 1794700039];
         yield 'placeholder bound twice' => [DuplicatePathApi::class, 1794700042];
         yield 'nullable path parameter' => [NullablePathApi::class, 1794700043];
+        yield 'nullable path parameter without default' => [NullableWithoutDefaultPathApi::class, 1794700043];
+        yield 'union type with null' => [UnionWithNullPathApi::class, 1794700043];
+        yield 'untyped path parameter defaulting to null' => [UntypedNullDefaultPathApi::class, 1794700043];
     }
 
+    /**
+     * @param class-string $interface
+     */
     #[Test]
-    public function anUntypedPathParameterIsNoNullableOne(): void
+    #[DataProvider('pathParametersThatAreNoNullableOnes')]
+    public function aPathParameterThatCannotBeNullIsAccepted(string $interface): void
     {
-        self::assertSame('/a/{id}', Registry::build([UntypedPathApi::class])->endpoint(UntypedPathApi::class, 'a')->path);
+        self::assertSame('/a/{id}', Registry::build([$interface])->endpoint($interface, 'a')->path);
+    }
+
+    /**
+     * @return iterable<string, array{class-string}>
+     */
+    public static function pathParametersThatAreNoNullableOnes(): iterable
+    {
+        yield 'untyped' => [UntypedPathApi::class];
+        yield 'mixed' => [MixedPathApi::class];
+        yield 'default other than null' => [DefaultedPathApi::class];
     }
 
     #[Test]
