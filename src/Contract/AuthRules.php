@@ -18,6 +18,7 @@ use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecSecuritySchem
 use function array_filter;
 use function array_key_first;
 use function array_map;
+use function array_merge;
 use function array_slice;
 use function count;
 use function implode;
@@ -30,8 +31,8 @@ use function strcasecmp;
  *
  * Checks the authentication of a connection against the `security` of the matched
  * operations. It reports once per connection and finding, not per operation, since
- * the authentication belongs to the connection. Authentication it cannot compare
- * (OAuth 2, a token login) is skipped.
+ * the authentication belongs to the connection. Authentication it cannot compare is
+ * skipped.
  *
  * @internal
  *
@@ -65,7 +66,54 @@ final readonly class AuthRules
             return [$this->finding(Severity::Breaking, 'auth-mismatch', sprintf('the connection authenticates with %s, which the spec does not accept', $this->describe($this->client->auth)), $mismatched)];
         }
 
-        return [] === $required && [] !== $pairs ? [$this->finding(Severity::Info, 'auth-unused', 'the connection authenticates, the spec does not require authentication', $pairs)] : [];
+        if ([] === $required) {
+            return [] === $pairs ? [] : [$this->finding(Severity::Info, 'auth-unused', 'the connection authenticates, the spec does not require authentication', $pairs)];
+        }
+
+        return $this->tokenUrl($required);
+    }
+
+    /**
+     * The client credentials token URL, when the client has a fixed one: reported when no scheme that fits names it.
+     *
+     * @param array<array{ContractOperation, SpecOperation}> $required
+     *
+     * @return list<Finding>
+     */
+    private function tokenUrl(array $required): array
+    {
+        $url = $this->client->auth?->tokenUrl;
+        if (null === $url) {
+            return [];
+        }
+        $named = $this->namedTokenUrls($required);
+        foreach ($named as [, $specUrl]) {
+            if (TokenUrl::same($url, $specUrl)) {
+                return [];
+            }
+        }
+
+        return [] === $named ? [] : [$this->finding(Severity::Warning, 'auth-token-url', sprintf('the token URL %s differs from %s in the spec', TokenUrl::shown($url), TokenUrl::shown($named[0][1])), [$named[0][0]])];
+    }
+
+    /**
+     * @param array<array{ContractOperation, SpecOperation}> $required
+     *
+     * @return list<array{array{ContractOperation, SpecOperation}, string}> the pair and the token URL of a scheme it names
+     */
+    private function namedTokenUrls(array $required): array
+    {
+        $named = [];
+        foreach ($required as $pair) {
+            foreach (array_merge(...$pair[1]->security) as $name) {
+                $specUrl = ($this->spec->securitySchemes[$name] ?? null)?->clientCredentialsTokenUrl;
+                if (null !== $specUrl && '' !== $specUrl) {
+                    $named[] = [$pair, $specUrl];
+                }
+            }
+        }
+
+        return $named;
     }
 
     /**
@@ -92,8 +140,9 @@ final readonly class AuthRules
         $httpScheme = 'http' === $scheme->type ? $scheme->scheme : null;
 
         return match ($auth?->kind) {
-            ClientAuth::BEARER => 0 === strcasecmp((string) $httpScheme, 'bearer') || in_array($scheme->type, ['oauth2', 'openIdConnect'], true),
+            ClientAuth::BEARER, ClientAuth::TOKEN_LOGIN => 0 === strcasecmp((string) $httpScheme, 'bearer') || in_array($scheme->type, ['oauth2', 'openIdConnect'], true),
             ClientAuth::BASIC => 0 === strcasecmp((string) $httpScheme, 'basic'),
+            ClientAuth::OAUTH2 => 'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl,
             ClientAuth::API_KEY => 'apiKey' === $scheme->type && $scheme->in === $auth->in && self::sameKeyName($scheme, $auth),
             default => false,
         };
@@ -109,7 +158,12 @@ final readonly class AuthRules
 
     private function describe(ClientAuth $auth): string
     {
-        return ClientAuth::API_KEY === $auth->kind ? sprintf('an API key in the %s "%s"', $auth->in, $auth->name) : $auth->kind;
+        return match ($auth->kind) {
+            ClientAuth::API_KEY => sprintf('an API key in the %s "%s"', $auth->in, $auth->name),
+            ClientAuth::OAUTH2 => 'OAuth 2 client credentials',
+            ClientAuth::TOKEN_LOGIN => 'a token login',
+            default => $auth->kind,
+        };
     }
 
     /**

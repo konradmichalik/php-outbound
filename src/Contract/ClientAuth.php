@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer};
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
+
+use function is_string;
 
 /**
  * ClientAuth.
@@ -30,17 +32,21 @@ final readonly class ClientAuth
     public const BEARER = 'bearer';
     public const BASIC = 'basic';
     public const API_KEY = 'apiKey';
+    public const OAUTH2 = 'oauth2ClientCredentials';
+    public const TOKEN_LOGIN = 'tokenLogin';
     public const OTHER = 'other';
 
     /**
-     * @param string  $kind one of the constants
-     * @param ?string $in   `header` or `query` of an API key
-     * @param ?string $name header or parameter name of an API key
+     * @param string  $kind     one of the constants
+     * @param ?string $in       `header` or `query` of an API key
+     * @param ?string $name     header or parameter name of an API key
+     * @param ?string $tokenUrl the token endpoint of the client credentials grant, null when it comes from a setting, an environment variable or a secret
      */
     public function __construct(
         public string $kind,
         public ?string $in = null,
         public ?string $name = null,
+        public ?string $tokenUrl = null,
     ) {}
 
     public static function of(?Authentication $auth): ?self
@@ -50,6 +56,8 @@ final readonly class ClientAuth
             $auth instanceof Bearer => new self(self::BEARER),
             $auth instanceof Basic => new self(self::BASIC),
             $auth instanceof ApiKey => new self(self::API_KEY, $auth->in->value, $auth->name),
+            $auth instanceof OAuth2ClientCredentials => new self(self::OAUTH2, tokenUrl: is_string($auth->tokenUrl) ? $auth->tokenUrl : null),
+            $auth instanceof TokenLogin => new self(self::TOKEN_LOGIN),
             default => new self(self::OTHER),
         };
     }
