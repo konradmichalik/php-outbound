@@ -204,6 +204,13 @@ final class SpecCheckCommandTest extends TestCase
             self::assertSame(2, $report['summary']['ignored']);
             self::assertSame(['stale-ignore', 'stale-ignore'], array_column($report['findings'], 'code'));
             self::assertSame(1, $exit);
+            self::assertStringNotContainsString('removed upstream soon]', $tester->getDisplay());
+
+            $shown = $tester->execute(['connection' => 'ignores', '--spec' => $path, '--show-ignored' => true]);
+
+            self::assertSame(1, $shown);
+            self::assertStringContainsString('ignored  missing-operation: ThingApi::all calls GET /v1/things, which is not in the spec', $tester->getDisplay());
+            self::assertStringContainsString('[reason: removed upstream soon]', $tester->getDisplay());
         } finally {
             unlink($path);
         }

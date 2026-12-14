@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{Finding, FindingReport, ReportFormat, Severity};
+use KonradMichalik\Outbound\Contract\{Finding, FindingReport, IgnoredFinding, ReportFormat, Severity};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -50,11 +50,43 @@ final class FindingReportTest extends TestCase
     #[Test]
     public function theSummaryCountsIgnoredFindingsOnlyWhenThereAreSome(): void
     {
-        self::assertSame('0 breaking, 0 warning, 0 info, 2 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text, null, 2));
-        self::assertStringEndsWith('0 info, 1 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Github, null, 1));
+        $ignored = [$this->ignored('known'), $this->ignored('other')];
+
+        self::assertSame('0 breaking, 0 warning, 0 info, 2 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text, null, $ignored));
+        self::assertStringEndsWith('0 info, 1 ignored.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Github, null, [$this->ignored('known')]));
         /** @var array{summary: array<string, int>} $json */
-        $json = json_decode(FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Json, null, 3), true, 512, \JSON_THROW_ON_ERROR);
-        self::assertSame(3, $json['summary']['ignored']);
+        $json = json_decode(FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Json, null, $ignored), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(2, $json['summary']['ignored']);
+        self::assertArrayNotHasKey('ignored', $json);
+    }
+
+    #[Test]
+    public function showIgnoredListsThemWithTheirReasonInTextAndJson(): void
+    {
+        $ignored = [$this->ignored('removed upstream soon')];
+
+        self::assertSame(
+            "ignored  missing-operation: PetApi::find calls GET /p (PetApi.php:12) [reason: removed upstream soon]\n0 breaking, 0 warning, 0 info, 1 ignored.",
+            FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text, null, $ignored, true),
+        );
+        /** @var array{ignored: list<array<string, mixed>>} $json */
+        $json = json_decode(FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Json, null, $ignored, true), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(
+            [['severity' => 'breaking', 'code' => 'missing-operation', 'message' => 'PetApi::find calls GET /p', 'symbol' => 'PetApi::find', 'file' => 'PetApi.php', 'line' => 12, 'specPointer' => null, 'reason' => 'removed upstream soon']],
+            $json['ignored'],
+        );
+    }
+
+    #[Test]
+    public function theCiFormatsNeverListIgnoredFindings(): void
+    {
+        $ignored = [$this->ignored('known')];
+
+        $github = FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Github, null, $ignored, true);
+        $checkstyle = FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Checkstyle, null, $ignored, true);
+
+        self::assertSame('0 breaking, 0 warning, 0 info, 1 ignored.', $github);
+        self::assertStringNotContainsString('missing-operation', $checkstyle);
     }
 
     #[Test]
@@ -168,6 +200,11 @@ final class FindingReportTest extends TestCase
     public function checkstyleOfAnEmptyRunHasNoFiles(): void
     {
         self::assertSame("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<checkstyle version=\"4.3\">\n</checkstyle>", FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Checkstyle));
+    }
+
+    private function ignored(string $reason): IgnoredFinding
+    {
+        return new IgnoredFinding(new Finding(Severity::Breaking, 'missing-operation', 'PetApi::find calls GET /p', 'PetApi::find', 'PetApi.php', 12), $reason);
     }
 
     /**
