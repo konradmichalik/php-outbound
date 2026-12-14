@@ -80,6 +80,35 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function operationParameterOverridesPathLevelParameterWithSameNameAndLocation(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => [
+            'parameters' => [
+                ['name' => 'limit', 'in' => 'query', 'schema' => ['type' => 'integer']],
+                ['name' => 'limit', 'in' => 'header', 'schema' => ['type' => 'string']],
+            ],
+            'get' => ['parameters' => [['name' => 'limit', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string']]]],
+        ]]]);
+
+        $parameters = $contract->operations[0]->parameters;
+        self::assertCount(2, $parameters);
+        self::assertSame(['query', 'header'], array_map(static fn ($parameter) => $parameter->in, $parameters));
+        self::assertTrue($parameters[0]->required);
+        self::assertSame(['type' => 'string'], $parameters[0]->schema);
+    }
+
+    #[Test]
+    public function parametersWithDifferentNamesInTheSameLocationStayApart(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => [
+            'parameters' => [['name' => 'limit', 'in' => 'query'], ['name' => 'offset', 'in' => 'query']],
+            'get' => ['parameters' => [['name' => 'sort', 'in' => 'query']]],
+        ]]]);
+
+        self::assertSame(['limit', 'offset', 'sort'], array_map(static fn ($parameter) => $parameter->name, $contract->operations[0]->parameters));
+    }
+
+    #[Test]
     public function resolvesReferencedParameters(): void
     {
         $contract = (new SpecReader())->read([

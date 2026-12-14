@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Spec;
 
+use function array_values;
 use function explode;
 use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function sprintf;
 use function str_starts_with;
 use function substr;
 
@@ -95,14 +97,13 @@ final class SpecReader
                 if (!is_array($operation)) {
                     continue;
                 }
-                $parameters = [...(array) ($item['parameters'] ?? []), ...(array) ($operation['parameters'] ?? [])];
                 $operations[] = new SpecOperation(
                     $method,
                     (string) $path,
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
-                    $this->parameters($spec, $parameters),
+                    $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
                 );
@@ -110,6 +111,25 @@ final class SpecReader
         }
 
         return $operations;
+    }
+
+    /**
+     * An operation parameter replaces a path-level one with the same name and location.
+     *
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $pathLevel
+     * @param array<mixed>         $own
+     *
+     * @return list<SpecParameter>
+     */
+    private function mergeParameters(array $spec, array $pathLevel, array $own): array
+    {
+        $merged = [];
+        foreach ([...$this->parameters($spec, $pathLevel), ...$this->parameters($spec, $own)] as $parameter) {
+            $merged[sprintf('%s:%s', $parameter->in, $parameter->name)] = $parameter;
+        }
+
+        return array_values($merged);
     }
 
     /**

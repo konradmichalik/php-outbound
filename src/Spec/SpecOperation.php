@@ -23,7 +23,7 @@ namespace KonradMichalik\Outbound\Spec;
 final readonly class SpecOperation
 {
     /**
-     * @param list<SpecParameter> $parameters path-level parameters first, then the operation's own
+     * @param list<SpecParameter> $parameters path-level first, operation parameters replace same name and location
      */
     public function __construct(
         public string $method,
