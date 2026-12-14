@@ -140,6 +140,19 @@ final class SpecCheckCommandTest extends TestCase
     }
 
     #[Test]
+    public function theCiFormatsKeepTheExitCode(): void
+    {
+        $github = $this->tester();
+        $checkstyle = $this->tester();
+
+        self::assertSame(1, $github->execute(['connection' => 'petstore', '--spec' => self::SPEC, '--fail-on' => 'info', '--format' => 'github']));
+        self::assertStringContainsString('::notice title=new-operation::POST /api/v3/user has no method', $github->getDisplay());
+        self::assertSame(0, $checkstyle->execute(['connection' => 'petstore', '--spec' => self::SPEC, '--format' => 'checkstyle']));
+        self::assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $checkstyle->getDisplay());
+        self::assertStringContainsString('<file name="'.self::SPEC.'">', $checkstyle->getDisplay());
+    }
+
+    #[Test]
     public function aFileThatIsNoOpenApiDocumentExitsWithTwo(): void
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'spec');

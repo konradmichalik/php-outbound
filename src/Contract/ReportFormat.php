@@ -24,4 +24,6 @@ enum ReportFormat: string
 {
     case Text = 'text';
     case Json = 'json';
+    case Github = 'github';
+    case Checkstyle = 'checkstyle';
 }
