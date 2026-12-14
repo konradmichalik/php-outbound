@@ -22,7 +22,6 @@ use function is_bool;
 use function is_string;
 use function preg_replace_callback;
 use function sprintf;
-use function str_replace;
 use function str_starts_with;
 use function substr;
 
@@ -127,7 +126,7 @@ final class SpecReader
                 if (!is_array($operation)) {
                     continue;
                 }
-                $pointer = sprintf('#/paths/%s/%s', str_replace(['~', '/'], ['~0', '~1'], (string) $path), $method);
+                $pointer = sprintf('#/paths/%s/%s', Pointer::escape((string) $path), $method);
                 $operations[] = new SpecOperation(
                     $method,
                     (string) $path,
@@ -227,9 +226,10 @@ final class SpecReader
                 continue;
             }
             $content = (array) ($response['content'] ?? []);
-            $schema = $this->jsonSchema($content);
+            $json = $this->jsonSchema($content);
+            $location = sprintf('%s/responses/%s', $pointer, $status);
 
-            return new SpecResponse($schema, [] !== $content, sprintf('%s/responses/%s', $pointer, $status));
+            return new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : sprintf('%s/content/%s/schema', $location, Pointer::escape($json[1])));
         }
 
         return null;
@@ -238,7 +238,7 @@ final class SpecReader
     /**
      * @param array<mixed> $content
      *
-     * @return array<string, mixed>|null
+     * @return array{array<string, mixed>, string}|null the schema and the media type it was declared for
      */
     private function jsonSchema(array $content): ?array
     {
@@ -249,7 +249,7 @@ final class SpecReader
             /** @var array<string, mixed>|null $schema */
             $schema = is_array($media['schema'] ?? null) ? $media['schema'] : null;
             if (null !== $schema) {
-                return $schema;
+                return [$schema, (string) $mediaType];
             }
         }
 

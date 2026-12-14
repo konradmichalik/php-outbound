@@ -113,6 +113,32 @@ final class SpecNormalizerTest extends TestCase
         self::assertFalse($normalizer->isComposed(['type' => 'string']));
     }
 
+    #[Test]
+    public function locatesTheSchemaBehindReferencesWithItsPointer(): void
+    {
+        $normalizer = $this->normalizer([
+            'Pet' => ['type' => 'object'],
+            'Alias' => ['$ref' => '#/components/schemas/Pet'],
+        ]);
+
+        self::assertSame([['type' => 'object'], '#/components/schemas/Pet'], $normalizer->locate(['$ref' => '#/components/schemas/Alias'], '#/x'));
+        self::assertSame([['type' => 'string'], '#/x'], $normalizer->locate(['type' => 'string'], '#/x'));
+        self::assertSame([[], '#/components/schemas/Missing'], $normalizer->locate(['$ref' => '#/components/schemas/Missing'], '#/x'));
+    }
+
+    #[Test]
+    public function readsThePropertiesAndRequiredNamesOfAnObjectSchema(): void
+    {
+        $normalizer = $this->normalizer([]);
+
+        self::assertSame(
+            ['properties' => ['id' => ['type' => 'integer'], 'odd' => []], 'required' => ['id']],
+            $normalizer->properties(['properties' => ['id' => ['type' => 'integer'], 'odd' => 'x'], 'required' => ['id', 3]]),
+        );
+        self::assertSame(['properties' => [], 'required' => []], $normalizer->properties(['properties' => []]));
+        self::assertNull($normalizer->properties(['type' => 'object']));
+    }
+
     /**
      * @param array<string, array<string, mixed>> $schemas
      */

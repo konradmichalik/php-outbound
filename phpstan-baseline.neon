@@ -97,6 +97,18 @@ parameters:
 			path: src/Command/MakeDtoCommand.php
 
 		-
+			message: '#^Class cognitive complexity is 42, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Contract/ClientReader.php
+
+		-
+			message: '#^Class cognitive complexity is 51, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Contract/ObjectRules.php
+
+		-
 			message: '#^Using \$_SERVER is forbidden, Use PSR\-7 API instead\.$#'
 			identifier: disallowed.variable
 			count: 1
@@ -313,7 +325,7 @@ parameters:
 			path: src/Spec/SpecReader.php
 
 		-
-			message: '#^Class cognitive complexity is 68, keep it under 40$#'
+			message: '#^Class cognitive complexity is 70, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php

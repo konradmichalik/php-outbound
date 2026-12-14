@@ -34,6 +34,7 @@ final readonly class ResponseRules
 {
     public function __construct(
         private SpecNormalizer $normalizer,
+        private ObjectRules $objects,
     ) {}
 
     /**
@@ -77,7 +78,7 @@ final readonly class ResponseRules
             return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the response is unwrapped before it is mapped, its type is not checked', $client->symbol), $client, $response->pointer)];
         }
 
-        return $this->checkType($client, $type, $response->jsonSchema, $response->pointer);
+        return $this->checkType($client, $type, $response->jsonSchema, $response->pointer, $response->schemaPointer);
     }
 
     /**
@@ -85,7 +86,7 @@ final readonly class ResponseRules
      *
      * @return list<Finding>
      */
-    private function checkType(ContractOperation $client, ContractType $type, array $schema, string $pointer): array
+    private function checkType(ContractOperation $client, ContractType $type, array $schema, string $pointer, string $schemaPointer): array
     {
         if ($this->normalizer->isComposed($schema)) {
             return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the response type is composed in the spec and not checked', $client->symbol), $client, $pointer)];
@@ -95,8 +96,10 @@ final readonly class ResponseRules
             return [Finding::at(Severity::Breaking, 'return-type', sprintf('%s returns %s, the spec responds with %s', $client->symbol, $type->label(), $specType->label()), $client, $pointer)];
         }
 
-        return $specType->nullable && !$type->nullable && TypeKind::Mixed !== $type->kind
+        $nullable = $specType->nullable && !$type->nullable && TypeKind::Mixed !== $type->kind
             ? [Finding::at(Severity::Warning, 'response-nullable', sprintf('%s returns %s, the spec allows null', $client->symbol, $type->label()), $client, $pointer)]
             : [];
+
+        return [...$nullable, ...$this->objects->check(Direction::Response, $client, $type, $schema, $schemaPointer)];
     }
 }

@@ -57,6 +57,8 @@ final class ContractComparator
         $clientBase = $client->basePath ?? $serverPath;
         $specByKey = $this->index($spec, $serverPath);
         $normalizer = new SpecNormalizer($spec);
+        $objects = new ObjectRules($client, $normalizer);
+        $rules = [new ParameterRules($normalizer, $objects), new BodyRules($normalizer, $objects), new ResponseRules($normalizer, $objects)];
 
         $findings = [];
         $clientKeys = [];
@@ -69,18 +71,19 @@ final class ContractComparator
 
                 continue;
             }
-            $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $normalizer)];
+            $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $rules)];
         }
 
         return [...$findings, ...$this->newOperations(array_diff_key($specByKey, array_flip($clientKeys)), $serverPath)];
     }
 
     /**
-     * @param list<SpecOperation> $candidates every spec operation with this key, the first one is compared
+     * @param list<SpecOperation>                          $candidates every spec operation with this key, the first one is compared
+     * @param list<ParameterRules|BodyRules|ResponseRules> $rules
      *
      * @return list<Finding>
      */
-    private function checkMatched(ContractOperation $operation, string $path, array $candidates, SpecNormalizer $normalizer): array
+    private function checkMatched(ContractOperation $operation, string $path, array $candidates, array $rules): array
     {
         $findings = [];
         foreach ($candidates as $candidate) {
@@ -89,12 +92,11 @@ final class ContractComparator
             }
         }
 
-        return [
-            ...$findings,
-            ...(new ParameterRules($normalizer))->check($operation, $candidates[0]),
-            ...(new BodyRules($normalizer))->check($operation, $candidates[0]),
-            ...(new ResponseRules($normalizer))->check($operation, $candidates[0]),
-        ];
+        foreach ($rules as $rule) {
+            $findings = [...$findings, ...$rule->check($operation, $candidates[0])];
+        }
+
+        return $findings;
     }
 
     /**

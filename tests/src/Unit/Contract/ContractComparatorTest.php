@@ -23,7 +23,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
+use function array_keys;
 use function array_map;
+use function count;
 
 /**
  * ContractComparatorTest.
@@ -280,6 +282,25 @@ final class ContractComparatorTest extends TestCase
         );
 
         self::assertSame(['body-missing', 'response-missing'], array_map(static fn (Finding $finding): string => $finding->code, $findings));
+    }
+
+    #[Test]
+    public function driftInADtoAndAnEnumIsFoundThroughTheOperationsThatUseThem(): void
+    {
+        /** @var array{components: array{schemas: array{Pet: array{properties: array{status: array{enum: list<string>}, name: array<string, string>}}}}, paths: array{'/pet/findByStatus': array{get: array{parameters: list<array{schema: array{enum: list<string>}}>}}}} $spec */
+        $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
+        $spec['components']['schemas']['Pet']['properties']['status']['enum'][] = 'archived';
+        $spec['components']['schemas']['Pet']['properties']['name'] = ['type' => 'integer'];
+        $spec['paths']['/pet/findByStatus']['get']['parameters'][0]['schema']['enum'][] = 'archived';
+        $contract = (new ClientReader())->read(Registry::build([PetApi::class, StoreApi::class, UserApi::class]), 'petstore');
+
+        $findings = array_map(static fn (Finding $finding): string => $finding->code.' '.$finding->symbol, (new ContractComparator())->compare($contract, (new SpecReader())->read($spec)));
+
+        self::assertContains('property-type PetDto::$name', $findings);
+        self::assertContains('enum-value-missing PetStatus', $findings);
+        self::assertContains('enum-value-unused PetStatus', $findings);
+        // The Pet DTO is sent by add and received by find, many operations use it but each direction reports it once.
+        self::assertSame(2, count(array_keys($findings, 'property-type PetDto::$name', true)));
     }
 
     #[Test]

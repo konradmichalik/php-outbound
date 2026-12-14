@@ -15,8 +15,8 @@ namespace KonradMichalik\Outbound\Contract;
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{ContractOperation, ContractParameter, ContractType, ParameterRules, SpecNormalizer, TypeKind};
-use KonradMichalik\Outbound\Enum\QueryStyle;
+use KonradMichalik\Outbound\Contract\{ClientContract, ContractOperation, ContractParameter, ContractType, ObjectRules, ParameterRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Enum\{KeyCase, QueryStyle};
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter};
 use PHPUnit\Framework\Attributes\Test;
@@ -237,7 +237,9 @@ final class ParameterRulesTest extends TestCase
         $operation = new ContractOperation('PetApi::find', 'PetApi.php', 12, 'GET', $clientPath, $client, ReturnKind::Mapped, null);
         $specOperation = new SpecOperation('get', $specPath, null, null, 'pets', $spec, null, null, false, '#/op');
 
-        return (new ParameterRules(new SpecNormalizer(new SpecContract(null, [], [], [], []))))->check($operation, $specOperation);
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
+
+        return (new ParameterRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $specOperation);
     }
 
     /**

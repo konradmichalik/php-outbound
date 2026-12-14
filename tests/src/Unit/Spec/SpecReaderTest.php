@@ -195,7 +195,9 @@ final class SpecReaderTest extends TestCase
         ]]);
 
         self::assertSame(['type' => 'object'], $contract->operations[0]->successResponse?->jsonSchema);
+        self::assertSame('#/paths/~1a/get/responses/200/content/application~1problem+json; charset=utf-8/schema', $contract->operations[0]->successResponse->schemaPointer);
         self::assertFalse($contract->operations[1]->successResponse?->hasContent);
+        self::assertSame('', $contract->operations[1]->successResponse->schemaPointer);
         self::assertSame('#/paths/~1b/delete/responses/204', $contract->operations[1]->successResponse->pointer);
     }
 

@@ -1,0 +1,316 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Contract;
+
+use KonradMichalik\Outbound\Spec\Pointer;
+
+use function array_diff;
+use function array_filter;
+use function array_keys;
+use function array_map;
+use function array_values;
+use function count;
+use function explode;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_scalar;
+use function json_encode;
+use function sprintf;
+use function strrpos;
+use function strval;
+use function substr;
+
+/**
+ * ObjectRules.
+ *
+ * Follows a type that both sides agree on in kind into its DTOs and enums and
+ * compares them with the spec schema: properties by name, required-ness and
+ * type, enum values. A DTO and schema pair is reported once, so a DTO that
+ * refers to itself ends and a DTO used by many operations is not repeated.
+ *
+ * @internal
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class ObjectRules
+{
+    /** @var array<string, true> */
+    private array $seen = [];
+
+    /** @var array<string, true> the DTO and schema pairs being followed right now, to stop at a cycle */
+    private array $active = [];
+
+    public function __construct(
+        private readonly ClientContract $client,
+        private readonly SpecNormalizer $normalizer,
+    ) {}
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $path   source keys from the root of the response down to this schema, `*` for list items and map values
+     *
+     * @return list<Finding>
+     */
+    public function check(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path = []): array
+    {
+        [$target, $location] = $this->normalizer->locate($schema, $pointer);
+        if ($this->normalizer->isComposed($target)) {
+            return [];
+        }
+
+        return match (true) {
+            null !== $type->items => $this->items($direction, $operation, $type, $target, $location, $path),
+            TypeKind::Object === $type->kind && null !== $type->class => $this->object($direction, $operation, $type->class, $target, $location, $path),
+            TypeKind::Enum === $type->kind && null !== $type->class => $this->enum($direction, $type->class, $target, $location),
+            default => [],
+        };
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $path
+     *
+     * @return list<Finding>
+     */
+    private function items(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path): array
+    {
+        [$inner, $segment] = TypeKind::List === $type->kind ? [$schema['items'] ?? null, '/items'] : [$schema['additionalProperties'] ?? null, '/additionalProperties'];
+
+        return is_array($inner) && null !== $type->items ? $this->check($direction, $operation, $type->items, $inner, $pointer.$segment, [...$path, '*']) : [];
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<mixed> $schema
+     * @param list<string> $path
+     *
+     * @return list<Finding>
+     */
+    private function object(Direction $direction, ContractOperation $operation, string $class, array $schema, string $pointer, array $path): array
+    {
+        $object = $this->client->objects[$class] ?? null;
+        $shape = $this->normalizer->properties($schema, Direction::Request === $direction ? 'readOnly' : 'writeOnly');
+        // Only a response is mapped through #[MapKeys], so only there the place in the response matters.
+        $key = sprintf('%s|%s|%s', $direction->name, $class, $pointer);
+        if (Direction::Response === $direction && [] !== $operation->mapKeys) {
+            $key .= sprintf('|%s|%s', json_encode($operation->mapKeys), implode('.', $path));
+        }
+        $cycle = sprintf('%s|%s|%s', $direction->name, $class, $pointer);
+        if (null === $object || null === $shape || isset($this->seen[$key]) || isset($this->active[$cycle])) {
+            return [];
+        }
+        $this->seen[$key] = true;
+        $this->active[$cycle] = true;
+
+        $keys = [];
+        foreach (array_keys($shape['properties']) as $wireKey) {
+            $keys[$this->propertyName($direction, $operation, $path, $wireKey)] = $wireKey;
+        }
+        $findings = [];
+        foreach ($object->properties as $property) {
+            $wireKey = $keys[$property->name] ?? null;
+            unset($keys[$property->name]);
+            $findings = [...$findings, ...(null === $wireKey
+                ? $this->unknownProperty($object, $property)
+                : $this->property($direction, $operation, $object, $property, $shape, [$wireKey, $pointer, $path]))];
+        }
+
+        unset($this->active[$cycle]);
+
+        return [...$findings, ...$this->newProperties($direction, $object, $shape, array_values($keys), $pointer)];
+    }
+
+    /**
+     * @param array{properties: array<string, array<mixed>>, required: list<string>} $shape
+     * @param array{string, string, list<string>}                                    $where the wire key, the pointer of the object schema and the path to it
+     *
+     * @return list<Finding>
+     */
+    private function property(Direction $direction, ContractOperation $operation, ContractObject $object, ContractProperty $property, array $shape, array $where): array
+    {
+        [$wireKey, $pointer, $path] = $where;
+        $schema = $shape['properties'][$wireKey];
+        $location = sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
+        $symbol = self::symbol($object, $property);
+        $findings = [];
+        if (Direction::Response === $direction && $property->required && !in_array($wireKey, $shape['required'], true)) {
+            $findings[] = $this->finding($object, Severity::Breaking, 'property-required', sprintf('%s is required, the spec does not list "%s" as required', $symbol, $wireKey), $location, $symbol);
+        }
+        if ($this->normalizer->isComposed($schema)) {
+            return $findings;
+        }
+        $specType = $this->normalizer->type($schema);
+        $fits = Direction::Request === $direction ? TypeCompatibility::matches($property->type, $specType) : TypeCompatibility::accepts($property->type, $specType);
+        if (!$fits) {
+            $findings[] = $this->finding($object, Severity::Breaking, 'property-type', sprintf('%s is %s, the spec declares %s', $symbol, $property->type->label(), $specType->label()), $location, $symbol);
+
+            return $findings;
+        }
+        $nullability = $this->nullability($direction, $property, $specType, in_array($wireKey, $shape['required'], true));
+        if (null !== $nullability) {
+            $findings[] = $this->finding($object, Severity::Warning, 'property-nullable', sprintf('%s %s', $symbol, $nullability), $location, $symbol);
+        }
+
+        return [...$findings, ...$this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $wireKey])];
+    }
+
+    /**
+     * A response may carry null where the DTO does not allow it. A request sends null for a nullable property,
+     * which a required property with a non-null schema rejects.
+     */
+    private function nullability(Direction $direction, ContractProperty $property, ContractType $specType, bool $required): ?string
+    {
+        if (Direction::Response === $direction) {
+            return $specType->nullable && !$property->type->nullable && TypeKind::Mixed !== $property->type->kind ? sprintf('is %s, the spec allows null', $property->type->label()) : null;
+        }
+
+        return $required && $property->type->nullable && !$specType->nullable ? sprintf('is %s, the spec requires a value that is not null', $property->type->label()) : null;
+    }
+
+    /**
+     * @return list<Finding>
+     */
+    private function unknownProperty(ContractObject $object, ContractProperty $property): array
+    {
+        $symbol = self::symbol($object, $property);
+
+        return [$this->finding($object, Severity::Warning, 'property-missing-in-spec', sprintf('%s is not declared in the spec', $symbol), null, $symbol)];
+    }
+
+    /**
+     * @param array{properties: array<string, array<mixed>>, required: list<string>} $shape
+     * @param list<string>                                                           $wireKeys
+     *
+     * @return list<Finding>
+     */
+    private function newProperties(Direction $direction, ContractObject $object, array $shape, array $wireKeys, string $pointer): array
+    {
+        $findings = [];
+        foreach ($wireKeys as $wireKey) {
+            $location = sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
+            $required = Direction::Request === $direction && in_array($wireKey, $shape['required'], true);
+            $findings[] = $required
+                ? $this->finding($object, Severity::Breaking, 'required-property-missing', sprintf('%s has no property for required "%s"', self::shortName($object->class), $wireKey), $location)
+                : $this->finding($object, Severity::Info, 'new-property', sprintf('%s has no property for "%s"', self::shortName($object->class), $wireKey), $location);
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<mixed> $schema
+     *
+     * @return list<Finding>
+     */
+    private function enum(Direction $direction, string $class, array $schema, string $pointer): array
+    {
+        $enum = $this->client->enums[$class] ?? null;
+        $key = sprintf('%s|%s|%s', $direction->name, $class, $pointer);
+        if (null === $enum || !is_array($schema['enum'] ?? null) || isset($this->seen[$key])) {
+            return [];
+        }
+        $this->seen[$key] = true;
+
+        $specValues = array_map(strval(...), array_filter($schema['enum'], is_scalar(...)));
+        $phpValues = array_map(strval(...), $enum->cases);
+        $name = self::shortName($class);
+        $onlySpec = array_values(array_diff($specValues, $phpValues));
+        $onlyPhp = array_values(array_diff($phpValues, $specValues));
+        $findings = [];
+        if ([] !== $onlySpec) {
+            $findings[] = Direction::Response === $direction
+                ? $this->finding($enum, Severity::Breaking, 'enum-value-missing', sprintf('%s has no case for %s, which the spec responds with', $name, self::quote($onlySpec)), $pointer)
+                : $this->finding($enum, Severity::Info, 'enum-value-unused', sprintf('The spec accepts %s, %s has no case for it', self::quote($onlySpec), $name), $pointer);
+        }
+        if ([] !== $onlyPhp) {
+            $findings[] = Direction::Request === $direction
+                ? $this->finding($enum, Severity::Breaking, 'enum-value-unsupported', sprintf('%s sends %s, which the spec does not accept', $name, self::quote($onlyPhp)), $pointer)
+                : $this->finding($enum, Severity::Info, 'enum-value-unused', sprintf('%s has %s, which the spec does not respond with', $name, self::quote($onlyPhp)), $pointer);
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The DTO property a spec key ends up in. A response is mapped as the runtime does: the key case first,
+     * then `#[MapKeys]` by the path from the root, where `*` stands for a list index or a map key. A request keeps the names.
+     *
+     * @param list<string> $path
+     */
+    private function propertyName(Direction $direction, ContractOperation $operation, array $path, string $key): string
+    {
+        if (Direction::Request === $direction) {
+            return $key;
+        }
+        $source = $this->sourceKey($key);
+        $segments = [...$path, $source];
+        foreach ($operation->mapKeys as $pattern => $target) {
+            if (self::matches(explode('.', $pattern), $segments)) {
+                return $target;
+            }
+        }
+
+        return $source;
+    }
+
+    private function sourceKey(string $key): string
+    {
+        return $this->client->keyCase->convert($key);
+    }
+
+    /**
+     * @param list<string> $pattern
+     * @param list<string> $segments
+     */
+    private static function matches(array $pattern, array $segments): bool
+    {
+        if (count($pattern) !== count($segments)) {
+            return false;
+        }
+        foreach ($pattern as $index => $segment) {
+            if ('*' !== $segment && $segment !== $segments[$index]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function finding(ContractObject|ContractEnum $source, Severity $severity, string $code, string $message, ?string $pointer, ?string $symbol = null): Finding
+    {
+        return new Finding($severity, $code, $message, $symbol ?? self::shortName($source->class), $source->file, $source->line, $pointer);
+    }
+
+    private static function symbol(ContractObject $object, ContractProperty $property): string
+    {
+        return sprintf('%s::$%s', self::shortName($object->class), $property->name);
+    }
+
+    /**
+     * @param list<string> $values
+     */
+    private static function quote(array $values): string
+    {
+        return implode(', ', array_map(static fn (string $value): string => '"'.$value.'"', $values));
+    }
+
+    private static function shortName(string $class): string
+    {
+        $position = strrpos($class, '\\');
+
+        return false === $position ? $class : substr($class, $position + 1);
+    }
+}

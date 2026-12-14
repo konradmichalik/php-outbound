@@ -168,7 +168,7 @@ final class ClientReader
         }
         if (TypeKind::Enum === $type->kind && enum_exists($class) && !isset($this->enums[$class])) {
             $reflection = new ReflectionEnum($class);
-            $this->enums[$class] = new ContractEnum($class, array_values(array_map(static fn (ReflectionEnumUnitCase $case): int|string => $case instanceof ReflectionEnumBackedCase ? $case->getBackingValue() : $case->getName(), $reflection->getCases())));
+            $this->enums[$class] = new ContractEnum($class, array_values(array_map(static fn (ReflectionEnumUnitCase $case): int|string => $case instanceof ReflectionEnumBackedCase ? $case->getBackingValue() : $case->getName(), $reflection->getCases())), ...self::location($reflection));
         }
         if (TypeKind::Object === $type->kind && !isset($this->objects[$class])) {
             // Marks the class as seen before descending, so a DTO that refers to itself terminates.
@@ -186,7 +186,7 @@ final class ClientReader
     {
         $constructor = $class->getConstructor();
         if (null === $constructor) {
-            return new ContractObject($class->getName(), []);
+            return new ContractObject($class->getName(), [], ...self::location($class));
         }
         $properties = [];
         foreach ($constructor->getParameters() as $parameter) {
@@ -197,7 +197,17 @@ final class ClientReader
             );
         }
 
-        return new ContractObject($class->getName(), $properties);
+        return new ContractObject($class->getName(), $properties, ...self::location($class));
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     *
+     * @return array{file: ?string, line: ?int}
+     */
+    private static function location(ReflectionClass $class): array
+    {
+        return ['file' => $class->getFileName() ?: null, 'line' => $class->getStartLine() ?: null];
     }
 
     /**
