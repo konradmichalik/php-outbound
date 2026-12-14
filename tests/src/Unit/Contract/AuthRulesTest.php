@@ -85,6 +85,23 @@ final class AuthRulesTest extends TestCase
         yield 'a scheme that could not be read is not held against the client' => [new ClientAuth(ClientAuth::BEARER), [['s']], ['s' => new SpecSecurityScheme('unknown', null, null, null, null)], []];
         yield 'an undeclared scheme does not fit' => [new ClientAuth(ClientAuth::BEARER), [['gone']], [], ['auth-mismatch']];
         yield 'auth the spec does not ask for is only a hint' => [new ClientAuth(ClientAuth::BEARER), [], [], ['auth-unused']];
+        yield 'client credentials fit an oauth2 scheme with that flow' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'client credentials do not fit an oauth2 scheme without that flow' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token'), [['s']], ['s' => $oauth], ['auth-mismatch']];
+        yield 'client credentials do not fit a bearer scheme' => [new ClientAuth(ClientAuth::OAUTH2), [['s']], ['s' => $bearer], ['auth-mismatch']];
+        yield 'a token url from a setting is not compared' => [new ClientAuth(ClientAuth::OAUTH2), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'a token login fits a bearer scheme' => [new ClientAuth(ClientAuth::TOKEN_LOGIN), [['s']], ['s' => $bearer], []];
+        yield 'a token login does not fit basic' => [new ClientAuth(ClientAuth::TOKEN_LOGIN), [['s']], ['s' => $basic], ['auth-mismatch']];
+        yield 'a token url that differs in the path is a warning' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/oauth/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], ['auth-token-url']];
+        yield 'a token url that differs in the host is a warning' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://b.test/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], ['auth-token-url']];
+        yield 'a relative spec token url is not compared' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://b.test/v1/oauth/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'oauth/token')], []];
+        yield 'http against https is a warning' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'http://a.test/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], ['auth-token-url']];
+        yield 'the port is not compared' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test:8443/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'a relative spec token url without a slash is not compared' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'token')], []];
+        yield 'an unparseable token url is not compared' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://:80/x'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'an empty spec token url is not compared' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, '')], []];
+        yield 'one matching token url among several is enough' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token'), [['s'], ['t']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://other.test/token'), 't' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'a trailing slash does not count' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://a.test/token/'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
+        yield 'query, fragment and case of the host do not count' => [new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://A.test/token?x=1#y'), [['s']], ['s' => new SpecSecurityScheme('oauth2', null, null, null, 'https://a.test/token')], []];
         yield 'an auth that is not compared is skipped' => [new ClientAuth(ClientAuth::OTHER), [['s']], ['s' => $key], []];
     }
 
@@ -109,6 +126,16 @@ final class AuthRulesTest extends TestCase
         $findings = $this->check(new ClientAuth(ClientAuth::API_KEY, 'query', 'k'), [['s']], ['s' => new SpecSecurityScheme('http', null, null, 'basic', null)]);
 
         self::assertStringContainsString('an API key in the query "k"', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aDifferingTokenUrlIsShownWithoutQueryOrCredentials(): void
+    {
+        $scheme = new SpecSecurityScheme('oauth2', null, null, null, 'https://user:pw@a.test/token?secret=1');
+        $findings = $this->check(new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://b.test/oauth?key=2'), [['s']], ['s' => $scheme]);
+
+        self::assertSame(Severity::Warning, $findings[0]->severity);
+        self::assertSame('the token URL b.test/oauth differs from a.test/token in the spec: 1 operations, such as PetApi::a', $findings[0]->message);
     }
 
     #[Test]

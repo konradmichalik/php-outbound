@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use DateInterval;
-use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer};
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
 use KonradMichalik\Outbound\Contract\{ClientAuth, ClientContract, ClientReader, ContractOperation, TypeKind};
 use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyFormat, KeyCase};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
@@ -22,6 +22,7 @@ use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, EnvelopeItemsApi, JsonApiItemsApi, Mood, PingApi, Promoted, ShapesApi, TownsApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\{IgnoresApi, LevelEnum, ThingApi, ThingDto};
+use KonradMichalik\Outbound\Value\Setting;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{CategoryDto, PetDto, PetStatus, TagDto};
 use PHPUnit\Framework\Attributes\Test;
@@ -332,6 +333,9 @@ final class ClientReaderTest extends TestCase
         self::assertEquals(new ClientAuth(ClientAuth::API_KEY, 'query', 'k'), ClientAuth::of(new ApiKey('k', 'secret', ApiKeyLocation::Query)));
         self::assertEquals(new ClientAuth(ClientAuth::BEARER), ClientAuth::of(new Bearer('token')));
         self::assertEquals(new ClientAuth(ClientAuth::BASIC), ClientAuth::of(new Basic('user', 'password')));
+        self::assertEquals(new ClientAuth(ClientAuth::OAUTH2, tokenUrl: 'https://x.test/token'), ClientAuth::of(new OAuth2ClientCredentials(tokenUrl: 'https://x.test/token', clientId: 'id', clientSecret: 'secret', scope: 's')));
+        self::assertEquals(new ClientAuth(ClientAuth::OAUTH2), ClientAuth::of(new OAuth2ClientCredentials(tokenUrl: new Setting('crm.tokenUrl'), clientId: 'id', clientSecret: 'secret')));
+        self::assertEquals(new ClientAuth(ClientAuth::TOKEN_LOGIN), ClientAuth::of(new TokenLogin('https://x.test/login', ['user' => 'api'])));
         self::assertEquals(new ClientAuth(ClientAuth::OTHER), ClientAuth::of(new class implements Authentication {}));
         self::assertNull(ClientAuth::of(null));
     }
