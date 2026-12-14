@@ -65,7 +65,8 @@ final class OutboundCompilerPassTest extends TestCase
 
         unlink($directory.'/OneLineApi.php');
         rmdir($directory);
-        self::assertSame(['Vendor\\OneLine\\OneLineApi'], $registered);
+        // implode: PHPStan would compare the literal list with list<class-string> and report it as impossible
+        self::assertSame('Vendor\\OneLine\\OneLineApi', implode(',', $registered));
     }
 
     #[Test]
