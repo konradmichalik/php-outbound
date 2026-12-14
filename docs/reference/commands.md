@@ -13,6 +13,7 @@ The Symfony Console commands in `KonradMichalik\Outbound\Command` inspect, call 
 | [`outbound:cache:flush`](#outboundcacheflush) | Flush the cache tag of a connection |
 | [`outbound:make:dto`](#outboundmakedto) | Write DTO classes from a sample response |
 | [`outbound:generate`](#outboundgenerate) | Generate interfaces and DTOs from an OpenAPI document |
+| [`outbound:spec:check`](#outboundspeccheck) | Compare the interfaces of a connection with an OpenAPI document |
 
 The classes are plain `Command` classes without a name in this package; integrations register them under the names below. Each explains its arguments with `--help`, and they only see interfaces registered with Outbound. `outbound:call --scope=...` needs a `Context\ScopeRunner`.
 
@@ -167,3 +168,38 @@ outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --outp
 ```
 
 Without `--force`, existing files are skipped and the exit code is 1. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
+
+## `outbound:spec:check`
+
+Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
+
+```bash
+outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json] [--server=INDEX]
+```
+
+| Argument or option | Effect |
+| --- | --- |
+| `connection` | Name of the connection to check |
+| `--spec` | OpenAPI 3 document, a JSON or YAML file |
+| `--fail-on` | Lowest severity that fails the run: `breaking` (default), `warning` or `info` |
+| `--format` | `text` (default) or `json`, machine-readable for CI |
+| `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
+
+Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
+
+It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response, and the DTOs and enums they lead to. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
+
+<details>
+<summary>Example output for the Petstore fixture</summary>
+
+```text
+$ outbound:spec:check petstore --spec=openapi.yaml --fail-on=info
+info     property-nullable: PetDto::$id is ?integer, the spec does not allow null (src/Dto/PetDto.php:21)
+...
+info     new-property: UserDto has no property for "password" (src/Dto/UserDto.php:19)
+info     new-operation: POST /api/v3/pet/{petId} has no method
+...
+0 breaking, 0 warning, 20 info.
+```
+
+</details>

@@ -28,4 +28,21 @@ enum Severity: string
     case Breaking = 'breaking';
     case Warning = 'warning';
     case Info = 'info';
+
+    /**
+     * Whether this severity is as serious as the threshold or more.
+     */
+    public function reaches(self $threshold): bool
+    {
+        return $this->rank() >= $threshold->rank();
+    }
+
+    public function rank(): int
+    {
+        return match ($this) {
+            self::Breaking => 3,
+            self::Warning => 2,
+            self::Info => 1,
+        };
+    }
 }

@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Command;
+
+use InvalidArgumentException;
+use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, FindingReport, ReportFormat, Severity};
+use KonradMichalik\Outbound\Exception\InvalidDefinition;
+use KonradMichalik\Outbound\Metadata\Registry;
+use KonradMichalik\Outbound\Spec\{SpecLoader, SpecReader};
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
+use Symfony\Component\Console\Output\OutputInterface;
+
+use function is_string;
+use function sprintf;
+
+/**
+ * SpecCheckCommand.
+ *
+ *     outbound:spec:check petstore --spec=openapi.yaml --fail-on=warning
+ *
+ * @internal
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class SpecCheckCommand extends Command
+{
+    public function __construct(
+        private readonly Registry $registry,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->setHelp(<<<'HELP'
+            Compares the interfaces of one connection with an OpenAPI 3 document and reports where
+            they drift apart: operations the spec dropped or deprecated, parameters, request bodies,
+            responses, DTO properties and enum values. Each finding is breaking (calls or the
+            mapping fail), a warning (probably unintended) or info.
+
+              <info>%command.full_name% petstore --spec=openapi.yaml</info>
+              <info>%command.full_name% petstore --spec=openapi.yaml --fail-on=warning --format=json</info>
+
+            Exit code 0: no finding at or above --fail-on. 1: at least one. 2: the call itself
+            failed (unknown connection, unreadable spec, invalid option).
+            HELP);
+        $this->addArgument('connection', InputArgument::REQUIRED, 'Name of the connection to check')
+            ->addOption('spec', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, JSON or YAML file')
+            ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Lowest severity that fails the run: breaking, warning or info', Severity::Breaking->value)
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text or json', ReportFormat::Text->value)
+            ->addOption('server', null, InputOption::VALUE_REQUIRED, 'Index of the spec server whose path is the base path', '0');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $failOn = Severity::tryFrom(self::text($input->getOption('fail-on')));
+        $format = ReportFormat::tryFrom(self::text($input->getOption('format')));
+        $server = self::text($input->getOption('server'));
+        $source = self::text($input->getOption('spec'));
+        if (null === $failOn || null === $format || 1 !== preg_match('/^\d+$/D', $server) || '' === $source) {
+            return $this->fail($output, 'Give --spec, --fail-on as breaking, warning or info, --format as text or json and --server as a number.');
+        }
+
+        $connection = self::text($input->getArgument('connection'));
+        try {
+            $spec = (new SpecReader())->read((new SpecLoader())->load($source));
+            $findings = (new ContractComparator())->compare((new ClientReader())->read($this->registry, $connection), $spec, (int) $server);
+        } catch (InvalidArgumentException|InvalidDefinition $exception) {
+            return $this->fail($output, $exception->getMessage());
+        }
+
+        $output->writeln(FindingReport::render($findings, $connection, $source, $format), OutputInterface::OUTPUT_RAW);
+        foreach ($findings as $finding) {
+            if ($finding->severity->reaches($failOn)) {
+                return Command::FAILURE;
+            }
+        }
+
+        return Command::SUCCESS;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    private function fail(OutputInterface $output, string $message): int
+    {
+        $output->writeln(sprintf('<error>%s</error>', OutputFormatter::escape($message)));
+
+        return Command::INVALID;
+    }
+}
