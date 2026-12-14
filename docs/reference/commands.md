@@ -189,7 +189,7 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does or when a `#[SpecIgnore]` covers nothing any more, and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
 
-It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response, and the DTOs and enums they lead to. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
+It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response, and the DTOs and enums they lead to. The authentication of the connection (`#[Auth\Bearer]`, `#[Auth\Basic]`, `#[Auth\ApiKey]`) is compared with the `security` of the matched operations: `auth-missing` (breaking) when the spec requires authentication and the connection has none, `auth-mismatch` (breaking) when no scheme of an operation fits it, and `auth-unused` (info) when the spec does not require it. Of schemes a requirement names together, one that fits is enough. They are reported once per connection with the number of operations, and an ignore for them belongs on the interface that declares the `#[Connection]`. A bearer token also fits an `oauth2` or `openIdConnect` scheme. OAuth 2 client credentials and token login are not compared yet, and scopes never are. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
 
 <details>
 <summary>Example output for the Petstore fixture</summary>
@@ -201,7 +201,7 @@ info     property-nullable: PetDto::$id is ?integer, the spec does not allow nul
 info     new-property: UserDto has no property for "password" (src/Dto/UserDto.php:19)
 info     new-operation: POST /api/v3/pet/{petId} has no method
 ...
-0 breaking, 0 warning, 20 info.
+0 breaking, 0 warning, 20 info, 1 ignored.
 ```
 
 </details>

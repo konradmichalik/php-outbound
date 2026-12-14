@@ -32,6 +32,8 @@ final readonly class ClientContract
      * @param array<class-string, ContractObject> $objects
      * @param array<class-string, ContractEnum>   $enums
      * @param list<IgnoreRule>                    $ignores
+     * @param ?ClientAuth                         $auth       null when the connection has no authentication
+     * @param ?string                             $interface  the interface that declares the connection
      */
     public function __construct(
         public string $connection,
@@ -41,5 +43,7 @@ final readonly class ClientContract
         public array $objects,
         public array $enums,
         public array $ignores = [],
+        public ?ClientAuth $auth = null,
+        public ?string $interface = null,
     ) {}
 }

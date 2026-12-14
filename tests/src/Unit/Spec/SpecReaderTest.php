@@ -234,6 +234,39 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function anOperationInheritsTheRootSecurityUnlessItHasItsOwn(): void
+    {
+        $contract = (new SpecReader())->read([
+            'security' => [['key' => []], ['basic' => [], 'extra' => []]],
+            'paths' => [
+                '/root' => ['get' => []],
+                '/own' => ['get' => ['security' => [['bearer' => ['read']]]]],
+                '/none' => ['get' => ['security' => []]],
+            ],
+        ]);
+
+        self::assertSame([['key'], ['basic', 'extra']], $contract->operations[0]->security);
+        self::assertSame([['bearer']], $contract->operations[1]->security);
+        self::assertSame([], $contract->operations[2]->security);
+    }
+
+    #[Test]
+    public function anEmptyRequirementObjectMakesAuthenticationOptional(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/a' => ['get' => ['security' => [['bearer' => []], []]]]]]);
+
+        self::assertSame([], $contract->operations[0]->security);
+    }
+
+    #[Test]
+    public function schemeNamesThatPhpTurnsIntoIntegersStayStrings(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/a' => ['get' => ['security' => [['123' => []]]]]]]);
+
+        self::assertSame([['123']], $contract->operations[0]->security);
+    }
+
+    #[Test]
     public function numericSchemaNamesAreKept(): void
     {
         $contract = (new SpecReader())->read(['components' => ['schemas' => ['404' => ['type' => 'object'], 'Pet' => ['type' => 'object']]]]);

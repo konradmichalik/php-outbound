@@ -14,14 +14,15 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use DateInterval;
-use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractOperation, TypeKind};
-use KonradMichalik\Outbound\Enum\{BodyFormat, KeyCase};
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer};
+use KonradMichalik\Outbound\Contract\{ClientAuth, ClientContract, ClientReader, ContractOperation, TypeKind};
+use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyFormat, KeyCase};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, EnvelopeItemsApi, JsonApiItemsApi, Mood, PingApi, Promoted, ShapesApi, TownsApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\{IgnoresApi, LevelEnum, ThingApi, ThingDto};
-use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
+use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{CategoryDto, PetDto, PetStatus, TagDto};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -319,6 +320,20 @@ final class ClientReaderTest extends TestCase
         $enum = $byTarget[LevelEnum::class.'::'];
         self::assertSame([], $enum->codes);
         self::assertFalse($enum->spec);
+    }
+
+    #[Test]
+    public function readsTheAuthenticationWithoutItsCredentials(): void
+    {
+        $contract = $this->petstore();
+
+        self::assertNull($contract->auth);
+        self::assertSame(PetstoreApi::class, $contract->interface);
+        self::assertEquals(new ClientAuth(ClientAuth::API_KEY, 'query', 'k'), ClientAuth::of(new ApiKey('k', 'secret', ApiKeyLocation::Query)));
+        self::assertEquals(new ClientAuth(ClientAuth::BEARER), ClientAuth::of(new Bearer('token')));
+        self::assertEquals(new ClientAuth(ClientAuth::BASIC), ClientAuth::of(new Basic('user', 'password')));
+        self::assertEquals(new ClientAuth(ClientAuth::OTHER), ClientAuth::of(new class implements Authentication {}));
+        self::assertNull(ClientAuth::of(null));
     }
 
     private function shapes(): ClientContract

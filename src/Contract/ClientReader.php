@@ -93,6 +93,8 @@ final class ClientReader
             $this->objects,
             $this->enums,
             [...$ignores, ...IgnoreReader::ofTypes($this->objects, $this->enums)],
+            ClientAuth::of($connection->auth),
+            $connection->interface,
         );
     }
 

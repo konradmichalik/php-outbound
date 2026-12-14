@@ -61,6 +61,7 @@ final class ContractComparator
         $rules = [new ParameterRules($normalizer, $objects), new BodyRules($normalizer, $objects), new ResponseRules($normalizer, $objects)];
 
         $findings = [];
+        $matched = [];
         $clientKeys = [];
         foreach ($client->operations as $operation) {
             $path = $clientBase.$operation->path;
@@ -71,10 +72,11 @@ final class ContractComparator
 
                 continue;
             }
+            $matched[] = [$operation, $specByKey[$key][0]];
             $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $rules)];
         }
 
-        return [...$findings, ...$this->newOperations(array_diff_key($specByKey, array_flip($clientKeys)), $serverPath)];
+        return [...$findings, ...(new AuthRules($client, $spec))->check($matched), ...$this->newOperations(array_diff_key($specByKey, array_flip($clientKeys)), $serverPath)];
     }
 
     /**

@@ -24,7 +24,6 @@ use function in_array;
 use function sprintf;
 use function str_contains;
 use function strpos;
-use function strrpos;
 use function substr;
 
 /**
@@ -104,16 +103,9 @@ final class IgnoreFilter
      */
     private static function stale(IgnoreRule $rule, array $unused): Finding
     {
-        $target = self::shortName($rule->class).(null === $rule->member ? '' : '::'.$rule->member);
+        $target = ClassName::short($rule->class).(null === $rule->member ? '' : '::'.$rule->member);
         $what = [''] === $unused ? 'covers no finding' : sprintf('ignores %s, which no finding has', implode(', ', array_map(static fn (string $code): string => '"'.$code.'"', $unused)));
 
         return new Finding(Severity::Warning, 'stale-ignore', sprintf('#[SpecIgnore] on %s %s any more (reason: %s)', $target, $what, $rule->reason), $target, $rule->file, $rule->line);
-    }
-
-    private static function shortName(string $class): string
-    {
-        $position = strrpos($class, '\\');
-
-        return false === $position ? $class : substr($class, $position + 1);
     }
 }

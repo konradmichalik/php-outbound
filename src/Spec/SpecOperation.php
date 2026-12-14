@@ -24,6 +24,7 @@ final readonly class SpecOperation
 {
     /**
      * @param list<SpecParameter> $parameters path-level first, operation parameters replace same name and location
+     * @param list<list<string>>  $security   the alternatives of the effective `security`, each the scheme names used together; empty when no authentication is required
      */
     public function __construct(
         public string $method,
@@ -36,5 +37,6 @@ final readonly class SpecOperation
         public ?SpecResponse $successResponse,
         public bool $deprecated,
         public string $pointer,
+        public array $security = [],
     ) {}
 }

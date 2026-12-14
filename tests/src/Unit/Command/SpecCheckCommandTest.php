@@ -49,6 +49,7 @@ final class SpecCheckCommandTest extends TestCase
         self::assertSame(0, $tester->execute(['connection' => 'petstore', '--spec' => self::SPEC]));
         self::assertStringContainsString('info     new-operation: POST /api/v3/user has no method', $tester->getDisplay());
         self::assertStringContainsString('0 breaking, 0 warning, ', $tester->getDisplay());
+        self::assertStringContainsString(', 1 ignored.', $tester->getDisplay());
         self::assertSame(1, $tester->execute(['connection' => 'petstore', '--spec' => self::SPEC, '--fail-on' => 'info']));
     }
 
