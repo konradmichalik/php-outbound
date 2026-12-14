@@ -14,7 +14,7 @@ Guidance for coding agents working in this repository.
 ## Structure
 
 - `src/Attribute/`: `#[Connection]`, `#[Resource]`, verbs, parameter roles, `#[Retry]`, `#[Timeout]`, `#[Cache]`, `#[RateLimit]`, `#[CircuitBreaker]`, `#[Paginate]`, `Auth\*` and more
-- `src/Metadata/`: `MetadataFactory` (reflection, `extends` resolution, precedence method > resource > connection, validation), `Registry`, `Naming`
+- `src/Metadata/`: `MetadataFactory` (reflection, `extends` resolution, precedence method > resource > connection), with `ParameterReader`, `ReturnTypeReader` and `Attributes` for what it reads and `ValueValidator` and `PathAndTagValidator` for what it rejects; `Registry`, `Naming`
 - `src/DependencyInjection/`: `OutboundCompilerPass` and `OutboundServices::discover()` register interfaces and build the registry at compile time
 - `src/Proxy/`: proxy code generation and storage; generated code contains only reflection names and types, never attribute values
 - `src/Runtime/`: `EndpointInvoker` -> `CallFactory` -> `CacheLayer` -> `Dispatcher` -> `ResultMapper` / `Paginator`

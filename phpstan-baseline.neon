@@ -121,52 +121,40 @@ parameters:
 			path: src/Mapping/ValinorMapper.php
 
 		-
-			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Class cognitive complexity is 136, keep it under 40$#'
-			identifier: complexity.classLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:connection\(\)" is 14, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ParameterReader\:\:read\(\)" is 16, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:parameters\(\)" is 16, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:validateValues\(\)" is 18, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
-			identifier: catch.neverThrown
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Error suppression via "@" should not be used\.$#'
-			identifier: ergebnis.noErrorSuppression
-			count: 1
-			path: src/Metadata/MetadataFactory.php
+			path: src/Metadata/ParameterReader.php
 
 		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\Registry\:\:build\(\)" is 21, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Metadata/Registry.php
+
+		-
+			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Metadata/ValueValidator.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ValueValidator\:\:values\(\)" is 18, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: src/Metadata/ValueValidator.php
+
+		-
+			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Metadata/ValueValidator.php
+
+		-
+			message: '#^Error suppression via "@" should not be used\.$#'
+			identifier: ergebnis.noErrorSuppression
+			count: 1
+			path: src/Metadata/ValueValidator.php
 
 		-
 			message: '#^Variable property access on static\(KonradMichalik\\Outbound\\Outbound\)\.$#'
