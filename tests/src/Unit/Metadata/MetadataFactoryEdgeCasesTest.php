@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
-use KonradMichalik\Outbound\Metadata\{MetadataFactory, Registry, ReturnKind};
+use KonradMichalik\Outbound\Metadata\{MetadataFactory, Registry, ReturnKind, ReturnTypeReader};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{BodyAndMultipartApi, ItemDto, ItemTypesApi, LowestValuesApi, ReturnTypesApi, StrayClosingBraceApi, StrayOpeningBraceApi, TwoBodiesApi, TypeAfterGenericsApi};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -112,7 +112,7 @@ final class MetadataFactoryEdgeCasesTest extends TestCase
     #[DataProvider('docTypes')]
     public function aDocTypeEndsAtTheFirstSpaceOutsideOfBrackets(string $doc, ?string $expected): void
     {
-        self::assertSame($expected, MetadataFactory::docType($doc, 'return'));
+        self::assertSame($expected, ReturnTypeReader::docType($doc, 'return'));
     }
 
     /**

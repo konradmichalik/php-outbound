@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Contract;
 
 use KonradMichalik\Outbound\Format\PlainJson;
-use KonradMichalik\Outbound\Metadata\{EndpointMetadata, MetadataFactory, ParameterKind, ParameterMetadata, Registry, ReturnKind, TypeResolver};
+use KonradMichalik\Outbound\Metadata\{EndpointMetadata, ParameterKind, ParameterMetadata, Registry, ReturnKind, ReturnTypeReader, TypeResolver};
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionEnumBackedCase;
@@ -230,7 +230,7 @@ final class ClientReader
             return null;
         }
 
-        return MetadataFactory::docType((string) $class->getProperty($parameter->getName())->getDocComment(), 'var');
+        return ReturnTypeReader::docType((string) $class->getProperty($parameter->getName())->getDocComment(), 'var');
     }
 
     private static function paramDoc(ReflectionMethod $method, ReflectionParameter $parameter): ?string
@@ -239,7 +239,7 @@ final class ClientReader
             if (1 !== preg_match('/@param\s+(.+)$/', $line, $tag)) {
                 continue;
             }
-            $type = MetadataFactory::docType('@param '.$tag[1], 'param');
+            $type = ReturnTypeReader::docType('@param '.$tag[1], 'param');
             if (null !== $type && 1 === preg_match('/^\$'.$parameter->getName().'\b/', ltrim(substr($tag[1], strlen($type))))) {
                 return $type;
             }

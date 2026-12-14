@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Metadata;
 use DateInterval;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Attribute\Auth\{Authentication, OAuth2ClientCredentials, TokenLogin};
-use KonradMichalik\Outbound\Attribute\{Cache, Connection, Paginate, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Paginate, RateLimit, Retry, Timeout};
 use KonradMichalik\Outbound\Auth\TokenProvider;
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
@@ -79,7 +79,17 @@ final class ValueValidator
         }
     }
 
-    public static function isPositiveInterval(string $interval): bool
+    public static function limits(string $name, ?RateLimit $rateLimit, ?CircuitBreaker $breaker): void
+    {
+        if ($rateLimit instanceof RateLimit && ($rateLimit->limit < 1 || !self::isPositiveInterval($rateLimit->per))) {
+            throw new InvalidDefinition(sprintf('Connection %s: #[RateLimit] needs a positive limit and an interval like "1 minute".', $name), 1794700009);
+        }
+        if ($breaker instanceof CircuitBreaker && ($breaker->failureThreshold < 1 || $breaker->cooldown < 1)) {
+            throw new InvalidDefinition(sprintf('Connection %s: #[CircuitBreaker] needs a failureThreshold and a cooldown of at least 1.', $name), 1794700234);
+        }
+    }
+
+    private static function isPositiveInterval(string $interval): bool
     {
         try {
             $parsed = @DateInterval::createFromDateString($interval);

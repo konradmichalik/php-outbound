@@ -121,22 +121,10 @@ parameters:
 			path: src/Mapping/ValinorMapper.php
 
 		-
-			message: '#^Class cognitive complexity is 86, keep it under 40$#'
-			identifier: complexity.classLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:connection\(\)" is 14, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ParameterReader\:\:read\(\)" is 16, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: src/Metadata/MetadataFactory.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\MetadataFactory\:\:parameters\(\)" is 16, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Metadata/MetadataFactory.php
+			path: src/Metadata/ParameterReader.php
 
 		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\Registry\:\:build\(\)" is 21, keep it under 10$#'

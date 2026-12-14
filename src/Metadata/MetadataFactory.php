@@ -13,25 +13,19 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Metadata;
 
-use KonradMichalik\Outbound\Attribute\Auth\{Authentication};
-use KonradMichalik\Outbound\Attribute\{Body, Cache, CircuitBreaker, Connection, Endpoint, Header, HealthCheck, InvalidatesCache, MapKeys, Multipart, OnStatus, Paginate, Path, Query, RateLimit, Resource, Retry, Sensitive, Timeout};
+use KonradMichalik\Outbound\Attribute\Auth\Authentication;
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Endpoint, HealthCheck, InvalidatesCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
-use KonradMichalik\Outbound\Value\{Deferred, RawResponse, Setting};
+use KonradMichalik\Outbound\Value\Setting;
 use ReflectionAttribute;
 use ReflectionClass;
-use ReflectionIntersectionType;
 use ReflectionMethod;
-use ReflectionNamedType;
-use ReflectionParameter;
-use ReflectionUnionType;
-use Reflector;
 
 use function array_filter;
 use function count;
 use function in_array;
 use function is_string;
 use function sprintf;
-use function strlen;
 
 /**
  * MetadataFactory.
@@ -48,10 +42,9 @@ final readonly class MetadataFactory
 {
     private const IDEMPOTENT_METHODS = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS', 'QUERY'];
     private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'QUERY'];
-    private const BODYLESS_METHODS = ['GET', 'HEAD'];
 
     public function __construct(
-        private TypeResolver $types = new TypeResolver(),
+        private ReturnTypeReader $returnTypes = new ReturnTypeReader(),
     ) {}
 
     /**
@@ -66,20 +59,20 @@ final readonly class MetadataFactory
         if (!$interface->isInterface()) {
             throw new InvalidDefinition(sprintf('%s must be an interface.', $interface->getName()), 1794700001);
         }
-        if (null !== $this->attribute($interface, Connection::class)) {
-            if (null !== $this->attribute($interface, Resource::class)) {
+        if (null !== Attributes::first($interface, Connection::class)) {
+            if (null !== Attributes::first($interface, Resource::class)) {
                 throw new InvalidDefinition(sprintf('%s carries both #[Connection] and #[Resource].', $interface->getName()), 1794700002);
             }
 
             return $interface;
         }
-        if (null === $this->attribute($interface, Resource::class)) {
+        if (null === Attributes::first($interface, Resource::class)) {
             throw new InvalidDefinition(sprintf('%s carries neither #[Connection] nor #[Resource].', $interface->getName()), 1794700003);
         }
 
         $bases = array_values(array_filter(
             $interface->getInterfaces(),
-            fn (ReflectionClass $parent): bool => null !== $this->attribute($parent, Connection::class),
+            static fn (ReflectionClass $parent): bool => null !== Attributes::first($parent, Connection::class),
         ));
         if (1 !== count($bases)) {
             throw new InvalidDefinition(sprintf('Resource %s must extend exactly one interface with #[Connection], found %d.', $interface->getName(), count($bases)), 1794700004);
@@ -93,7 +86,7 @@ final readonly class MetadataFactory
      */
     public function connection(ReflectionClass $base): ConnectionMetadata
     {
-        $definition = $this->attribute($base, Connection::class);
+        $definition = Attributes::first($base, Connection::class);
         if (!$definition instanceof Connection) {
             throw new InvalidDefinition(sprintf('%s carries no #[Connection].', $base->getName()), 1794700005);
         }
@@ -115,23 +108,18 @@ final readonly class MetadataFactory
         }
         $authentication = isset($auth[0]) ? $auth[0]->newInstance() : null;
         ValueValidator::authentication($name, $authentication, $definition);
-        $rateLimit = $this->attribute($base, RateLimit::class);
-        if ($rateLimit instanceof RateLimit && ($rateLimit->limit < 1 || !ValueValidator::isPositiveInterval($rateLimit->per))) {
-            throw new InvalidDefinition(sprintf('Connection %s: #[RateLimit] needs a positive limit and an interval like "1 minute".', $name), 1794700009);
-        }
-        $breaker = $this->attribute($base, CircuitBreaker::class);
-        if ($breaker instanceof CircuitBreaker && ($breaker->failureThreshold < 1 || $breaker->cooldown < 1)) {
-            throw new InvalidDefinition(sprintf('Connection %s: #[CircuitBreaker] needs a failureThreshold and a cooldown of at least 1.', $name), 1794700234);
-        }
+        $rateLimit = Attributes::first($base, RateLimit::class);
+        $breaker = Attributes::first($base, CircuitBreaker::class);
+        ValueValidator::limits($name, $rateLimit, $breaker);
 
         return new ConnectionMetadata(
             name: $name,
             interface: $base->getName(),
             definition: $definition,
             auth: $authentication,
-            retry: $this->attribute($base, Retry::class),
-            timeout: $this->attribute($base, Timeout::class),
-            cache: $this->attribute($base, Cache::class),
+            retry: Attributes::first($base, Retry::class),
+            timeout: Attributes::first($base, Timeout::class),
+            cache: Attributes::first($base, Cache::class),
             rateLimit: $rateLimit,
             circuitBreaker: $breaker,
         );
@@ -146,7 +134,7 @@ final readonly class MetadataFactory
      */
     public function endpoints(ReflectionClass $interface, ConnectionMetadata $connection): array
     {
-        $resource = $this->attribute($interface, Resource::class);
+        $resource = Attributes::first($interface, Resource::class);
         $prefix = $resource instanceof Resource ? $resource->prefix : '';
         $endpoints = [];
         foreach ($interface->getMethods() as $method) {
@@ -168,32 +156,6 @@ final readonly class MetadataFactory
     }
 
     /**
-     * Extracts the type of a PHPDoc tag, keeping generics and shapes intact.
-     */
-    public static function docType(string $docComment, string $tag): ?string
-    {
-        if (1 !== preg_match('/@'.$tag.'\s+(.+)$/m', $docComment, $match)) {
-            return null;
-        }
-        $line = trim($match[1]);
-        $depth = 0;
-        $type = '';
-        foreach (str_split($line) as $char) {
-            if (0 === $depth && (' ' === $char || '*' === $char) && '' !== $type && !str_ends_with($type, ':') && !str_ends_with($type, ',') && !str_ends_with($type, '|')) {
-                break;
-            }
-            $depth += match ($char) {
-                '<', '{', '(' => 1,
-                '>', '}', ')' => -1,
-                default => 0,
-            };
-            $type .= $char;
-        }
-
-        return '' === trim($type) ? null : trim($type);
-    }
-
-    /**
      * @param ReflectionClass<object> $interface
      */
     private function endpoint(ReflectionClass $interface, ReflectionMethod $method, ConnectionMetadata $connection, string $prefix): EndpointMetadata
@@ -205,9 +167,9 @@ final readonly class MetadataFactory
         }
         $verb = $verbs[0]->newInstance();
         $path = self::joinPath($prefix, $verb->path);
-        $parameters = $this->parameters($method, $key, $path, $verb->method());
-        $returnType = $this->returnType($interface, $method, $key);
-        $paginate = $this->attribute($method, Paginate::class);
+        $parameters = ParameterReader::read($method, $key, $path, $verb->method());
+        $returnType = $this->returnTypes->read($interface, $method, $key);
+        $paginate = Attributes::first($method, Paginate::class);
         if ((ReturnKind::Iterable === $returnType->kind) !== ($paginate instanceof Paginate)) {
             throw new InvalidDefinition(sprintf('%s: #[Paginate] and an iterable return type belong together.', $key), 1794700011);
         }
@@ -217,7 +179,7 @@ final readonly class MetadataFactory
         $retry = $this->effective(Retry::class, $method, $interface, $connection->retry, $connection->interface, $origins);
         $timeout = $this->effective(Timeout::class, $method, $interface, $connection->timeout, $connection->interface, $origins);
         $cache = $this->effective(Cache::class, $method, $interface, $connection->cache, $connection->interface, $origins);
-        if ($cache instanceof Cache && null === $this->attribute($method, Cache::class) && !in_array($verb->method(), self::SAFE_METHODS, true)) {
+        if ($cache instanceof Cache && null === Attributes::first($method, Cache::class) && !in_array($verb->method(), self::SAFE_METHODS, true)) {
             // An inherited #[Cache] is a default for the reads of the scope; PUT or DELETE are idempotent, but no reads.
             $cache = null;
             unset($origins['Cache']);
@@ -228,11 +190,11 @@ final readonly class MetadataFactory
 
         ValueValidator::values($key, $retry, $timeout, $cache, $paginate);
 
-        $invalidates = $this->attribute($method, InvalidatesCache::class);
+        $invalidates = Attributes::first($method, InvalidatesCache::class);
         PathAndTagValidator::tags($key, '#[Cache]', $cache->tags ?? [], $method);
         PathAndTagValidator::tags($key, '#[InvalidatesCache]', $invalidates->tags ?? [], $method);
 
-        $healthCheck = null !== $this->attribute($method, HealthCheck::class);
+        $healthCheck = null !== Attributes::first($method, HealthCheck::class);
         if ($healthCheck && $method->getNumberOfRequiredParameters() > 0) {
             throw new InvalidDefinition(sprintf('%s: a #[HealthCheck] endpoint must not have required parameters.', $key), 1794700013);
         }
@@ -250,127 +212,13 @@ final readonly class MetadataFactory
             retry: $retry,
             timeout: $timeout,
             cache: $cache,
-            mapKeys: $this->attribute($method, MapKeys::class),
+            mapKeys: Attributes::first($method, MapKeys::class),
             paginate: $paginate,
             onStatus: array_map(static fn (ReflectionAttribute $attribute): OnStatus => $attribute->newInstance(), $method->getAttributes(OnStatus::class)),
             healthCheck: $healthCheck,
             origins: $origins,
             invalidates: $invalidates,
         );
-    }
-
-    /**
-     * @return list<ParameterMetadata>
-     */
-    private function parameters(ReflectionMethod $method, string $key, string $path, string $httpMethod): array
-    {
-        preg_match_all('/\{([A-Za-z_]\w*)\}/', $path, $matches);
-        $placeholders = $matches[1];
-        $rest = (string) preg_replace('/\{[A-Za-z_]\w*\}/', '', $path);
-        if (str_contains($rest, '{') || str_contains($rest, '}')) {
-            throw new InvalidDefinition(sprintf('%s: "%s" contains a brace that is not a {name} placeholder. Names consist of letters, digits and underscores.', $key, $path), 1794700235);
-        }
-        $parameters = [];
-        $bound = [];
-        $bodies = 0;
-        foreach ($method->getParameters() as $parameter) {
-            if ($parameter->isVariadic()) {
-                throw new InvalidDefinition(sprintf('%s: variadic parameter $%s is not supported.', $key, $parameter->getName()), 1794700014);
-            }
-            if ($parameter->isPassedByReference()) {
-                throw new InvalidDefinition(sprintf('%s: parameter $%s is passed by reference, which an API call cannot write back.', $key, $parameter->getName()), 1794700038);
-            }
-            $metadata = $this->parameter($parameter, $placeholders, $key);
-            if (ParameterKind::Path === $metadata->kind) {
-                PathAndTagValidator::path($key, $path, $parameter, $metadata->wireName, $placeholders, $bound);
-                $bound[] = $metadata->wireName;
-            }
-            if (in_array($metadata->kind, [ParameterKind::Body, ParameterKind::Multipart], true)) {
-                ++$bodies;
-                if (in_array($httpMethod, self::BODYLESS_METHODS, true)) {
-                    throw new InvalidDefinition(sprintf('%s: %s requests carry no body.', $key, $httpMethod), 1794700016);
-                }
-            }
-            $parameters[] = $metadata;
-        }
-        if ($bodies > 1) {
-            throw new InvalidDefinition(sprintf('%s: at most one #[Body] or #[Multipart] parameter is allowed.', $key), 1794700017);
-        }
-        $unbound = array_diff($placeholders, $bound);
-        if ([] !== $unbound) {
-            throw new InvalidDefinition(sprintf('%s: placeholder {%s} has no parameter.', $key, implode('}, {', $unbound)), 1794700018);
-        }
-
-        return $parameters;
-    }
-
-    /**
-     * @param list<string> $placeholders
-     */
-    private function parameter(ReflectionParameter $parameter, array $placeholders, string $key): ParameterMetadata
-    {
-        $name = $parameter->getName();
-        $sensitive = null !== $this->attribute($parameter, Sensitive::class);
-        $base = ['name' => $name, 'position' => $parameter->getPosition(), 'sensitive' => $sensitive];
-
-        $roles = array_filter([
-            $this->attribute($parameter, Path::class),
-            $this->attribute($parameter, Query::class),
-            $this->attribute($parameter, Body::class),
-            $this->attribute($parameter, Header::class),
-            $this->attribute($parameter, Multipart::class),
-        ]);
-        if (count($roles) > 1) {
-            throw new InvalidDefinition(sprintf('%s: parameter $%s has more than one role attribute.', $key, $name), 1794700019);
-        }
-        $role = array_values($roles)[0] ?? null;
-
-        return match (true) {
-            $role instanceof Path => new ParameterMetadata(...$base, kind: ParameterKind::Path, wireName: $role->name),
-            $role instanceof Query => new ParameterMetadata(...$base, kind: ParameterKind::Query, wireName: $role->name ?? $name, style: $role->style),
-            $role instanceof Body => new ParameterMetadata(...$base, kind: ParameterKind::Body, wireName: $name, bodyFormat: $role->format),
-            $role instanceof Header => new ParameterMetadata(...$base, kind: ParameterKind::Header, wireName: $role->name),
-            $role instanceof Multipart => new ParameterMetadata(...$base, kind: ParameterKind::Multipart, wireName: $name),
-            in_array($name, $placeholders, true) => new ParameterMetadata(...$base, kind: ParameterKind::Path, wireName: $name),
-            default => throw new InvalidDefinition(sprintf('%s: parameter $%s has no role. Use it as {%s} placeholder or add #[Query], #[Body], #[Header] or #[Multipart].', $key, $name, $name), 1794700020),
-        };
-    }
-
-    /**
-     * @param ReflectionClass<object> $interface
-     */
-    private function returnType(ReflectionClass $interface, ReflectionMethod $method, string $key): ReturnType
-    {
-        $type = $method->getReturnType();
-        if (null === $type) {
-            throw new InvalidDefinition(sprintf('%s needs a return type.', $key), 1794700021);
-        }
-        if ($type instanceof ReflectionNamedType && 'never' === $type->getName()) {
-            throw new InvalidDefinition(sprintf('%s: an endpoint returns, so never is no valid return type.', $key), 1794700039);
-        }
-        $doc = self::docType((string) $method->getDocComment(), 'return');
-        $resolvedDoc = null !== $doc ? $this->types->resolve($doc, $interface) : null;
-
-        if ($type instanceof ReflectionUnionType) {
-            $names = array_map(static fn (ReflectionNamedType|ReflectionIntersectionType $t): string => (string) $t, $type->getTypes());
-
-            return new ReturnType(ReturnKind::Mapped, $resolvedDoc ?? implode('|', $names), $type->allowsNull());
-        }
-        if (!$type instanceof ReflectionNamedType) {
-            throw new InvalidDefinition(sprintf('%s: intersection return types are not supported.', $key), 1794700022);
-        }
-
-        $name = $type->getName();
-        $nullable = $type->allowsNull() && 'mixed' !== $name && 'null' !== $name;
-
-        return match (true) {
-            'void' === $name => new ReturnType(ReturnKind::Void, 'void'),
-            RawResponse::class === $name => new ReturnType(ReturnKind::Raw, RawResponse::class),
-            Deferred::class === $name => new ReturnType(ReturnKind::Deferred, self::genericArgument($resolvedDoc, $key, 'Deferred<T>')),
-            in_array($name, ['iterable', 'Generator', 'Traversable', 'Iterator'], true) => new ReturnType(ReturnKind::Iterable, self::genericArgument($resolvedDoc, $key, 'iterable<T>', 'Generator' === $name)),
-            'array' === $name => new ReturnType(ReturnKind::Mapped, $resolvedDoc ?? 'array', $nullable),
-            default => new ReturnType(ReturnKind::Mapped, $type->isBuiltin() ? $name : ltrim($name, '\\'), $nullable),
-        };
     }
 
     /**
@@ -387,7 +235,7 @@ final readonly class MetadataFactory
     {
         $short = substr($attribute, (int) strrpos($attribute, '\\') + 1);
         foreach ([[$method, $interface->getShortName().'::'.$method->getName()], [$interface, $interface->getName()]] as [$reflector, $origin]) {
-            $value = $this->attribute($reflector, $attribute);
+            $value = Attributes::first($reflector, $attribute);
             if (null !== $value) {
                 $origins[$short] = $origin;
 
@@ -399,50 +247,5 @@ final readonly class MetadataFactory
         }
 
         return $connectionValue;
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param ReflectionClass<object>|ReflectionMethod|ReflectionParameter $reflector
-     * @param class-string<T>                                              $attribute
-     *
-     * @return T|null
-     */
-    private function attribute(Reflector $reflector, string $attribute): ?object
-    {
-        $attributes = $reflector->getAttributes($attribute, ReflectionAttribute::IS_INSTANCEOF);
-
-        return isset($attributes[0]) ? $attributes[0]->newInstance() : null;
-    }
-
-    /**
-     * The item type is the last type argument, except for `Generator<TKey, TValue, TSend, TReturn>`
-     * where it is the second one.
-     */
-    private static function genericArgument(?string $doc, string $key, string $expected, bool $generator = false): string
-    {
-        if (null === $doc || 1 !== preg_match('/<(.+)>$/s', $doc, $match)) {
-            throw new InvalidDefinition(sprintf('%s: declare the item type in PHPDoc as @return %s.', $key, $expected), 1794700023);
-        }
-        $arguments = [];
-        $depth = 0;
-        $start = 0;
-        $inner = $match[1];
-        $length = strlen($inner);
-        for ($i = 0; $i < $length; ++$i) {
-            $depth += match ($inner[$i]) {
-                '<', '{', '(' => 1,
-                '>', '}', ')' => -1,
-                default => 0,
-            };
-            if (0 === $depth && ',' === $inner[$i]) {
-                $arguments[] = trim(substr($inner, $start, $i - $start));
-                $start = $i + 1;
-            }
-        }
-        $arguments[] = trim(substr($inner, $start));
-
-        return $generator && count($arguments) >= 2 ? $arguments[1] : $arguments[count($arguments) - 1];
     }
 }
