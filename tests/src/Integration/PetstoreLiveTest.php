@@ -17,7 +17,7 @@ use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi};
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**

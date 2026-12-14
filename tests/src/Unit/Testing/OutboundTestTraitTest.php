@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Testing;
 use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Testing\{MockTransport, OutboundTestTrait, SwitchableTransport};
 use KonradMichalik\Outbound\Transport\{Call, SymfonyTransport, Transport, TransportOptions};
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};

@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Command\CacheFlushCommand;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;

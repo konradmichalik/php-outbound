@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\TokenLogin;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
-use KonradMichalik\Outbound\Metadata\{Registry};
+use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures as F;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
