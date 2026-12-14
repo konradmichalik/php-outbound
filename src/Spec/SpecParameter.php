@@ -34,5 +34,6 @@ final readonly class SpecParameter
         public array $schema,
         public string $style,
         public ?bool $explode,
+        public string $pointer,
     ) {}
 }

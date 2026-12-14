@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Tests\Unit\Contract;
+
+use KonradMichalik\Outbound\Contract\{SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Spec\SpecReader;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
+use PHPUnit\Framework\TestCase;
+
+/**
+ * SpecNormalizerTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class SpecNormalizerTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{array<string, mixed>, TypeKind, bool}>
+     */
+    public static function schemas(): iterable
+    {
+        yield 'integer' => [['type' => 'integer'], TypeKind::Integer, false];
+        yield 'number' => [['type' => 'number', 'format' => 'float'], TypeKind::Number, false];
+        yield 'boolean' => [['type' => 'boolean'], TypeKind::Boolean, false];
+        yield 'string' => [['type' => 'string'], TypeKind::String, false];
+        yield 'date-time' => [['type' => 'string', 'format' => 'date-time'], TypeKind::DateTime, false];
+        yield 'date' => [['type' => 'string', 'format' => 'date'], TypeKind::DateTime, false];
+        yield 'enum' => [['type' => 'string', 'enum' => ['a', 'b']], TypeKind::Enum, false];
+        yield 'integer enum stays an integer' => [['type' => 'integer', 'enum' => [1, 2]], TypeKind::Integer, false];
+        yield 'nullable flag' => [['type' => 'string', 'nullable' => true], TypeKind::String, true];
+        yield 'type list with null' => [['type' => ['integer', 'null']], TypeKind::Integer, true];
+        yield 'type list' => [['type' => ['integer', 'string']], TypeKind::Mixed, false];
+        yield 'no type' => [[], TypeKind::Mixed, false];
+        yield 'composition' => [['oneOf' => [['type' => 'string']]], TypeKind::Mixed, false];
+        yield 'untyped object' => [['type' => 'object'], TypeKind::Array, false];
+        yield 'object with properties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']]], TypeKind::Object, false];
+        yield 'unknown type' => [['type' => 'banana'], TypeKind::Mixed, false];
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     */
+    #[Test]
+    #[DataProvider('schemas')]
+    public function readsKindAndNullability(array $schema, TypeKind $kind, bool $nullable): void
+    {
+        $type = $this->normalizer([])->type($schema);
+
+        self::assertSame($kind, $type->kind);
+        self::assertSame($nullable, $type->nullable);
+    }
+
+    #[Test]
+    public function readsArraysAndMaps(): void
+    {
+        $normalizer = $this->normalizer([]);
+
+        $list = $normalizer->type(['type' => 'array', 'items' => ['type' => 'integer']]);
+        self::assertSame(TypeKind::List, $list->kind);
+        self::assertSame(TypeKind::Integer, $list->items?->kind);
+
+        self::assertSame(TypeKind::Mixed, $normalizer->type(['type' => 'array'])->items?->kind);
+
+        $map = $normalizer->type(['type' => 'object', 'additionalProperties' => ['type' => 'string']]);
+        self::assertSame(TypeKind::Map, $map->kind);
+        self::assertSame(TypeKind::String, $map->items?->kind);
+    }
+
+    #[Test]
+    public function followsReferencesAndKeepsTheNameOfObjects(): void
+    {
+        $normalizer = $this->normalizer([
+            'Pet' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]],
+            'Status' => ['type' => 'string', 'enum' => ['a']],
+            'Id' => ['type' => 'integer'],
+            'Alias' => ['$ref' => '#/components/schemas/Id'],
+            'Loop' => ['$ref' => '#/components/schemas/Loop'],
+        ]);
+
+        $pet = $normalizer->type(['$ref' => '#/components/schemas/Pet']);
+        self::assertSame(TypeKind::Object, $pet->kind);
+        self::assertSame('#/components/schemas/Pet', $pet->ref);
+
+        self::assertSame(TypeKind::Enum, $normalizer->type(['$ref' => '#/components/schemas/Status'])->kind);
+        self::assertSame(TypeKind::Integer, $normalizer->type(['$ref' => '#/components/schemas/Alias'])->kind);
+        self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => '#/components/schemas/Loop'])->kind);
+        self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => '#/components/schemas/Missing'])->kind);
+        self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => 'other.yaml#/Pet'])->kind);
+    }
+
+    #[Test]
+    public function detectsCompositionBehindAReference(): void
+    {
+        $normalizer = $this->normalizer([
+            'Either' => ['oneOf' => [['type' => 'string'], ['type' => 'integer']]],
+            'Alias' => ['$ref' => '#/components/schemas/Either'],
+        ]);
+
+        self::assertTrue($normalizer->isComposed(['allOf' => []]));
+        self::assertTrue($normalizer->isComposed(['anyOf' => []]));
+        self::assertTrue($normalizer->isComposed(['$ref' => '#/components/schemas/Alias']));
+        self::assertFalse($normalizer->isComposed(['type' => 'string']));
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $schemas
+     */
+    private function normalizer(array $schemas): SpecNormalizer
+    {
+        return new SpecNormalizer((new SpecReader())->read(['components' => ['schemas' => $schemas]]));
+    }
+}

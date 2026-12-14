@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Spec;
 
 use function array_values;
+use function dirname;
 use function explode;
 use function in_array;
 use function is_array;
@@ -126,17 +127,18 @@ final class SpecReader
                 if (!is_array($operation)) {
                     continue;
                 }
+                $pointer = sprintf('#/paths/%s/%s', str_replace(['~', '/'], ['~0', '~1'], (string) $path), $method);
                 $operations[] = new SpecOperation(
                     $method,
                     (string) $path,
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
-                    $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
+                    $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? []), dirname($pointer), $pointer),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
                     true === ($operation['deprecated'] ?? false),
-                    sprintf('#/paths/%s/%s', str_replace(['~', '/'], ['~0', '~1'], (string) $path), $method),
+                    $pointer,
                 );
             }
         }
@@ -150,13 +152,15 @@ final class SpecReader
      * @param array<string, mixed> $spec
      * @param array<mixed>         $pathLevel
      * @param array<mixed>         $own
+     * @param string               $pathPointer      pointer of the path item, parent of its `parameters`
+     * @param string               $operationPointer pointer of the operation, parent of its `parameters`
      *
      * @return list<SpecParameter>
      */
-    private function mergeParameters(array $spec, array $pathLevel, array $own): array
+    private function mergeParameters(array $spec, array $pathLevel, array $own, string $pathPointer, string $operationPointer): array
     {
         $merged = [];
-        foreach ([...$this->parameters($spec, $pathLevel), ...$this->parameters($spec, $own)] as $parameter) {
+        foreach ([...$this->parameters($spec, $pathLevel, $pathPointer), ...$this->parameters($spec, $own, $operationPointer)] as $parameter) {
             $merged[sprintf('%s:%s', $parameter->in, $parameter->name)] = $parameter;
         }
 
@@ -169,10 +173,10 @@ final class SpecReader
      *
      * @return list<SpecParameter>
      */
-    private function parameters(array $spec, array $parameters): array
+    private function parameters(array $spec, array $parameters, string $parent): array
     {
         $result = [];
-        foreach ($parameters as $parameter) {
+        foreach ($parameters as $index => $parameter) {
             $parameter = $this->resolve($spec, $parameter);
             if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
                 continue;
@@ -185,6 +189,7 @@ final class SpecReader
                 (array) ($parameter['schema'] ?? []),
                 is_string($style) ? $style : '',
                 is_bool($parameter['explode'] ?? null) ? $parameter['explode'] : null,
+                sprintf('%s/parameters/%d', $parent, $index),
             );
         }
 

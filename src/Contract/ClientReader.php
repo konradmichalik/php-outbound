@@ -119,8 +119,8 @@ final class ClientReader
             $metadata->wireName,
             $metadata->kind,
             $type,
-            // A null argument is not sent, so a nullable parameter can be left out on the wire too.
-            ParameterKind::Path === $metadata->kind || (!$parameter->isOptional() && !$parameter->allowsNull()),
+            // A null argument is not sent, so a nullable parameter can be left out on the wire. A non-null default is sent when the caller passes nothing.
+            ParameterKind::Path === $metadata->kind || !$parameter->allowsNull(),
             $metadata->style,
             $metadata->bodyFormat,
         );
