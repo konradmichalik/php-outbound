@@ -105,7 +105,7 @@ final readonly class SpecNormalizer
      * @param array<mixed> $schema
      * @param ?string      $skip   a flag such as `readOnly` that leaves a property out
      *
-     * @return array{properties: array<string, array<mixed>>, required: list<string>}|null
+     * @return array{properties: array<array-key, array<mixed>>, required: list<string>}|null
      */
     public function properties(array $schema, ?string $skip = null): ?array
     {
@@ -115,8 +115,8 @@ final readonly class SpecNormalizer
         $properties = [];
         foreach ($schema['properties'] as $name => $property) {
             $property = is_array($property) ? $property : [];
-            if (null === $skip || true !== ($property[$skip] ?? false)) {
-                $properties[(string) $name] = $property;
+            if (null === $skip || (true !== ($property[$skip] ?? false) && true !== ($this->locate($property, '')[0][$skip] ?? false))) {
+                $properties[$name] = $property;
             }
         }
         $required = is_array($schema['required'] ?? null) ? array_values(array_filter($schema['required'], is_string(...))) : [];

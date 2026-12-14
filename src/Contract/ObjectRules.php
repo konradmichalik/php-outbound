@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Contract;
 
 use KonradMichalik\Outbound\Spec\Pointer;
 
-use function array_diff;
+use function array_diff_key;
 use function array_filter;
 use function array_keys;
 use function array_map;
@@ -26,10 +26,11 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_scalar;
+use function is_string;
 use function json_encode;
 use function sprintf;
+use function str_contains;
 use function strrpos;
-use function strval;
 use function substr;
 
 /**
@@ -88,7 +89,12 @@ final class ObjectRules
     {
         [$inner, $segment] = TypeKind::List === $type->kind ? [$schema['items'] ?? null, '/items'] : [$schema['additionalProperties'] ?? null, '/additionalProperties'];
 
-        return is_array($inner) && null !== $type->items ? $this->check($direction, $operation, $type->items, $inner, $pointer.$segment, [...$path, '*']) : [];
+        if (!is_array($inner) || null === $type->items) {
+            return [];
+        }
+        $itemPointer = $pointer.$segment;
+
+        return [...$this->itemNullability($direction, $operation, $type->items, $inner, $itemPointer), ...$this->check($direction, $operation, $type->items, $inner, $itemPointer, [...$path, '*'])];
     }
 
     /**
@@ -116,6 +122,7 @@ final class ObjectRules
 
         $keys = [];
         foreach (array_keys($shape['properties']) as $wireKey) {
+            $wireKey = (string) $wireKey;
             $keys[$this->propertyName($direction, $operation, $path, $wireKey)] = $wireKey;
         }
         $findings = [];
@@ -133,8 +140,8 @@ final class ObjectRules
     }
 
     /**
-     * @param array{properties: array<string, array<mixed>>, required: list<string>} $shape
-     * @param array{string, string, list<string>}                                    $where the wire key, the pointer of the object schema and the path to it
+     * @param array{properties: array<array-key, array<mixed>>, required: list<string>} $shape
+     * @param array{string, string, list<string>}                                       $where the wire key, the pointer of the object schema and the path to it
      *
      * @return list<Finding>
      */
@@ -152,31 +159,59 @@ final class ObjectRules
             return $findings;
         }
         $specType = $this->normalizer->type($schema);
-        $fits = Direction::Request === $direction ? TypeCompatibility::matches($property->type, $specType) : TypeCompatibility::accepts($property->type, $specType);
+        $fits = self::fits($direction, $property->type, $specType);
         if (!$fits) {
             $findings[] = $this->finding($object, Severity::Breaking, 'property-type', sprintf('%s is %s, the spec declares %s', $symbol, $property->type->label(), $specType->label()), $location, $symbol);
 
             return $findings;
         }
-        $nullability = $this->nullability($direction, $property, $specType, in_array($wireKey, $shape['required'], true));
+        $nullability = $this->nullability($direction, $property->type, $specType);
         if (null !== $nullability) {
-            $findings[] = $this->finding($object, Severity::Warning, 'property-nullable', sprintf('%s %s', $symbol, $nullability), $location, $symbol);
+            // An optional property is sent as null too, but a server is more likely to tolerate that than a missing required value.
+            $severity = Direction::Request === $direction && !in_array($wireKey, $shape['required'], true) ? Severity::Info : Severity::Warning;
+            $findings[] = $this->finding($object, $severity, 'property-nullable', sprintf('%s is %s', $symbol, $nullability), $location, $symbol);
         }
 
         return [...$findings, ...$this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $wireKey])];
     }
 
     /**
-     * A response may carry null where the DTO does not allow it. A request sends null for a nullable property,
-     * which a required property with a non-null schema rejects.
+     * @param array<mixed> $schema
+     *
+     * @return list<Finding>
      */
-    private function nullability(Direction $direction, ContractProperty $property, ContractType $specType, bool $required): ?string
+    private function itemNullability(Direction $direction, ContractOperation $operation, ContractType $item, array $schema, string $pointer): array
     {
-        if (Direction::Response === $direction) {
-            return $specType->nullable && !$property->type->nullable && TypeKind::Mixed !== $property->type->kind ? sprintf('is %s, the spec allows null', $property->type->label()) : null;
+        if ($this->normalizer->isComposed($schema)) {
+            return [];
+        }
+        $specItem = $this->normalizer->type($schema);
+        $message = $this->nullability($direction, $item, $specItem);
+
+        return null === $message ? [] : [Finding::at(Severity::Warning, 'property-nullable', sprintf('Items are %s', $message), $operation, $pointer)];
+    }
+
+    private static function fits(Direction $direction, ContractType $client, ContractType $spec): bool
+    {
+        // An enum backed by integers is an enum class on the client and a plain integer with `enum` in the spec.
+        if (TypeKind::Enum === $client->kind && TypeKind::Integer === $spec->kind) {
+            return true;
         }
 
-        return $required && $property->type->nullable && !$specType->nullable ? sprintf('is %s, the spec requires a value that is not null', $property->type->label()) : null;
+        return Direction::Request === $direction ? TypeCompatibility::matches($client, $spec) : TypeCompatibility::accepts($client, $spec);
+    }
+
+    /**
+     * A response may carry null where the DTO does not allow it. A request body sends null for a nullable property,
+     * even where the property is optional, which a non-null schema rejects.
+     */
+    private function nullability(Direction $direction, ContractType $type, ContractType $specType): ?string
+    {
+        if (Direction::Response === $direction) {
+            return $specType->nullable && !$type->nullable && TypeKind::Mixed !== $type->kind ? sprintf('%s, the spec allows null', $type->label()) : null;
+        }
+
+        return $type->nullable && !$specType->nullable && TypeKind::Mixed !== $specType->kind ? sprintf('%s, the spec does not allow null', $type->label()) : null;
     }
 
     /**
@@ -190,8 +225,8 @@ final class ObjectRules
     }
 
     /**
-     * @param array{properties: array<string, array<mixed>>, required: list<string>} $shape
-     * @param list<string>                                                           $wireKeys
+     * @param array{properties: array<array-key, array<mixed>>, required: list<string>} $shape
+     * @param list<string>                                                              $wireKeys
      *
      * @return list<Finding>
      */
@@ -224,11 +259,13 @@ final class ObjectRules
         }
         $this->seen[$key] = true;
 
-        $specValues = array_map(strval(...), array_filter($schema['enum'], is_scalar(...)));
-        $phpValues = array_map(strval(...), $enum->cases);
+        // A JSON value keeps its type, so the integer 1 and the string "1" differ there. In a query or path both are the text 1.
+        $typed = !str_contains($pointer, '/parameters/');
+        $specValues = self::byJson(array_filter($schema['enum'], is_scalar(...)), $typed);
+        $phpValues = self::byJson($enum->cases, $typed);
         $name = self::shortName($class);
-        $onlySpec = array_values(array_diff($specValues, $phpValues));
-        $onlyPhp = array_values(array_diff($phpValues, $specValues));
+        $onlySpec = array_values(array_diff_key($specValues, $phpValues));
+        $onlyPhp = array_values(array_diff_key($phpValues, $specValues));
         $findings = [];
         if ([] !== $onlySpec) {
             $findings[] = Direction::Response === $direction
@@ -258,7 +295,7 @@ final class ObjectRules
         $source = $this->sourceKey($key);
         $segments = [...$path, $source];
         foreach ($operation->mapKeys as $pattern => $target) {
-            if (self::matches(explode('.', $pattern), $segments)) {
+            if (self::matches(explode('.', (string) $pattern), $segments)) {
                 return $target;
             }
         }
@@ -297,6 +334,22 @@ final class ObjectRules
     private static function symbol(ContractObject $object, ContractProperty $property): string
     {
         return sprintf('%s::$%s', self::shortName($object->class), $property->name);
+    }
+
+    /**
+     * @param array<array-key, scalar> $values
+     *
+     * @return array<string, string> the values by their comparison key, as shown in messages
+     */
+    private static function byJson(array $values, bool $typed): array
+    {
+        $byJson = [];
+        foreach ($values as $value) {
+            $shown = is_string($value) ? $value : (string) json_encode($value);
+            $byJson[$typed ? (string) json_encode($value) : $shown] = $shown;
+        }
+
+        return $byJson;
     }
 
     /**

@@ -95,8 +95,7 @@ final class ObjectRulesTest extends TestCase
         $findings = $this->check(Direction::Request, self::dto([$nullable]), $required);
 
         self::assertSame(['property-nullable'], $this->codes($findings));
-        self::assertSame('PetDto::$id is ?integer, the spec requires a value that is not null', $findings[0]->message);
-        self::assertSame([], $this->check(Direction::Request, self::dto([$nullable]), ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]));
+        self::assertSame('PetDto::$id is ?integer, the spec does not allow null', $findings[0]->message);
         self::assertSame([], $this->check(Direction::Request, self::dto([$nullable]), ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer', 'nullable' => true]]]));
     }
 
@@ -148,6 +147,95 @@ final class ObjectRulesTest extends TestCase
         self::assertSame([], $this->check(Direction::Request, $dto, ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer', 'readOnly' => true], 'name' => ['type' => 'string']]]));
         self::assertSame(['required-property-missing'], $this->codes($this->check(Direction::Request, $dto, $schema)));
         self::assertSame(['new-property'], $this->codes($this->check(Direction::Response, $dto, $schema)));
+    }
+
+    #[Test]
+    public function aPropertyNamedWithDigitsIsComparedByItsWireName(): void
+    {
+        $schema = ['type' => 'object', 'required' => ['123'], 'properties' => ['123' => ['type' => 'string']]];
+        $dto = self::dto([self::property('123', TypeKind::String, true)]);
+
+        self::assertSame([], $this->check(Direction::Request, $dto, $schema));
+        self::assertSame([], $this->check(Direction::Response, $dto, $schema, KeyCase::None, ['123' => '123']));
+        self::assertSame(['new-property'], $this->codes($this->check(Direction::Response, self::dto([]), $schema)));
+    }
+
+    #[Test]
+    public function directionFlagsOnReferencedPropertiesAreHonoured(): void
+    {
+        $schemas = ['Id' => ['type' => 'integer', 'readOnly' => true], 'Secret' => ['type' => 'string', 'writeOnly' => true]];
+        $schema = ['type' => 'object', 'required' => ['id', 'secret', 'tag'], 'properties' => ['id' => ['$ref' => '#/components/schemas/Id'], 'secret' => ['$ref' => '#/components/schemas/Secret'], 'tag' => ['$ref' => '#/components/schemas/Id', 'readOnly' => true]]];
+
+        self::assertSame(['required-property-missing'], $this->codes($this->check(Direction::Request, self::dto([]), $schema, schemas: $schemas)));
+        self::assertSame(['new-property', 'new-property'], $this->codes($this->check(Direction::Response, self::dto([]), $schema, schemas: $schemas)));
+    }
+
+    #[Test]
+    public function anOptionalNullablePropertyIsOnlyAnInfoInARequest(): void
+    {
+        $nullable = new ContractProperty('id', new ContractType(TypeKind::Integer, true), false);
+        $findings = $this->check(Direction::Request, self::dto([$nullable]), ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]);
+
+        self::assertSame(['property-nullable'], $this->codes($findings));
+        self::assertSame('Info', $findings[0]->severity->name);
+    }
+
+    #[Test]
+    public function nullableItemsAreComparedAtTheCollectionBoundary(): void
+    {
+        $list = new ContractProperty('tags', new ContractType(TypeKind::List, items: new ContractType(TypeKind::String)), true);
+        $nullItems = ['type' => 'object', 'required' => ['tags'], 'properties' => ['tags' => ['type' => 'array', 'items' => ['type' => 'string', 'nullable' => true]]]];
+        $plainItems = ['type' => 'object', 'required' => ['tags'], 'properties' => ['tags' => ['type' => 'array', 'items' => ['type' => 'string']]]];
+        $nullableList = new ContractProperty('tags', new ContractType(TypeKind::List, items: new ContractType(TypeKind::String, true)), true);
+
+        $response = $this->check(Direction::Response, self::dto([$list]), $nullItems);
+        $request = $this->check(Direction::Request, self::dto([$nullableList]), $plainItems);
+
+        self::assertSame(['property-nullable'], $this->codes($response));
+        self::assertSame('Items are string, the spec allows null', $response[0]->message);
+        self::assertSame('#/s/properties/tags/items', $response[0]->specPointer);
+        self::assertSame(['property-nullable'], $this->codes($request));
+        self::assertSame([], $this->check(Direction::Response, self::dto([$list]), $plainItems));
+    }
+
+    #[Test]
+    public function enumValuesKeepTheirScalarType(): void
+    {
+        self::assertSame([], $this->checkEnum(Direction::Request, [1, 2], ['enum' => [1, 2]]));
+        self::assertSame(['enum-value-missing', 'enum-value-unused'], $this->codes($this->checkEnum(Direction::Response, [1, 2], ['enum' => ['1', '2']])));
+        self::assertSame([], $this->checkEnum(Direction::Request, [1, 2], ['enum' => ['1', '2']], '#/paths/~1p/get/parameters/0/schema'));
+    }
+
+    #[Test]
+    public function aBooleanEnumValueIsShownAsJson(): void
+    {
+        $findings = $this->checkEnum(Direction::Response, [], ['enum' => [true, 'a']]);
+
+        self::assertSame('StatusEnum has no case for "true", "a", which the spec responds with', $findings[0]->message);
+    }
+
+    #[Test]
+    public function anIntegerBackedEnumPropertyFitsAnIntegerSchemaAndItsValuesAreCompared(): void
+    {
+        $schema = ['type' => 'object', 'properties' => ['level' => ['type' => 'integer', 'enum' => [1, 2, 3]]]];
+        $enumType = new ContractType(TypeKind::Enum, class: StatusEnum::class);
+        $dto = self::dto([new ContractProperty('level', $enumType, false)]);
+        $client = new ClientContract('test', null, KeyCase::None, [], [PetDto::class => $dto], [StatusEnum::class => new ContractEnum(StatusEnum::class, [1, 2], 'Status.php', 4)]);
+        $rules = new ObjectRules($client, new SpecNormalizer(new SpecContract(null, [], [], [], [])));
+
+        $findings = $rules->check(Direction::Response, $this->operation(), new ContractType(TypeKind::Object, class: PetDto::class), $schema, '#/s');
+
+        self::assertSame(['enum-value-missing'], $this->codes($findings));
+    }
+
+    #[Test]
+    public function anUntypedOrComposedSpecSchemaNeverRejectsNull(): void
+    {
+        $nullable = new ContractProperty('note', new ContractType(TypeKind::String, true), false);
+        $list = new ContractProperty('tags', new ContractType(TypeKind::List, items: new ContractType(TypeKind::String, true)), false);
+
+        self::assertSame([], $this->check(Direction::Request, self::dto([$nullable]), ['type' => 'object', 'properties' => ['note' => ['description' => 'free']]]));
+        self::assertSame([], $this->check(Direction::Request, self::dto([$list]), ['type' => 'object', 'properties' => ['tags' => ['type' => 'array', 'items' => ['oneOf' => [['type' => 'string']]]]]]));
     }
 
     #[Test]
@@ -328,7 +416,7 @@ final class ObjectRulesTest extends TestCase
 
     /**
      * @param array<string, mixed>                $schema
-     * @param array<string, string>               $mapKeys
+     * @param array<array-key, string>            $mapKeys
      * @param list<ContractObject>                $objects
      * @param array<string, array<string, mixed>> $schemas
      *
@@ -347,12 +435,12 @@ final class ObjectRulesTest extends TestCase
      *
      * @return list<Finding>
      */
-    private function checkEnum(Direction $direction, array $cases, array $schema): array
+    private function checkEnum(Direction $direction, array $cases, array $schema, string $pointer = '#/e'): array
     {
         $client = new ClientContract('test', null, KeyCase::None, [], [], [StatusEnum::class => new ContractEnum(StatusEnum::class, $cases, 'Status.php', 4)]);
         $rules = new ObjectRules($client, new SpecNormalizer(new SpecContract(null, [], [], [], [])));
 
-        return $rules->check($direction, $this->operation(), new ContractType(TypeKind::Enum, class: StatusEnum::class), $schema, '#/e');
+        return $rules->check($direction, $this->operation(), new ContractType(TypeKind::Enum, class: StatusEnum::class), $schema, $pointer);
     }
 
     /**
@@ -370,7 +458,7 @@ final class ObjectRulesTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $mapKeys
+     * @param array<array-key, string> $mapKeys
      */
     private function operation(array $mapKeys = []): ContractOperation
     {
