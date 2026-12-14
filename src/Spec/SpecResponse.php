@@ -31,5 +31,6 @@ final readonly class SpecResponse
         public ?array $jsonSchema,
         public bool $hasContent,
         public string $pointer = '',
+        public string $schemaPointer = '',
     ) {}
 }

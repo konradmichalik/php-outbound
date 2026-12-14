@@ -15,7 +15,8 @@ namespace KonradMichalik\Outbound\Contract;
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{ContractOperation, ContractType, Finding, ResponseRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Contract\{ClientContract, ContractOperation, ContractType, Finding, ObjectRules, ResponseRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Metadata\ReturnKind;
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecResponse};
 use PHPUnit\Framework\Attributes\Test;
@@ -118,7 +119,9 @@ final class ResponseRulesTest extends TestCase
         $operation = new ContractOperation('PetApi::find', 'PetApi.php', 12, 'GET', '/pets', [], ReturnKind::Mapped, new ContractType(TypeKind::List), [], true);
         $spec = new SpecOperation('get', '/pets', null, null, 'pets', [], null, new SpecResponse(['type' => 'object', 'properties' => []], true, '#/r'), false, '#/op');
 
-        $findings = (new ResponseRules(new SpecNormalizer(new SpecContract(null, [], [], [], []))))->check($operation, $spec);
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
+
+        $findings = (new ResponseRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $spec);
 
         self::assertSame(['not-checked'], $this->codes($findings));
         self::assertSame('PetApi::find: the response is unwrapped before it is mapped, its type is not checked', $findings[0]->message);
@@ -145,7 +148,9 @@ final class ResponseRulesTest extends TestCase
         $operation = new ContractOperation('PetApi::find', 'PetApi.php', 12, 'GET', '/pets', [], $kind, $type);
         $spec = new SpecOperation('get', '/pets', null, null, 'pets', [], null, $response, false, '#/op');
 
-        return (new ResponseRules(new SpecNormalizer(new SpecContract(null, [], [], [], []))))->check($operation, $spec);
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
+
+        return (new ResponseRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $spec);
     }
 
     /**

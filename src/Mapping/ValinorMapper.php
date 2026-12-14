@@ -29,11 +29,8 @@ use function count;
 use function implode;
 use function is_array;
 use function is_int;
-use function lcfirst;
 use function sprintf;
-use function str_replace;
 use function str_starts_with;
-use function ucwords;
 
 /**
  * ValinorMapper.
@@ -112,7 +109,7 @@ final class ValinorMapper implements ResponseMapper
 
                 continue;
             }
-            $camelCaseKey = lcfirst(str_replace([' ', '_', '-'], '', ucwords($key, ' _-')));
+            $camelCaseKey = KeyCase::Camel->convert($key);
             $result[$camelCaseKey] ??= $value;
         }
 

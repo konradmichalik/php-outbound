@@ -15,12 +15,15 @@ namespace KonradMichalik\Outbound\Contract;
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{BodyRules, ContractOperation, ContractParameter, ContractType, Finding, SpecNormalizer, TypeKind};
-use KonradMichalik\Outbound\Enum\BodyFormat;
+use KonradMichalik\Outbound\Contract\{BodyRules, ClientContract, ContractObject, ContractOperation, ContractParameter, ContractProperty, ContractType, Finding, ObjectRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Enum\{BodyFormat, KeyCase};
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecRequestBody};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\PetDto;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__.'/../Fixtures/ObjectRulesDefinitions.php';
 
 /**
  * BodyRulesTest.
@@ -118,6 +121,23 @@ final class BodyRulesTest extends TestCase
 
         self::assertSame(['body-type'], $this->codes($findings));
         self::assertSame('PetApi::add sends the body as string, the spec declares list<string>', $findings[0]->message);
+        self::assertSame('#/op/requestBody/content/application~1json/schema', $findings[0]->specPointer);
+    }
+
+    #[Test]
+    public function theBodyObjectIsFollowedAtTheEscapedPointerOfItsMediaType(): void
+    {
+        $dto = new ContractObject(PetDto::class, [new ContractProperty('id', new ContractType(TypeKind::String), true)], 'PetDto.php', 1);
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
+        $rules = new BodyRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [PetDto::class => $dto], []), $normalizer));
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true);
+        $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', [$body], ReturnKind::Void, null);
+        $spec = new SpecOperation('post', '/pets', null, null, 'pets', [], new SpecRequestBody(['application/vnd.api+json' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer']]]], true), null, false, '#/op');
+
+        $findings = $rules->check($operation, $spec);
+
+        self::assertSame(['property-type'], $this->codes($findings));
+        self::assertSame('#/op/requestBody/content/application~1vnd.api+json/schema/properties/id', $findings[0]->specPointer);
     }
 
     #[Test]
@@ -142,7 +162,9 @@ final class BodyRulesTest extends TestCase
         $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', null === $body ? [] : [$body], ReturnKind::Void, null);
         $spec = new SpecOperation('post', '/pets', null, null, 'pets', [], $specBody, null, false, '#/op');
 
-        return (new BodyRules(new SpecNormalizer(new SpecContract(null, [], [], [], []))))->check($operation, $spec);
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
+
+        return (new BodyRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $spec);
     }
 
     /**

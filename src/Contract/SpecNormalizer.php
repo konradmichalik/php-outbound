@@ -83,6 +83,48 @@ final readonly class SpecNormalizer
     }
 
     /**
+     * Follows references until a schema with content is reached and says where it lives.
+     *
+     * @param array<mixed> $schema
+     *
+     * @return array{array<mixed>, string} the schema and its JSON pointer
+     */
+    public function locate(array $schema, string $pointer): array
+    {
+        for ($depth = 0; $depth < self::MAX_DEPTH && is_string($schema['$ref'] ?? null); ++$depth) {
+            $pointer = $schema['$ref'];
+            $schema = $this->named($pointer) ?? [];
+        }
+
+        return [$schema, $pointer];
+    }
+
+    /**
+     * The properties of an object schema, `null` when it declares none.
+     *
+     * @param array<mixed> $schema
+     * @param ?string      $skip   a flag such as `readOnly` that leaves a property out
+     *
+     * @return array{properties: array<array-key, array<mixed>>, required: list<string>}|null
+     */
+    public function properties(array $schema, ?string $skip = null): ?array
+    {
+        if (!is_array($schema['properties'] ?? null)) {
+            return null;
+        }
+        $properties = [];
+        foreach ($schema['properties'] as $name => $property) {
+            $property = is_array($property) ? $property : [];
+            if (null === $skip || (true !== ($property[$skip] ?? false) && true !== ($this->locate($property, '')[0][$skip] ?? false))) {
+                $properties[$name] = $property;
+            }
+        }
+        $required = is_array($schema['required'] ?? null) ? array_values(array_filter($schema['required'], is_string(...))) : [];
+
+        return ['properties' => $properties, 'required' => $required];
+    }
+
+    /**
      * @param array<mixed> $schema
      */
     private function ofType(array $schema, ?string $type, int $depth): ContractType
@@ -129,19 +171,13 @@ final readonly class SpecNormalizer
     }
 
     /**
-     * Follows references until a schema with content is reached.
-     *
      * @param array<mixed> $schema
      *
      * @return array<mixed>
      */
     private function target(array $schema): array
     {
-        for ($depth = 0; $depth < self::MAX_DEPTH && is_string($schema['$ref'] ?? null); ++$depth) {
-            $schema = $this->named($schema['$ref']) ?? [];
-        }
-
-        return $schema;
+        return $this->locate($schema, '')[0];
     }
 
     /**
