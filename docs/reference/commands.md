@@ -95,7 +95,7 @@ outbound:call ContactsApi::find id=42
 outbound:call ContactsApi::create 'contact={"name":"Jane"}' --dry-run
 ```
 
-Unknown argument names fail with the list of valid ones. Invalid arguments exit with code 2.
+Unknown argument names fail with the list of valid ones. Invalid arguments, including malformed JSON, exit with code 2.
 
 ## `outbound:health`
 

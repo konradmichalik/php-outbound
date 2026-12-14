@@ -207,7 +207,7 @@ See also: [API conventions](../usage/features.md#api-conventions)
 
 ## `#[Sensitive]`
 
-Redacts the argument in logs and debug output. Allowed on: parameter.
+Redacts the argument in logs and debug output. Allowed on: parameter. It masks the value of a scalar or list `#[Query]` parameter, a `#[Header]` and a body. It does not mask path arguments, which are part of the URL, or the members of an object given to a Form-style `#[Query]`, which are written under their own names. Do not use it for those.
 
 ```php
 #[Post('/verify')]
