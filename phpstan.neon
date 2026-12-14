@@ -59,6 +59,10 @@ parameters:
 			enabled: true
 		privateInFinalClass:
 			enabled: true
+	ignoreErrors:
+		-
+			identifier: disallowed.function
+			path: tests/*
 	disallowedFunctionCalls:
 		-
 			function:
