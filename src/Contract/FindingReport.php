@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Contract;
 
 use function array_map;
+use function count;
 use function implode;
 use function in_array;
 use function json_encode;
@@ -43,11 +44,11 @@ final class FindingReport
     private const SCHEMA_VERSION = 1;
 
     /**
-     * @param list<Finding> $findings
-     * @param int           $ignored  how many findings a #[SpecIgnore] set aside
-     * @param ?string       $root     the project root; the CI formats print file paths relative to it, because annotations only attach to such paths
+     * @param list<Finding>        $findings
+     * @param list<IgnoredFinding> $ignored  the findings a #[SpecIgnore] set aside, listed only in text and JSON and only with $showIgnored
+     * @param ?string              $root     the project root; the CI formats print file paths relative to it, because annotations only attach to such paths
      */
-    public static function render(array $findings, string $connection, string $spec, ReportFormat $format, ?string $root = null, int $ignored = 0): string
+    public static function render(array $findings, string $connection, string $spec, ReportFormat $format, ?string $root = null, array $ignored = [], bool $showIgnored = false): string
     {
         usort($findings, static fn (Finding $a, Finding $b): int => $b->severity->rank() <=> $a->severity->rank());
         if (null !== $root && in_array($format, [ReportFormat::Github, ReportFormat::Checkstyle], true)) {
@@ -55,28 +56,37 @@ final class FindingReport
         }
 
         return match ($format) {
-            ReportFormat::Json => self::json($findings, $connection, $spec, $ignored),
-            ReportFormat::Github => implode("\n", [...GithubReport::lines($findings), self::summary($findings, $ignored)]),
+            ReportFormat::Json => self::json($findings, $connection, $spec, $ignored, $showIgnored),
+            ReportFormat::Github => implode("\n", [...GithubReport::lines($findings), self::summary($findings, count($ignored))]),
             ReportFormat::Checkstyle => CheckstyleReport::render($findings, $spec),
-            ReportFormat::Text => self::text($findings, $ignored),
+            ReportFormat::Text => self::text($findings, $ignored, $showIgnored),
         };
     }
 
     /**
-     * @param list<Finding> $findings
+     * @param list<Finding>        $findings
+     * @param list<IgnoredFinding> $ignored
      */
-    private static function text(array $findings, int $ignored): string
+    private static function text(array $findings, array $ignored, bool $showIgnored): string
     {
-        $lines = array_map(static fn (Finding $finding): string => sprintf(
+        $lines = array_map(static fn (Finding $finding): string => self::line($finding->severity->value, $finding), $findings);
+        if ($showIgnored) {
+            $lines = [...$lines, ...array_map(static fn (IgnoredFinding $item): string => self::line('ignored', $item->finding).sprintf(' [reason: %s]', $item->reason), $ignored)];
+        }
+        $lines[] = self::summary($findings, count($ignored));
+
+        return implode("\n", $lines);
+    }
+
+    private static function line(string $label, Finding $finding): string
+    {
+        return sprintf(
             '%-8s %s: %s%s',
-            $finding->severity->value,
+            $label,
             $finding->code,
             $finding->message,
             null === $finding->file ? '' : sprintf(' (%s%s)', $finding->file, null === $finding->line ? '' : ':'.$finding->line),
-        ), $findings);
-        $lines[] = self::summary($findings, $ignored);
-
-        return implode("\n", $lines);
+        );
     }
 
     private static function relative(Finding $finding, string $root): Finding
@@ -100,25 +110,39 @@ final class FindingReport
     }
 
     /**
-     * @param list<Finding> $findings
+     * @param list<Finding>        $findings
+     * @param list<IgnoredFinding> $ignored
      */
-    private static function json(array $findings, string $connection, string $spec, int $ignored): string
+    private static function json(array $findings, string $connection, string $spec, array $ignored, bool $showIgnored): string
     {
-        return json_encode([
+        $report = [
             'schemaVersion' => self::SCHEMA_VERSION,
             'connection' => $connection,
             'spec' => $spec,
-            'summary' => [...self::counts($findings), 'ignored' => $ignored],
-            'findings' => array_map(static fn (Finding $finding): array => [
-                'severity' => $finding->severity->value,
-                'code' => $finding->code,
-                'message' => $finding->message,
-                'symbol' => $finding->symbol,
-                'file' => $finding->file,
-                'line' => $finding->line,
-                'specPointer' => $finding->specPointer,
-            ], $findings),
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            'summary' => [...self::counts($findings), 'ignored' => count($ignored)],
+            'findings' => array_map(self::fields(...), $findings),
+        ];
+        if ($showIgnored) {
+            $report['ignored'] = array_map(static fn (IgnoredFinding $item): array => [...self::fields($item->finding), 'reason' => $item->reason], $ignored);
+        }
+
+        return json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    private static function fields(Finding $finding): array
+    {
+        return [
+            'severity' => $finding->severity->value,
+            'code' => $finding->code,
+            'message' => $finding->message,
+            'symbol' => $finding->symbol,
+            'file' => $finding->file,
+            'line' => $finding->line,
+            'specPointer' => $finding->specPointer,
+        ];
     }
 
     /**

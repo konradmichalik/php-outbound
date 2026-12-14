@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{Finding, IgnoreFilter, IgnoreRule, Severity};
+use KonradMichalik\Outbound\Contract\{Finding, IgnoreFilter, IgnoreRule, IgnoredFinding, Severity};
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\PetDto;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,7 +37,8 @@ final class IgnoreFilterTest extends TestCase
         );
 
         self::assertCount(1, $result['ignored']);
-        self::assertSame('PetApi::find', $result['ignored'][0]->symbol);
+        self::assertSame('PetApi::find', $result['ignored'][0]->finding->symbol);
+        self::assertSame('known', $result['ignored'][0]->reason);
         self::assertCount(2, $result['active']);
         self::assertSame([], $result['stale']);
     }
@@ -51,8 +52,19 @@ final class IgnoreFilterTest extends TestCase
         $some = IgnoreFilter::apply($findings, [$this->rule(PetApi::class, null, ['b'])]);
 
         self::assertCount(2, $all['ignored']);
-        self::assertSame(['b'], array_map(static fn (Finding $f): string => $f->code, $some['ignored']));
+        self::assertSame(['b'], array_map(static fn (IgnoredFinding $i): string => $i->finding->code, $some['ignored']));
         self::assertSame(['a'], array_map(static fn (Finding $f): string => $f->code, $some['active']));
+    }
+
+    #[Test]
+    public function everyCoveringRuleGivesItsReasonOnce(): void
+    {
+        $result = IgnoreFilter::apply(
+            [$this->finding('a', PetApi::class, 'PetApi::find')],
+            [$this->rule(PetApi::class, 'find', [], false, 'first'), $this->rule(PetApi::class, null, [], false, 'second'), $this->rule(PetApi::class, null, ['a'], false, 'second')],
+        );
+
+        self::assertSame('first; second', $result['ignored'][0]->reason);
     }
 
     #[Test]

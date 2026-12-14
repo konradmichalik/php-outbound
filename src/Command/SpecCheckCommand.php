@@ -23,7 +23,6 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
-use function count;
 use function is_string;
 use function sprintf;
 
@@ -55,6 +54,7 @@ final class SpecCheckCommand extends Command
               <info>%command.full_name% petstore --spec=openapi.yaml</info>
               <info>%command.full_name% petstore --spec=openapi.yaml --fail-on=warning --format=json</info>
               <info>%command.full_name% petstore --spec=openapi.yaml --format=github</info>
+              <info>%command.full_name% petstore --spec=openapi.yaml --show-ignored</info>
               <info>%command.full_name% petstore --spec=https://example.com/openapi.json</info>
 
             Exit code 0: no finding at or above --fail-on. 1: at least one, or a #[SpecIgnore] that covers nothing any more. 2: the call itself
@@ -64,6 +64,7 @@ final class SpecCheckCommand extends Command
             ->addOption('spec', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, a JSON or YAML file or an https URL')
             ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Lowest severity that fails the run: breaking, warning or info', Severity::Breaking->value)
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text, json, github (workflow annotations) or checkstyle (XML)', ReportFormat::Text->value)
+            ->addOption('show-ignored', null, InputOption::VALUE_NONE, 'List the ignored findings with their reasons in the text and json formats')
             ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --spec to be downloaded from a private network')
             ->addOption('server', null, InputOption::VALUE_REQUIRED, 'Index of the spec server whose path is the base path', '0');
     }
@@ -88,7 +89,7 @@ final class SpecCheckCommand extends Command
             return $this->fail($output, $exception->getMessage());
         }
 
-        $output->writeln(FindingReport::render($findings, $connection, SpecLoader::shown($source), $format, getcwd() ?: null, count($result['ignored'])), OutputInterface::OUTPUT_RAW);
+        $output->writeln(FindingReport::render($findings, $connection, SpecLoader::shown($source), $format, getcwd() ?: null, $result['ignored'], true === $input->getOption('show-ignored')), OutputInterface::OUTPUT_RAW);
         // A stale ignore fails the run whatever --fail-on says, otherwise nobody would ever clean it up.
         if ([] !== $result['stale']) {
             return Command::FAILURE;

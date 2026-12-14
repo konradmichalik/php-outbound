@@ -17,6 +17,7 @@ use function array_diff;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function array_unique;
 use function array_values;
 use function implode;
 use function in_array;
@@ -43,7 +44,7 @@ final class IgnoreFilter
      * @param list<Finding>    $findings
      * @param list<IgnoreRule> $rules
      *
-     * @return array{active: list<Finding>, ignored: list<Finding>, stale: list<Finding>}
+     * @return array{active: list<Finding>, ignored: list<IgnoredFinding>, stale: list<Finding>}
      */
     public static function apply(array $findings, array $rules): array
     {
@@ -57,7 +58,7 @@ final class IgnoreFilter
             }if ([] === $covering) {
                 $active[] = $finding;
             } else {
-                $ignored[] = $finding;
+                $ignored[] = new IgnoredFinding($finding, implode('; ', array_unique(array_map(static fn (int $index): string => $rules[$index]->reason, $covering))));
             }
         }
 
