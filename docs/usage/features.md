@@ -1,6 +1,10 @@
+[Docs](../README.md) › [Usage](../usage.md) › Features
+
 # Features
 
-All examples extend this connection and use these imports:
+Add timeouts, retries, caching, limits, pagination, formats and parallel calls to an API, each with an attribute. All parameters: [Attributes](../reference/attributes.md).
+
+Unless an example declares its own connection, the examples extend this one and use these imports:
 
 ```php
 use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidatesCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
@@ -33,7 +37,6 @@ interface ContactsApi extends CrmApi
 - Each attempt may take 3 s in web requests and 30 s in CLI; `#[Timeout]` overrides it. All calls of one web request share a budget of 8 s
 - `#[Retry]` backs off exponentially with jitter. A `Retry-After` above 1 s (web) or 60 s (CLI) gives up instead of blocking the page
 - A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `force: true` on `#[Retry]`, so a timeout never creates a contact twice
-- After a 401 an OAuth or login token is fetched again once and the request resent
 
 ## Caching
 
@@ -48,7 +51,7 @@ public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 
 - The cache key covers URL, body, site language, principal and `#[Header]` parameters. The language only counts when the connection sends it, so with `sendLanguage: false` all languages share one entry. On a method `#[Cache]` needs an idempotent endpoint; on a connection or resource it applies to the reading endpoints only
-- Tags and the remaining lifetime reach the page cache: `outbound:cache:flush crm` or a successful `update()` clears the data and every page showing it
+- Tags and the remaining lifetime reach the page cache: [`outbound:cache:flush crm`](../reference/commands.md#outboundcacheflush) or a successful `update()` clears the data and every page showing it
 - `staleOnError` serves an expired entry while the API fails; such a page is cached for 10 s at most
 - Expired entries with an ETag are revalidated with `If-None-Match`; concurrent misses for the same key cause one API call
 - In your own code, e.g. a DataHandler hook, `CacheTags::tag('crm_contact_{id}', ['id' => 42])` produces exactly the tag the cache set
@@ -65,7 +68,7 @@ interface WeatherApi {}
 - An exhausted limit throws `ApiRateLimited` in web requests and waits in CLI. Quotas the API announces (`X-RateLimit-Remaining`/`-Reset`) count the same way
 - An open breaker fails fast with `ApiUnavailable` without touching the network
 - Retries need a rate limit token and a closed breaker like the first request
-- State is shared by all scopes; with a base URI or credentials from a setting or secret, every scope keeps its own
+- State is shared by all scopes; with a base URI, default headers or credentials from a setting or secret, every scope keeps its own
 
 ## Pagination
 
@@ -125,5 +128,4 @@ $contacts->upload(42, ['title' => 'Contract', 'file' => FilePart::fromPath('/tmp
 ```
 
 - `Accept-Language` follows the site language; `sendLanguage: false` on the connection turns it off
-- `idempotencyKey: true` sends a stable `Idempotency-Key` across retries; `ifMatch: true` sends the last known ETag as `If-Match`
-- `Deprecation` and `Sunset` headers are logged and listed by `outbound:health`
+- `Deprecation` and `Sunset` headers are logged and listed by [`outbound:health`](../reference/commands.md#outboundhealth)

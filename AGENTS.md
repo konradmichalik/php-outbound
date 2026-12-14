@@ -28,6 +28,7 @@ Guidance for coding agents working in this repository.
 - `tests/Demo/`: standalone Petstore frontend (`composer demo`)
 
 Gotchas:
+
 - PHP does not inherit attributes; the metadata factory walks the `extends` chain itself
 - The Symfony loader keeps scanned interfaces only as `.abstract.<FQCN>` definitions tagged `container.excluded` (symfony/dependency-injection 7.4 and 8.2); the compiler pass walks `getDefinitions()`. Classes in `exclude` paths are skipped on purpose
 - `NoPrivateNetworkHttpClient` throws synchronously and needs `symfony/http-foundation`
