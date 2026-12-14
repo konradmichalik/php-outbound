@@ -47,9 +47,9 @@ final class SpecCheckCommand extends Command
     {
         $this->setHelp(<<<'HELP'
             Compares the interfaces of one connection with an OpenAPI 3 document and reports where
-            they drift apart: operations the spec dropped or deprecated, parameters, request bodies
-            and responses. Each finding is breaking (calls or the mapping fail), a warning
-            (probably unintended) or info.
+            they drift apart: operations the spec dropped or deprecated, parameters, request bodies,
+            responses, DTO properties and enum values. Each finding is breaking (calls or the
+            mapping fail), a warning (probably unintended) or info.
 
               <info>%command.full_name% petstore --spec=openapi.yaml</info>
               <info>%command.full_name% petstore --spec=openapi.yaml --fail-on=warning --format=json</info>

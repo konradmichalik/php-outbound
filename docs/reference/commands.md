@@ -187,17 +187,19 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
 
-It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
+It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response, and the DTOs and enums they lead to. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
 
 <details>
 <summary>Example output for the Petstore fixture</summary>
 
 ```text
 $ outbound:spec:check petstore --spec=openapi.yaml --fail-on=info
-info     new-operation: POST /api/v3/pet/{petId} has no method
-info     new-operation: POST /api/v3/pet/{petId}/uploadImage has no method
+info     property-nullable: PetDto::$id is ?integer, the spec does not allow null (src/Dto/PetDto.php:21)
 ...
-0 breaking, 0 warning, 6 info.
+info     new-property: UserDto has no property for "password" (src/Dto/UserDto.php:19)
+info     new-operation: POST /api/v3/pet/{petId} has no method
+...
+0 breaking, 0 warning, 20 info.
 ```
 
 </details>
