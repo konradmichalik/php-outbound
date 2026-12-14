@@ -66,6 +66,24 @@ final class CacheBehaviourTest extends TestCase
     }
 
     #[Test]
+    public function aStoredEntryKeepsOnlyTheHeadersNeededToServeItAgain(): void
+    {
+        $this->mock->on(ProductsApi::class, 'find')->respondWith(200, '{"id":1}', [
+            'content-type' => 'application/json',
+            'etag' => '"v1"',
+            'link' => '<https://shop.example.com/products?page=2>; rel="next"',
+            'set-cookie' => 'session=abc',
+            'x-request-id' => 'r-1',
+        ]);
+
+        $this->api()->find(1);
+
+        $entry = $this->cache->get(CacheKey::for('ProductsApi::find', 'https://shop.example.com/products/1', 'anonymous:none', null));
+        self::assertSame(['content-type', 'etag', 'link'], array_keys($entry->headers ?? []));
+        self::assertSame('"v1"', $entry?->etag);
+    }
+
+    #[Test]
     public function aMissReadsTheCacheExactlyOnce(): void
     {
         $this->mock->on(ProductsApi::class, 'find')->respondWithJson(['id' => 1]);
