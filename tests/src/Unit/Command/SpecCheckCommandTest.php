@@ -149,6 +149,16 @@ final class SpecCheckCommandTest extends TestCase
     }
 
     #[Test]
+    public function anErrorIsPrintedAsAnErrorAndItsMessageIsNotParsedAsMarkup(): void
+    {
+        $tester = $this->tester();
+
+        $tester->execute(['connection' => '<info>nope', '--spec' => self::SPEC], ['decorated' => true]);
+
+        self::assertMatchesRegularExpression('/^\e\[37;41mUnknown connection "<info>nope"\.\e\[39;49m$/m', $tester->getDisplay());
+    }
+
+    #[Test]
     public function theCiFormatsKeepTheExitCode(): void
     {
         $github = $this->tester();
