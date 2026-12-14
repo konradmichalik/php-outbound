@@ -24,6 +24,7 @@ use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{CategoryDto, PetDto, PetStatus, TagDto};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
 use function array_map;
 use function array_slice;
@@ -262,6 +263,19 @@ final class ClientReaderTest extends TestCase
         $this->expectException(InvalidDefinition::class);
 
         (new ClientReader())->read(Registry::build([PetApi::class]), 'nope');
+    }
+
+    #[Test]
+    public function remembersWhereEachDtoAndEnumIsDeclared(): void
+    {
+        $contract = $this->petstore();
+        $pet = $contract->objects[PetDto::class];
+        $status = $contract->enums[PetStatus::class];
+
+        self::assertSame((new ReflectionClass(PetDto::class))->getFileName(), $pet->file);
+        self::assertSame((new ReflectionClass(PetDto::class))->getStartLine(), $pet->line);
+        self::assertSame((new ReflectionClass(PetStatus::class))->getFileName(), $status->file);
+        self::assertSame((new ReflectionClass(PetStatus::class))->getStartLine(), $status->line);
     }
 
     #[Test]

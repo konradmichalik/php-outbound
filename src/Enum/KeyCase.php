@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Enum;
 
+use function lcfirst;
+use function str_replace;
+use function ucwords;
+
 /**
  * KeyCase.
  *
@@ -29,4 +33,12 @@ enum KeyCase: string
 
     /** snake_case and kebab-case keys are converted to camelCase. */
     case Camel = 'camel';
+
+    /**
+     * The key as the mapper sees it.
+     */
+    public function convert(string $key): string
+    {
+        return self::Camel === $this ? lcfirst(str_replace([' ', '_', '-'], '', ucwords($key, ' _-'))) : $key;
+    }
 }

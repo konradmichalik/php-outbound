@@ -29,5 +29,7 @@ final readonly class ContractEnum
     public function __construct(
         public string $class,
         public array $cases,
+        public ?string $file = null,
+        public ?int $line = null,
     ) {}
 }

@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Contract;
 
 use KonradMichalik\Outbound\Enum\BodyFormat;
 use KonradMichalik\Outbound\Metadata\ParameterKind;
-use KonradMichalik\Outbound\Spec\{MediaType, SpecOperation, SpecRequestBody};
+use KonradMichalik\Outbound\Spec\{MediaType, Pointer, SpecOperation, SpecRequestBody};
 
 use function array_keys;
 use function implode;
@@ -38,6 +38,7 @@ final readonly class BodyRules
 {
     public function __construct(
         private SpecNormalizer $normalizer,
+        private ObjectRules $objects,
     ) {}
 
     /**
@@ -70,12 +71,14 @@ final readonly class BodyRules
     private function checkContent(ContractOperation $client, ContractParameter $body, SpecRequestBody $specBody, string $pointer): array
     {
         $mediaType = self::mediaType($body);
-        $schema = $this->schemaFor($mediaType, $specBody);
-        if (null === $schema) {
+        $declared = $this->schemaFor($mediaType, $specBody);
+        if (null === $declared) {
             return [Finding::at(Severity::Breaking, 'body-format', sprintf('%s sends %s, the spec accepts %s', $client->symbol, $mediaType, implode(', ', array_keys($specBody->schemas)) ?: 'no media type'), $client, $pointer)];
         }
 
-        return ParameterKind::Body === $body->kind && BodyFormat::Json === $body->bodyFormat ? $this->checkType($client, $body, $schema, $pointer) : [];
+        [$name, $schema] = $declared;
+
+        return ParameterKind::Body === $body->kind && BodyFormat::Json === $body->bodyFormat ? $this->checkType($client, $body, $schema, '' === $name ? $pointer : sprintf('%s/content/%s/schema', $pointer, Pointer::escape($name))) : [];
     }
 
     /**
@@ -91,7 +94,7 @@ final readonly class BodyRules
         $specType = $this->normalizer->type($schema);
 
         return TypeCompatibility::matches($body->type, $specType)
-            ? []
+            ? $this->objects->check(Direction::Request, $client, $body->type, $schema, $pointer)
             : [Finding::at(Severity::Breaking, 'body-type', sprintf('%s sends the body as %s, the spec declares %s', $client->symbol, $body->type->label(), $specType->label()), $client, $pointer)];
     }
 
@@ -122,16 +125,16 @@ final readonly class BodyRules
      * The schema of the spec's media type the client sends, `null` when the spec has none such.
      * A body without any declared media type accepts everything.
      *
-     * @return array<mixed>|null
+     * @return array{string, array<mixed>}|null the declared media type and its schema
      */
     private function schemaFor(string $mediaType, SpecRequestBody $body): ?array
     {
         if ([] === $body->schemas) {
-            return [];
+            return ['', []];
         }
         foreach ($body->schemas as $declared => $schema) {
             if (MediaType::covers($declared, $mediaType) || ('application/json' === $mediaType && MediaType::isJson($declared))) {
-                return $schema;
+                return [$declared, $schema];
             }
         }
 

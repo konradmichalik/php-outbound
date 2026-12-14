@@ -31,5 +31,7 @@ final readonly class ContractObject
     public function __construct(
         public string $class,
         public array $properties,
+        public ?string $file = null,
+        public ?int $line = null,
     ) {}
 }

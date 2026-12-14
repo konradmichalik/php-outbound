@@ -25,9 +25,9 @@ use KonradMichalik\Outbound\Metadata\ReturnKind;
 final readonly class ContractOperation
 {
     /**
-     * @param list<ContractParameter> $parameters
-     * @param array<string, string>   $mapKeys    response key => DTO property, from #[MapKeys]
-     * @param bool                    $unwrapped  the response is unwrapped (`unwrap` or a non-plain format) before it is mapped, so its schema is not the mapped type
+     * @param list<ContractParameter>  $parameters
+     * @param array<array-key, string> $mapKeys    response key => DTO property, from #[MapKeys]
+     * @param bool                     $unwrapped  the response is unwrapped (`unwrap` or a non-plain format) before it is mapped, so its schema is not the mapped type
      */
     public function __construct(
         public string $symbol,

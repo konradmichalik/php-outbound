@@ -48,6 +48,7 @@ final readonly class ParameterRules
 
     public function __construct(
         private SpecNormalizer $normalizer,
+        private ObjectRules $objects,
     ) {}
 
     /**
@@ -133,6 +134,8 @@ final readonly class ParameterRules
         $specType = $this->normalizer->type($spec->schema);
         if (!TypeCompatibility::matches($client->type, $specType)) {
             $findings[] = Finding::at(Severity::Breaking, 'parameter-type', sprintf('%s sends %s parameter "%s" as %s, the spec declares %s', $operation->symbol, $spec->in, $spec->name, $client->type->label(), $specType->label()), $operation, $spec->pointer);
+        } else {
+            $findings = [...$findings, ...$this->objects->check(Direction::Request, $operation, $client->type, $spec->schema, $spec->pointer.'/schema')];
         }
         $style = ParameterKind::Query === $client->kind ? self::style($spec) : null;
         if (null !== $style && $style !== $client->style && self::isStructured($client->type, $specType)) {
