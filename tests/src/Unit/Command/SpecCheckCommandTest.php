@@ -123,6 +123,9 @@ final class SpecCheckCommandTest extends TestCase
         yield 'bad fail-on' => [['connection' => 'petstore', '--spec' => self::SPEC, '--fail-on' => 'error']];
         yield 'bad format' => [['connection' => 'petstore', '--spec' => self::SPEC, '--format' => 'xml']];
         yield 'bad server' => [['connection' => 'petstore', '--spec' => self::SPEC, '--server' => 'first']];
+        yield 'server with a suffix' => [['connection' => 'petstore', '--spec' => self::SPEC, '--server' => '1x']];
+        yield 'server with a prefix' => [['connection' => 'petstore', '--spec' => self::SPEC, '--server' => 'x1']];
+        yield 'server with a trailing newline' => [['connection' => 'petstore', '--spec' => self::SPEC, '--server' => "1\n"]];
         yield 'server out of range' => [['connection' => 'petstore', '--spec' => self::SPEC, '--server' => '5']];
     }
 
@@ -150,6 +153,20 @@ final class SpecCheckCommandTest extends TestCase
         self::assertSame(0, $checkstyle->execute(['connection' => 'petstore', '--spec' => self::SPEC, '--format' => 'checkstyle']));
         self::assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $checkstyle->getDisplay());
         self::assertStringContainsString('<file name="'.self::SPEC.'">', $checkstyle->getDisplay());
+    }
+
+    #[Test]
+    public function aPrivateNetworkUrlNeedsTheOptIn(): void
+    {
+        $blocked = $this->tester();
+        $allowed = $this->tester();
+
+        self::assertSame(2, $blocked->execute(['connection' => 'petstore', '--spec' => 'https://127.0.0.1:1/openapi.yaml?token=abc']));
+        self::assertStringContainsString('is blocked', $blocked->getDisplay());
+        self::assertStringNotContainsString('abc', $blocked->getDisplay());
+        self::assertSame(2, $allowed->execute(['connection' => 'petstore', '--spec' => 'https://127.0.0.1:1/openapi.yaml', '--allow-private-network' => true]));
+        self::assertStringContainsString('Cannot download https://127.0.0.1:1/openapi.yaml', $allowed->getDisplay());
+        self::assertStringNotContainsString('is blocked', $allowed->getDisplay());
     }
 
     #[Test]
