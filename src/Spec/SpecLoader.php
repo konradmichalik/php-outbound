@@ -24,6 +24,8 @@ use function array_filter;
 use function file_get_contents;
 use function is_array;
 use function is_file;
+use function is_float;
+use function is_int;
 use function is_string;
 use function json_decode;
 use function parse_url;
@@ -73,7 +75,7 @@ final readonly class SpecLoader
             throw new InvalidArgumentException('Only https URLs and files are supported.', 1794700249);
         }
         $spec = $https ? $this->download($source) : $this->read($source);
-        if (!is_array($spec) || !is_string($spec['openapi'] ?? null) || !str_starts_with($spec['openapi'], '3.')) {
+        if (!is_array($spec) || !self::isOpenApi3($spec['openapi'] ?? null)) {
             throw new InvalidArgumentException(sprintf('%s is not an OpenAPI 3 document.', self::shown($source)), 1794700251);
         }
 
@@ -91,6 +93,18 @@ final readonly class SpecLoader
         }
 
         return sprintf('%s://%s%s%s', $parts['scheme'], $parts['host'], isset($parts['port']) ? ':'.$parts['port'] : '', $parts['path'] ?? '');
+    }
+
+    /**
+     * YAML reads an unquoted `openapi: 3.1` as a float, so numbers count too.
+     */
+    private static function isOpenApi3(mixed $version): bool
+    {
+        if (is_int($version) || is_float($version)) {
+            return 3 === (int) $version;
+        }
+
+        return is_string($version) && str_starts_with($version, '3.');
     }
 
     private function read(string $path): mixed
