@@ -20,7 +20,7 @@ use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ItemDto;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Pagination\PagesApi;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function array_map;

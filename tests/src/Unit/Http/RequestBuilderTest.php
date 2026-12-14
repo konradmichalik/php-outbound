@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Http;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Context\StaticCallContext;
 use KonradMichalik\Outbound\Exception\BlockedRequest;
-use KonradMichalik\Outbound\Http\{RequestSpec};
+use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;

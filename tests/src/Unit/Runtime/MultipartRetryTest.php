@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Tests\Support\{BodyRecordingTransport, FakeClock};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience\UploadApi;
 use KonradMichalik\Outbound\Value\FilePart;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Response\MockResponse;
 

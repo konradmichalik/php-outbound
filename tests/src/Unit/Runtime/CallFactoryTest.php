@@ -16,12 +16,12 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{Settings};
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\{BuilderApi, LimitedApi};
 use KonradMichalik\Outbound\Transport\TransportOptions;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function sys_get_temp_dir;

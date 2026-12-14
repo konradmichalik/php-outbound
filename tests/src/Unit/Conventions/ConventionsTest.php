@@ -23,7 +23,7 @@ use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingLogger};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{DocumentDto, DocumentsApi};
 use KonradMichalik\Outbound\Transport\{Call, Transport};
 use KonradMichalik\Outbound\Value\FilePart;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

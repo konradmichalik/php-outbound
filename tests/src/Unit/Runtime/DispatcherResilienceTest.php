@@ -16,12 +16,12 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Exception\{ApiRateLimited, ApiTransportFailed, ApiUnauthorized, ApiUnavailable};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{Settings};
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience\{DocumentApi, FlakyApi, RefreshApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\ResultApi;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function array_filter;

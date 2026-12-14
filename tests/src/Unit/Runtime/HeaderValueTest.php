@@ -19,7 +19,7 @@ use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\StaticHeaderApi;
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

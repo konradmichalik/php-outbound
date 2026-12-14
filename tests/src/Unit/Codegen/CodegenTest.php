@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
 use KonradMichalik\Outbound\Metadata\Registry;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 

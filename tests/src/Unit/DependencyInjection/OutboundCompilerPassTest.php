@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Percent\PercentApi;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi};
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Definition, Reference};

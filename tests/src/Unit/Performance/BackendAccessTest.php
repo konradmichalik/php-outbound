@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{CountingStateStore, FakeClock, PetstoreKernel};
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi};
 use KonradMichalik\OutboundPetstore\Dto\PetDto;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Resilience\InMemoryStateStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\OutboundPetstore\Api\StoreApi;
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 

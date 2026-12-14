@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Resilience\{CircuitBreaker, InMemoryStateStore};
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, SwitchableCallContext};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\MyCRMApi;
 use KonradMichalik\Outbound\Value\{Secret, Setting};
-use PHPUnit\Framework\Attributes\{Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
