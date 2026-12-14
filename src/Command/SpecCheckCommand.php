@@ -53,6 +53,7 @@ final class SpecCheckCommand extends Command
 
               <info>%command.full_name% petstore --spec=openapi.yaml</info>
               <info>%command.full_name% petstore --spec=openapi.yaml --fail-on=warning --format=json</info>
+              <info>%command.full_name% petstore --spec=openapi.yaml --format=github</info>
 
             Exit code 0: no finding at or above --fail-on. 1: at least one. 2: the call itself
             failed (unknown connection, unreadable spec, invalid option).
@@ -60,7 +61,7 @@ final class SpecCheckCommand extends Command
         $this->addArgument('connection', InputArgument::REQUIRED, 'Name of the connection to check')
             ->addOption('spec', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, JSON or YAML file')
             ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Lowest severity that fails the run: breaking, warning or info', Severity::Breaking->value)
-            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text or json', ReportFormat::Text->value)
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text, json, github (workflow annotations) or checkstyle (XML)', ReportFormat::Text->value)
             ->addOption('server', null, InputOption::VALUE_REQUIRED, 'Index of the spec server whose path is the base path', '0');
     }
 
@@ -71,7 +72,7 @@ final class SpecCheckCommand extends Command
         $server = self::text($input->getOption('server'));
         $source = self::text($input->getOption('spec'));
         if (null === $failOn || null === $format || 1 !== preg_match('/^\d+$/D', $server) || '' === $source) {
-            return $this->fail($output, 'Give --spec, --fail-on as breaking, warning or info, --format as text or json and --server as a number.');
+            return $this->fail($output, 'Give --spec, --fail-on as breaking, warning or info, --format as text, json, github or checkstyle and --server as a number.');
         }
 
         $connection = self::text($input->getArgument('connection'));
@@ -82,7 +83,7 @@ final class SpecCheckCommand extends Command
             return $this->fail($output, $exception->getMessage());
         }
 
-        $output->writeln(FindingReport::render($findings, $connection, $source, $format), OutputInterface::OUTPUT_RAW);
+        $output->writeln(FindingReport::render($findings, $connection, $source, $format, getcwd() ?: null), OutputInterface::OUTPUT_RAW);
         foreach ($findings as $finding) {
             if ($finding->severity->reaches($failOn)) {
                 return Command::FAILURE;

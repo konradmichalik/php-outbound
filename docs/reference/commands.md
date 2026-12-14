@@ -174,7 +174,7 @@ Without `--force`, existing files are skipped and the exit code is 1. Review the
 Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
 
 ```bash
-outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json] [--server=INDEX]
+outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--server=INDEX]
 ```
 
 | Argument or option | Effect |
@@ -182,7 +182,7 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 | `connection` | Name of the connection to check |
 | `--spec` | OpenAPI 3 document, a JSON or YAML file |
 | `--fail-on` | Lowest severity that fails the run: `breaking` (default), `warning` or `info` |
-| `--format` | `text` (default) or `json`, machine-readable for CI |
+| `--format` | `text` (default), `json`, `github` (workflow annotations) or `checkstyle` (XML), the last three for CI |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
@@ -203,3 +203,12 @@ info     new-operation: POST /api/v3/pet/{petId} has no method
 ```
 
 </details>
+
+In GitHub Actions, `--format=github` turns every finding into an annotation of the run. A finding with a PHP side points at the file and line of the client method or DTO, the others (a new spec operation, for example) stay plain annotations on the run:
+
+```yaml
+# <console> is the console of the framework that registers the commands
+- run: <console> outbound:spec:check petstore --spec=openapi.yaml --format=github
+```
+
+`--format=checkstyle` writes Checkstyle XML, one `file` per PHP file. Findings without a PHP file are listed under the spec file, with the spec pointer in the message.

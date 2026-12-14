@@ -15,8 +15,13 @@ namespace KonradMichalik\Outbound\Contract;
 
 use function array_map;
 use function implode;
+use function in_array;
 use function json_encode;
+use function rtrim;
 use function sprintf;
+use function str_starts_with;
+use function strlen;
+use function substr;
 use function usort;
 
 use const JSON_PRETTY_PRINT;
@@ -39,12 +44,21 @@ final class FindingReport
 
     /**
      * @param list<Finding> $findings
+     * @param ?string       $root     the project root; the CI formats print file paths relative to it, because annotations only attach to such paths
      */
-    public static function render(array $findings, string $connection, string $spec, ReportFormat $format): string
+    public static function render(array $findings, string $connection, string $spec, ReportFormat $format, ?string $root = null): string
     {
         usort($findings, static fn (Finding $a, Finding $b): int => $b->severity->rank() <=> $a->severity->rank());
+        if (null !== $root && in_array($format, [ReportFormat::Github, ReportFormat::Checkstyle], true)) {
+            $findings = array_map(static fn (Finding $finding): Finding => self::relative($finding, $root), $findings);
+        }
 
-        return ReportFormat::Json === $format ? self::json($findings, $connection, $spec) : self::text($findings);
+        return match ($format) {
+            ReportFormat::Json => self::json($findings, $connection, $spec),
+            ReportFormat::Github => implode("\n", [...GithubReport::lines($findings), self::summary($findings)]),
+            ReportFormat::Checkstyle => CheckstyleReport::render($findings, $spec),
+            ReportFormat::Text => self::text($findings),
+        };
     }
 
     /**
@@ -59,10 +73,29 @@ final class FindingReport
             $finding->message,
             null === $finding->file ? '' : sprintf(' (%s%s)', $finding->file, null === $finding->line ? '' : ':'.$finding->line),
         ), $findings);
-        $counts = self::counts($findings);
-        $lines[] = sprintf('%d breaking, %d warning, %d info.', $counts['breaking'], $counts['warning'], $counts['info']);
+        $lines[] = self::summary($findings);
 
         return implode("\n", $lines);
+    }
+
+    private static function relative(Finding $finding, string $root): Finding
+    {
+        $prefix = rtrim($root, '/').'/';
+        if (null === $finding->file || !str_starts_with($finding->file, $prefix)) {
+            return $finding;
+        }
+
+        return new Finding($finding->severity, $finding->code, $finding->message, $finding->symbol, substr($finding->file, strlen($prefix)), $finding->line, $finding->specPointer);
+    }
+
+    /**
+     * @param list<Finding> $findings
+     */
+    private static function summary(array $findings): string
+    {
+        $counts = self::counts($findings);
+
+        return sprintf('%d breaking, %d warning, %d info.', $counts['breaking'], $counts['warning'], $counts['info']);
     }
 
     /**

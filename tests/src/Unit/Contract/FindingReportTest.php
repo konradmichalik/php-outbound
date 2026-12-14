@@ -77,13 +77,96 @@ final class FindingReportTest extends TestCase
         self::assertTrue(Severity::Info->reaches(Severity::Info));
     }
 
+    #[Test]
+    public function githubWritesOneWorkflowCommandPerFindingAndTheSummary(): void
+    {
+        self::assertSame(
+            <<<'TEXT'
+                ::error file=PetApi.php,line=12,title=missing-operation::PetApi::find calls GET /p
+                ::error file=PetApi.php,title=body-missing::PetApi::add sends no body
+                ::warning title=operation-deprecated::PetApi::list is deprecated
+                ::notice title=new-operation::GET /x has no method
+                2 breaking, 1 warning, 1 info.
+                TEXT,
+            FindingReport::render($this->findings(), 'petstore', 'spec.yaml', ReportFormat::Github),
+        );
+    }
+
+    #[Test]
+    public function githubEscapesTheDataAndTheProperties(): void
+    {
+        $finding = new Finding(Severity::Breaking, 'c', "100% a\r\nb: c, d", file: 'dir/a:b,c.php', line: 3);
+
+        self::assertStringStartsWith('::error file=dir/a%3Ab%2Cc.php,line=3,title=c::100%25 a%0D%0Ab: c, d', FindingReport::render([$finding], 'petstore', 'spec.yaml', ReportFormat::Github));
+    }
+
+    #[Test]
+    public function checkstyleGroupsByFileAndPutsFindingsWithoutOneUnderTheSpec(): void
+    {
+        $xml = FindingReport::render($this->findings(), 'petstore', 'spec.yaml', ReportFormat::Checkstyle);
+
+        self::assertSame(
+            <<<'XML'
+                <?xml version="1.0" encoding="UTF-8"?>
+                <checkstyle version="4.3">
+                  <file name="PetApi.php">
+                    <error line="12" severity="error" message="PetApi::find calls GET /p" source="outbound.missing-operation"/>
+                    <error severity="error" message="PetApi::add sends no body" source="outbound.body-missing"/>
+                  </file>
+                  <file name="spec.yaml">
+                    <error severity="warning" message="PetApi::list is deprecated" source="outbound.operation-deprecated"/>
+                    <error severity="info" message="GET /x has no method (#/paths/~1x/get)" source="outbound.new-operation"/>
+                  </file>
+                </checkstyle>
+                XML,
+            $xml,
+        );
+    }
+
+    #[Test]
+    public function checkstyleEscapesXmlAndDropsControlCharacters(): void
+    {
+        $finding = new Finding(Severity::Info, 'c', "<a href=\"x\"> & 'b'\x01", file: 'a&b.php');
+
+        $xml = FindingReport::render([$finding], 'petstore', 'spec.yaml', ReportFormat::Checkstyle);
+
+        self::assertStringContainsString('<file name="a&amp;b.php">', $xml);
+        self::assertStringContainsString('message="&lt;a href=&quot;x&quot;&gt; &amp; &apos;b&apos;"', $xml);
+    }
+
+    #[Test]
+    public function theCiFormatsPrintFilesRelativeToTheRoot(): void
+    {
+        $finding = new Finding(Severity::Breaking, 'c', 'm', file: '/work/repo/src/Api.php', line: 4);
+
+        self::assertStringStartsWith('::error file=src/Api.php,line=4,title=c::m', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Github, '/work/repo/'));
+        self::assertStringContainsString('<file name="src/Api.php">', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Checkstyle, '/work/repo'));
+        self::assertStringContainsString('/work/repo/src/Api.php', FindingReport::render([$finding], 'x', 's.yaml', ReportFormat::Text, '/work/repo'));
+        self::assertStringStartsWith('::error file=/work/repository/Api.php', FindingReport::render([new Finding(Severity::Breaking, 'c', 'm', file: '/work/repository/Api.php')], 'x', 's.yaml', ReportFormat::Github, '/work/repo'));
+    }
+
+    #[Test]
+    public function checkstyleKeepsTheTextOfInvalidUtf8AsReplacementCharacters(): void
+    {
+        $xml = FindingReport::render([new Finding(Severity::Info, 'c', "bad \xB1 byte")], 'x', 's.yaml', ReportFormat::Checkstyle);
+
+        self::assertStringContainsString('message="bad ', $xml);
+        self::assertStringNotContainsString('message=""', $xml);
+    }
+
+    #[Test]
+    public function checkstyleOfAnEmptyRunHasNoFiles(): void
+    {
+        self::assertSame("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<checkstyle version=\"4.3\">\n</checkstyle>", FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Checkstyle));
+    }
+
     /**
      * @return list<Finding>
      */
     private function findings(): array
     {
         return [
-            new Finding(Severity::Info, 'new-operation', 'GET /x has no method'),
+            new Finding(Severity::Info, 'new-operation', 'GET /x has no method', specPointer: '#/paths/~1x/get'),
             new Finding(Severity::Breaking, 'missing-operation', 'PetApi::find calls GET /p', 'PetApi::find', 'PetApi.php', 12),
             new Finding(Severity::Warning, 'operation-deprecated', 'PetApi::list is deprecated'),
             new Finding(Severity::Breaking, 'body-missing', 'PetApi::add sends no body', 'PetApi::add', 'PetApi.php'),
