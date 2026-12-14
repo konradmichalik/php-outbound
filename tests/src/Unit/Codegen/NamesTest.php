@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\Names;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +22,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Names::class)]
 final class NamesTest extends TestCase
 {
     /**

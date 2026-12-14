@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\Writer;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -34,7 +34,6 @@ use function unlink;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Writer::class)]
 final class WriterTest extends TestCase
 {
     private string $directory;

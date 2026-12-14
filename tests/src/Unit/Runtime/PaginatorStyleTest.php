@@ -16,12 +16,11 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Exception\ApiNotFound;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\Paginator;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ItemDto;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Pagination\PagesApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function array_map;
@@ -42,7 +41,6 @@ require_once __DIR__.'/../Fixtures/PaginationDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Paginator::class)]
 final class PaginatorStyleTest extends TestCase
 {
     private MockTransport $transport;

@@ -29,6 +29,9 @@ final class CountingStateStore implements StateStore
     /** @var list<array{0: string, 1: string}> Operation and key */
     public array $operations = [];
 
+    /** @var array<string, int> Lifetime of the last value set per key */
+    public array $ttls = [];
+
     public function __construct(
         private readonly StateStore $inner = new InMemoryStateStore(),
     ) {}
@@ -43,6 +46,7 @@ final class CountingStateStore implements StateStore
     public function set(string $key, array $value, int $ttl): void
     {
         $this->operations[] = ['set', $key];
+        $this->ttls[$key] = $ttl;
         $this->inner->set($key, $value, $ttl);
     }
 

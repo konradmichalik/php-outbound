@@ -22,7 +22,7 @@ use KonradMichalik\Outbound\Support\SystemClock;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, SwitchableCallContext};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\MyCRMApi;
 use KonradMichalik\Outbound\Value\Setting;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,8 +30,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(RetryPolicy::class)]
-#[CoversClass(RateLimitGuard::class)]
 final class ResilienceTest extends TestCase
 {
     /**

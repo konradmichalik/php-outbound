@@ -20,7 +20,7 @@ use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{IntranetApi, PrivateAddressApi, SmallLimitApi};
 use KonradMichalik\Outbound\Transport\{ProxyAddressClient, SymfonyTransport};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\{MockHttpClient, NoPrivateNetworkHttpClient};
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -34,8 +34,6 @@ require_once __DIR__.'/../Fixtures/SecurityDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(SymfonyTransport::class)]
-#[CoversClass(ProxyAddressClient::class)]
 final class TransportGuardsTest extends TestCase
 {
     /** @var list<array{method: string, url: string, options: array<mixed>}> */

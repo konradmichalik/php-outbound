@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Http;
 use KonradMichalik\Outbound\Enum\QueryStyle;
 use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Http\{HostGuard, LinkHeader, QuerySerializer};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,9 +24,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(QuerySerializer::class)]
-#[CoversClass(HostGuard::class)]
-#[CoversClass(LinkHeader::class)]
 final class HttpTest extends TestCase
 {
     #[Test]
@@ -109,6 +106,75 @@ final class HttpTest extends TestCase
     {
         $this->expectExceptionCode(1794700061);
         HostGuard::check('http://api.example.com/a', 'https://api.example.com', [], false, 'E');
+    }
+
+    #[Test]
+    #[DataProvider('urlsWithoutSchemeOrHost')]
+    public function urlsWithoutSchemeOrHostAreBlockedAsNotAbsolute(string $url): void
+    {
+        $this->expectExceptionCode(1794700060);
+        HostGuard::check($url, 'https://api.example.com', ['api.example.com'], false, 'E');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function urlsWithoutSchemeOrHost(): iterable
+    {
+        yield 'scheme without host' => ['mailto:ops@example.com'];
+        yield 'protocol-relative' => ['//api.example.com/a'];
+        yield 'path only' => ['/a'];
+    }
+
+    /**
+     * @param list<string> $allowedHosts
+     */
+    #[Test]
+    #[DataProvider('spellingsOfAnAllowedHost')]
+    public function schemeHostAndDefaultPortsAreResolvedLikeTheUrlMeansThem(string $url, array $allowedHosts): void
+    {
+        HostGuard::check($url, null, $allowedHosts, true, 'E');
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function spellingsOfAnAllowedHost(): iterable
+    {
+        yield 'upper-case scheme' => ['HTTPS://api.example.com/a', ['api.example.com']];
+        yield 'upper-case entry' => ['https://api.example.com/a', ['API.Example.com']];
+        yield 'upper-case entry with port' => ['https://api.example.com:8443/a', ['API.Example.com:8443']];
+        yield 'https means port 443' => ['https://api.example.com/a', ['api.example.com:443']];
+        yield 'http means port 80' => ['http://api.example.com/a', ['api.example.com:80']];
+        yield 'upper-case http means port 80' => ['HTTP://api.example.com/a', ['api.example.com:80']];
+        yield 'entry without port allows https' => ['https://api.example.com/a', ['api.example.com']];
+        yield 'entry without port allows http' => ['http://api.example.com/a', ['api.example.com']];
+    }
+
+    #[Test]
+    public function aMalformedPortInTheAllowListAllowsNothing(): void
+    {
+        $this->expectExceptionCode(1794700062);
+        HostGuard::check('https://api.example.com:8443/a', null, ['api.example.com:8443x'], false, 'E');
+    }
+
+    #[Test]
+    #[DataProvider('linksToResolve')]
+    public function aLinkIsResolvedAgainstTheUrlItWasFoundIn(string $link, string $current, string $expected): void
+    {
+        self::assertSame($expected, HostGuard::absolute($link, $current));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function linksToResolve(): iterable
+    {
+        yield 'absolute link with upper-case scheme stays as it is' => ['HTTP://cdn.example.com/x', 'https://api.example.com/v1/a', 'HTTP://cdn.example.com/x'];
+        yield 'a scheme inside a relative link does not make it absolute' => ['redirect?u=http://evil.example.org', 'https://api.example.com/v1/a', 'https://api.example.com/v1/redirect?u=http://evil.example.org'];
+        yield 'root-relative link keeps the port' => ['/x', 'https://api.example.com:8443/v1/a', 'https://api.example.com:8443/x'];
+        yield 'query-only link keeps the port' => ['?page=2', 'https://api.example.com:8443/v1/a', 'https://api.example.com:8443/v1/a?page=2'];
     }
 
     #[Test]

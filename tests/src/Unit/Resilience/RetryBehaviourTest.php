@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Runtime\{Dispatcher, Settings};
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ItemsApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/Definitions.php';
@@ -33,7 +33,6 @@ require_once __DIR__.'/../Fixtures/Definitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Dispatcher::class)]
 final class RetryBehaviourTest extends TestCase
 {
     private MockTransport $mock;

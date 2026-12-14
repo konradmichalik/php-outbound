@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Proxy;
 use KonradMichalik\Outbound\Proxy\ProxyGenerator;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Proxy\{ConstantDefaultsApi, ConstantHolder};
 use KonradMichalik\OutboundPetstore\Api\PetApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -25,7 +25,6 @@ use ReflectionClass;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(ProxyGenerator::class)]
 final class ProxyGeneratorTest extends TestCase
 {
     #[Test]

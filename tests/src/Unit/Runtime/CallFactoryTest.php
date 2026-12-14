@@ -16,12 +16,12 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{CallFactory, Settings};
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\{BuilderApi, LimitedApi};
 use KonradMichalik\Outbound\Transport\TransportOptions;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function sys_get_temp_dir;
@@ -36,7 +36,6 @@ require_once __DIR__.'/../Fixtures/RequestBuilderDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(CallFactory::class)]
 final class CallFactoryTest extends TestCase
 {
     #[Test]

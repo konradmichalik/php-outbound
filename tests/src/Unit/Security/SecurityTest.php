@@ -28,7 +28,7 @@ use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{KeyedApi, SiteTokenUrlWithoutHostsApi, SiteUriWithoutHostsResource, StaticHeaderApi, TenantApi};
 use KonradMichalik\Outbound\Transport\{Call, Transport};
-use PHPUnit\Framework\Attributes\{CoversNothing, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -44,7 +44,6 @@ require_once __DIR__.'/../Fixtures/SecurityDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversNothing]
 final class SecurityTest extends TestCase
 {
     protected function setUp(): void

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Auth;
 
-use KonradMichalik\Outbound\Auth\{Authenticator, TokenProvider};
 use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Exception\{ApiUnauthorized, BlockedRequest};
 use KonradMichalik\Outbound\Outbound;
@@ -22,7 +21,7 @@ use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingLogger};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{AbsoluteTokenLoginApi, ConstantFirstFieldLoginApi, EnvBaseLoginApi, TokenLoginApi};
 use KonradMichalik\Outbound\Transport\Call;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 use function array_filter;
@@ -36,8 +35,6 @@ require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(TokenProvider::class)]
-#[CoversClass(Authenticator::class)]
 final class TokenLoginTest extends TestCase
 {
     private const PASSWORD = 'pa55-word-value';

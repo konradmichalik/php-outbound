@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Performance;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\OutboundPetstore\Api\PetApi;
-use PHPUnit\Framework\Attributes\{CoversNothing, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function sprintf;
@@ -30,7 +30,6 @@ use function sprintf;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversNothing]
 final class OverheadTest extends TestCase
 {
     private const RUNS = 300;

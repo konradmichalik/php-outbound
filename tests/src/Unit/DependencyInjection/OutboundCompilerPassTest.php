@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Percent\PercentApi;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi};
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Definition, Reference};
@@ -29,8 +29,6 @@ use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(OutboundCompilerPass::class)]
-#[CoversClass(OutboundServices::class)]
 final class OutboundCompilerPassTest extends TestCase
 {
     private const PETSTORE = __DIR__.'/../../Fixtures/Petstore';

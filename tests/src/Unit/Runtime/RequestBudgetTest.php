@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Runtime\{RequestBudget, Settings};
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,7 +24,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(RequestBudget::class)]
 final class RequestBudgetTest extends TestCase
 {
     #[Test]

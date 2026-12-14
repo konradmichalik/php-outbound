@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Transport;
 
 use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Transport\{Call, SymfonyTransport, TransportOptions};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -26,7 +26,6 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(SymfonyTransport::class)]
 final class SymfonyTransportTest extends TestCase
 {
     /**

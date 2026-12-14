@@ -17,7 +17,7 @@ use DateTimeImmutable;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Normalizer\{Direction, Filter, Label, Priority, Reference};
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/NormalizerDefinitions.php';
@@ -27,7 +27,6 @@ require_once __DIR__.'/../Fixtures/NormalizerDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Normalizer::class)]
 final class NormalizerTest extends TestCase
 {
     /**

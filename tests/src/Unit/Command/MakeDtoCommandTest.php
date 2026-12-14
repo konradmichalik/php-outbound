@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\MakeDtoCommand;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -36,7 +36,6 @@ use function unlink;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(MakeDtoCommand::class)]
 final class MakeDtoCommandTest extends TestCase
 {
     private string $directory;

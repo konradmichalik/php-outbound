@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Format;
 
 use KonradMichalik\Outbound\Format\{Hydra, JsonApi, PlainJson};
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,9 +22,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(JsonApi::class)]
-#[CoversClass(Hydra::class)]
-#[CoversClass(PlainJson::class)]
 final class FormatTest extends TestCase
 {
     #[Test]

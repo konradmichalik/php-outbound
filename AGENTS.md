@@ -34,6 +34,7 @@ Gotchas:
 - `NoPrivateNetworkHttpClient` throws synchronously and needs `symfony/http-foundation`
 - Valinor runs in strict mode: list and array properties need a PHPDoc item type
 - Keep exception codes unique (`1794700xxx`, shared with `typo3-outbound`); `ExceptionCodeUniquenessTest` fails on duplicates
+- Tests carry no `#[CoversClass]`, `#[UsesClass]` or `#[CoversNothing]`. Without them PHPUnit credits everything a test executes, so coverage and mutation testing see every test; with them, tests of other classes (and all `#[CoversNothing]` ones) are invisible to Infection and its score drops
 
 ## Development commands
 

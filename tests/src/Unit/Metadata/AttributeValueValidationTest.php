@@ -15,9 +15,9 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\TokenLogin;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
-use KonradMichalik\Outbound\Metadata\{MetadataFactory, Registry};
+use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures as F;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/InvalidValueDefinitions.php';
@@ -32,7 +32,6 @@ require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(MetadataFactory::class)]
 final class AttributeValueValidationTest extends TestCase
 {
     /**

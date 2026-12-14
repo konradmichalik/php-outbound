@@ -20,7 +20,7 @@ use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel, RecordingT
 use KonradMichalik\Outbound\Value\Deferred;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{OrderDto, OrderStatus, PetDto, PetStatus};
-use PHPUnit\Framework\Attributes\{CoversNothing, Test};
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +31,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversNothing]
 final class PetstoreTest extends TestCase
 {
     private MockTransport $mock;
