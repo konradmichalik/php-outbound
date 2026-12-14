@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Tests\Unit\Contract;
+
+use DateTimeImmutable;
+use KonradMichalik\Outbound\Contract\{TypeKind, TypeParser};
+use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
+use PHPUnit\Framework\TestCase;
+
+/**
+ * TypeParserTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class TypeParserTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{string, TypeKind, bool}>
+     */
+    public static function scalars(): iterable
+    {
+        yield 'int' => ['int', TypeKind::Integer, false];
+        yield 'padded' => [' ?int ', TypeKind::Integer, true];
+        yield 'positive-int' => ['positive-int', TypeKind::Integer, false];
+        yield 'int range' => ['int<0, max>', TypeKind::Integer, false];
+        yield 'float' => ['float', TypeKind::Number, false];
+        yield 'string' => ['string', TypeKind::String, false];
+        yield 'non-empty-string' => ['non-empty-string', TypeKind::String, false];
+        yield 'bool' => ['bool', TypeKind::Boolean, false];
+        yield 'mixed' => ['mixed', TypeKind::Mixed, false];
+        yield 'nullable prefix' => ['?int', TypeKind::Integer, true];
+        yield 'null union' => ['string|null', TypeKind::String, true];
+        yield 'null first' => ['null|string', TypeKind::String, true];
+        yield 'real union' => ['int|string', TypeKind::Mixed, false];
+        yield 'plain array' => ['array', TypeKind::Array, false];
+        yield 'array shape' => ['array{a: int}', TypeKind::Array, false];
+        yield 'date' => [DateTimeImmutable::class, TypeKind::DateTime, false];
+        yield 'enum' => [PetStatus::class, TypeKind::Enum, false];
+        yield 'object' => [PetDto::class, TypeKind::Object, false];
+        yield 'unknown class' => ['Does\\Not\\Exist', TypeKind::Mixed, false];
+    }
+
+    #[Test]
+    #[DataProvider('scalars')]
+    public function parsesKindAndNullability(string $signature, TypeKind $kind, bool $nullable): void
+    {
+        $type = (new TypeParser())->parse($signature);
+
+        self::assertSame($kind, $type->kind);
+        self::assertSame($nullable, $type->nullable);
+    }
+
+    #[Test]
+    public function parsesListsAndMaps(): void
+    {
+        $parser = new TypeParser();
+
+        $list = $parser->parse('list<'.PetDto::class.'>');
+        self::assertSame(TypeKind::List, $list->kind);
+        self::assertSame(TypeKind::Object, $list->items?->kind);
+        self::assertSame(PetDto::class, $list->items->class);
+
+        self::assertSame(TypeKind::List, $parser->parse('non-empty-list<int>')->kind);
+        self::assertSame(TypeKind::List, $parser->parse('array<int>')->kind);
+        self::assertSame(TypeKind::List, $parser->parse('array<int, string>')->kind);
+
+        $map = $parser->parse('array<string, list<int>>');
+        self::assertSame(TypeKind::Map, $map->kind);
+        self::assertSame(TypeKind::List, $map->items?->kind);
+        self::assertSame(TypeKind::Integer, $map->items->items?->kind);
+
+        self::assertTrue($parser->parse('?list<string>')->nullable);
+        self::assertSame(TypeKind::Mixed, $parser->parse('list')->items?->kind);
+        self::assertFalse($parser->parse('list')->items->nullable);
+    }
+}
