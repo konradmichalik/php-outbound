@@ -182,6 +182,31 @@ final class SpecReaderTest extends TestCase
         self::assertSame('pet', $operation->tag);
         self::assertSame(['application/json' => ['$ref' => '#/components/schemas/Pet']], $operation->requestBody?->schemas);
         self::assertSame(['type' => 'object'], $operation->successResponse?->jsonSchema);
+        self::assertFalse($operation->requestBody->required);
+        self::assertSame('#/paths/~1pets/post/responses/201', $operation->successResponse->pointer);
+    }
+
+    #[Test]
+    public function responseSchemaIsTakenFromAnyJsonMediaTypeAndNoContentIsRead(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => [
+            '/a' => ['get' => ['responses' => ['200' => ['content' => ['text/plain' => [], 'application/problem+json; charset=utf-8' => ['schema' => ['type' => 'object']]]]]]],
+            '/b' => ['delete' => ['responses' => ['204' => ['description' => 'gone']]]],
+        ]]);
+
+        self::assertSame(['type' => 'object'], $contract->operations[0]->successResponse?->jsonSchema);
+        self::assertFalse($contract->operations[1]->successResponse?->hasContent);
+        self::assertSame('#/paths/~1b/delete/responses/204', $contract->operations[1]->successResponse->pointer);
+    }
+
+    #[Test]
+    public function requestBodyReportsWhetherItIsRequired(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => ['post' => [
+            'requestBody' => ['required' => true, 'content' => ['application/json' => []]],
+        ]]]]);
+
+        self::assertTrue($contract->operations[0]->requestBody?->required);
     }
 
     #[Test]

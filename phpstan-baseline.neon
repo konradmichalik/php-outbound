@@ -313,7 +313,7 @@ parameters:
 			path: src/Spec/SpecReader.php
 
 		-
-			message: '#^Class cognitive complexity is 64, keep it under 40$#'
+			message: '#^Class cognitive complexity is 68, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php
@@ -321,12 +321,6 @@ parameters:
 		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 17, keep it under 10$#'
 			identifier: complexity.functionLike
-			count: 1
-			path: src/Spec/SpecReader.php
-
-		-
-			message: '#^Parameter \#1 \$jsonSchema of class KonradMichalik\\Outbound\\Spec\\SpecResponse constructor expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Spec/SpecReader.php
 

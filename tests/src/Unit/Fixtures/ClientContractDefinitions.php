@@ -16,6 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract;
 use DateInterval;
 use KonradMichalik\Outbound\Attribute\{Connection, Get, MapKeys, Query, Resource};
 use KonradMichalik\Outbound\Enum\KeyCase;
+use KonradMichalik\Outbound\Format\JsonApi;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\{BaseShape, Label};
 use KonradMichalik\Outbound\Value\{Decimal, Deferred, Iri, Setting};
 
@@ -117,4 +118,39 @@ interface ShapesApi extends TrailingSlashApi
      */
     #[Get('/indexed')]
     public function indexed(#[Query] array $byIndex): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(name: 'envelope', baseUri: 'https://api.example.com')]
+interface EnvelopeApi {}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource('/env')]
+interface EnvelopeItemsApi extends EnvelopeApi
+{
+    #[Get('/plain')]
+    public function plain(): string;
+
+    #[Get('/wrapped', unwrap: 'data')]
+    public function wrapped(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(name: 'jsonapi', baseUri: 'https://api.example.com', format: new JsonApi())]
+interface JsonApiConnection {}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource('/items')]
+interface JsonApiItemsApi extends JsonApiConnection
+{
+    #[Get]
+    public function item(): string;
 }

@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Spec;
 /**
  * SpecResponse.
  *
- * The first successful response of an operation (200, 201 or 202).
+ * The first successful response of an operation (200, 201, 202 or 204).
  *
  * @internal
  *
@@ -30,5 +30,6 @@ final readonly class SpecResponse
     public function __construct(
         public ?array $jsonSchema,
         public bool $hasContent,
+        public string $pointer = '',
     ) {}
 }

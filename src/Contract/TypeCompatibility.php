@@ -19,10 +19,12 @@ use function in_array;
  * TypeCompatibility.
  *
  * Whether what a client declares fits what a spec declares. Kinds must be
- * equal, with a few exceptions: `mixed` fits everything, an untyped array fits
- * lists, maps and objects, and strings, enums and dates travel as strings. The
- * client is the sender, so an integer fits a number but a float does not fit an
- * integer. Objects fit each other here, their properties are compared with the DTO rules.
+ * equal, with a few exceptions: `mixed` fits everything, an untyped array and an
+ * object fit each other, an untyped array also fits lists and maps, and strings,
+ * enums and dates travel as strings. The sender decides the direction: an
+ * integer fits a number but a float does not fit an integer. A request is sent by the client (`matches`), a response by
+ * the spec (`accepts`). Objects fit each other here, their properties are
+ * compared with the DTO rules.
  *
  * @internal
  *
@@ -32,31 +34,47 @@ final class TypeCompatibility
 {
     private const COLLECTIONS = [TypeKind::List, TypeKind::Map, TypeKind::Array];
 
+    /**
+     * A value the client sends is what the spec expects.
+     */
     public static function matches(ContractType $client, ContractType $spec): bool
     {
-        $a = $client->kind;
-        $b = $spec->kind;
+        return self::fits($client, $spec);
+    }
+
+    /**
+     * A value the spec responds with is what the client expects.
+     */
+    public static function accepts(ContractType $client, ContractType $spec): bool
+    {
+        return self::fits($spec, $client);
+    }
+
+    private static function fits(ContractType $sent, ContractType $received): bool
+    {
+        $a = $sent->kind;
+        $b = $received->kind;
 
         return match (true) {
             TypeKind::Mixed === $a, TypeKind::Mixed === $b => true,
-            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($client, $spec),
+            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received),
             $a === $b => true,
             TypeKind::Integer === $a && TypeKind::Number === $b => true,
-            TypeKind::Array === $a && TypeKind::Object === $b => true,
+            TypeKind::Array === $a && TypeKind::Object === $b, TypeKind::Object === $a && TypeKind::Array === $b => true,
             default => (TypeKind::String === $a && in_array($b, [TypeKind::Enum, TypeKind::DateTime], true))
                 || (TypeKind::String === $b && in_array($a, [TypeKind::Enum, TypeKind::DateTime], true)),
         };
     }
 
-    private static function collections(ContractType $client, ContractType $spec): bool
+    private static function collections(ContractType $sent, ContractType $received): bool
     {
-        if (TypeKind::Array === $client->kind || TypeKind::Array === $spec->kind) {
+        if (TypeKind::Array === $sent->kind || TypeKind::Array === $received->kind) {
             return true;
         }
-        if ($client->kind !== $spec->kind) {
+        if ($sent->kind !== $received->kind) {
             return false;
         }
 
-        return null === $client->items || null === $spec->items || self::matches($client->items, $spec->items);
+        return null === $sent->items || null === $received->items || self::fits($sent->items, $received->items);
     }
 }

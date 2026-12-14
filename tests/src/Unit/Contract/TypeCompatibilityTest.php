@@ -41,7 +41,7 @@ final class TypeCompatibilityTest extends TestCase
         yield 'integer against number' => [$integer, $number, true];
         yield 'number against integer' => [$number, $integer, false];
         yield 'array against object' => [$array, new ContractType(TypeKind::Object), true];
-        yield 'object against array' => [new ContractType(TypeKind::Object), $array, false];
+        yield 'object against array' => [new ContractType(TypeKind::Object), $array, true];
         yield 'string against integer' => [$string, $integer, false];
         yield 'mixed on the client' => [$mixed, $integer, true];
         yield 'mixed in the spec' => [$integer, $mixed, true];
@@ -58,6 +58,21 @@ final class TypeCompatibilityTest extends TestCase
         yield 'list without items' => [new ContractType(TypeKind::List), new ContractType(TypeKind::List, items: $string), true];
         yield 'objects pair later' => [new ContractType(TypeKind::Object, class: self::class), new ContractType(TypeKind::Object, ref: '#/x'), true];
         yield 'object against string' => [new ContractType(TypeKind::Object, class: self::class), $string, false];
+    }
+
+    #[Test]
+    public function aResponseIsReadInTheOppositeDirection(): void
+    {
+        $integer = new ContractType(TypeKind::Integer);
+        $number = new ContractType(TypeKind::Number);
+        $object = new ContractType(TypeKind::Object);
+        $array = new ContractType(TypeKind::Array);
+
+        self::assertTrue(TypeCompatibility::accepts($number, $integer));
+        self::assertFalse(TypeCompatibility::accepts($integer, $number));
+        self::assertTrue(TypeCompatibility::accepts($array, $object));
+        self::assertTrue(TypeCompatibility::accepts($object, $array));
+        self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::List, items: $integer), new ContractType(TypeKind::List, items: $number)));
     }
 
     #[Test]
