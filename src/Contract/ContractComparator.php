@@ -88,7 +88,7 @@ final class ContractComparator
         $findings = [];
         foreach ($candidates as $candidate) {
             if ($candidate->deprecated) {
-                $findings[] = new Finding(Severity::Warning, 'operation-deprecated', sprintf('%s calls %s %s, deprecated in the spec', $operation->symbol, $operation->httpMethod, $path), $operation->symbol, $operation->file, $operation->line, $candidate->pointer);
+                $findings[] = new Finding(Severity::Warning, 'operation-deprecated', sprintf('%s calls %s %s, deprecated in the spec', $operation->symbol, $operation->httpMethod, $path), $operation->symbol, $operation->file, $operation->line, $candidate->pointer, $operation->interface);
             }
         }
 
@@ -137,7 +137,7 @@ final class ContractComparator
             $message .= sprintf('; probably replaced by %s', $successor);
         }
 
-        return new Finding(Severity::Breaking, 'missing-operation', $message, $operation->symbol, $operation->file, $operation->line);
+        return new Finding(Severity::Breaking, 'missing-operation', $message, $operation->symbol, $operation->file, $operation->line, null, $operation->interface);
     }
 
     /**

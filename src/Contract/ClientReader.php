@@ -69,12 +69,17 @@ final class ClientReader
         $this->enums = [];
 
         $operations = [];
+        $ignores = IgnoreReader::read(new ReflectionClass($connection->interface), $connection->interface, null, true);
         foreach ($registry->interfaces() as $interface) {
             if ($registry->connectionOf($interface)->name !== $connectionName) {
                 continue;
             }
+            if ($interface !== $connection->interface) {
+                $ignores = [...$ignores, ...IgnoreReader::read(new ReflectionClass($interface), $interface, null)];
+            }
             foreach ($registry->endpointsOf($interface) as $endpoint) {
                 $operations[] = $this->operation($endpoint, !$connection->definition->format instanceof PlainJson);
+                $ignores = [...$ignores, ...IgnoreReader::read(new ReflectionMethod($endpoint->interface, $endpoint->method), $interface, $endpoint->method)];
             }
         }
 
@@ -87,6 +92,7 @@ final class ClientReader
             $operations,
             $this->objects,
             $this->enums,
+            [...$ignores, ...IgnoreReader::ofTypes($this->objects, $this->enums)],
         );
     }
 
@@ -106,6 +112,7 @@ final class ClientReader
             $this->returnType($endpoint),
             $endpoint->mapKeys->map ?? [],
             $envelopeFormat || null !== $endpoint->verb->unwrap,
+            $endpoint->interface,
         );
     }
 

@@ -193,6 +193,8 @@ final class ObjectRulesTest extends TestCase
 
         self::assertSame(['property-nullable'], $this->codes($response));
         self::assertSame('Items are string, the spec allows null', $response[0]->message);
+        self::assertSame('PetDto::$tags', $response[0]->symbol);
+        self::assertSame(self::dto([])->class, $response[0]->class);
         self::assertSame('#/s/properties/tags/items', $response[0]->specPointer);
         self::assertSame(['property-nullable'], $this->codes($request));
         self::assertSame([], $this->check(Direction::Response, self::dto([$list]), $plainItems));

@@ -186,7 +186,7 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 | `--allow-private-network` | Let a `--spec` URL point into a private network, such as `localhost` or an intranet host. Without it such a URL is refused |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
-Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
+Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does or when a `#[SpecIgnore]` covers nothing any more, and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
 
 It pairs each method with the spec operation of the same verb and path and checks the operation, its parameters, request body and success response, and the DTOs and enums they lead to. Only the connection's own interfaces count. Spec servers on a path or operation, path items as `$ref` and `oneOf`, `anyOf` and `allOf` schemas are not followed; a composed schema is reported as `not-checked`.
 
@@ -211,6 +211,8 @@ In GitHub Actions, `--format=github` turns every finding into an annotation of t
 # <console> is the console of the framework that registers the commands
 - run: <console> outbound:spec:check petstore --spec=openapi.yaml --format=github
 ```
+
+Differences you accept are marked with [`#[SpecIgnore]`](attributes.md#specignore). Ignored findings no longer count towards `--fail-on`, the summary says how many there were (`1 breaking, 0 warning, 0 info, 2 ignored.`, `summary.ignored` in JSON). An ignore that covers nothing any more is reported as a `stale-ignore` warning and fails the run with exit code 1 whatever `--fail-on` says, so exceptions do not outlive the difference.
 
 `--format=checkstyle` writes Checkstyle XML, one `file` per PHP file. Findings without a PHP file are listed under the spec file, with the spec pointer in the message.
 

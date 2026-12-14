@@ -20,6 +20,7 @@ use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, EnvelopeItemsApi, JsonApiItemsApi, Mood, PingApi, Promoted, ShapesApi, TownsApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\{IgnoresApi, LevelEnum, ThingApi, ThingDto};
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{CategoryDto, PetDto, PetStatus, TagDto};
 use PHPUnit\Framework\Attributes\Test;
@@ -31,6 +32,7 @@ use function array_slice;
 
 require_once __DIR__.'/../Fixtures/ClientContractBase.php';
 require_once __DIR__.'/../Fixtures/ClientContractDefinitions.php';
+require_once __DIR__.'/../Fixtures/SpecIgnoreDefinitions.php';
 
 /**
  * ClientReaderTest.
@@ -289,6 +291,34 @@ final class ClientReaderTest extends TestCase
             'wrapped' => $plain[1]->unwrapped,
         ]);
         self::assertTrue($jsonApi[0]->unwrapped);
+    }
+
+    #[Test]
+    public function readsTheIgnoresOfInterfaceMethodDtoPropertyAndEnum(): void
+    {
+        $rules = (new ClientReader())->read(Registry::build([ThingApi::class]), 'ignores')->ignores;
+        $byTarget = [];
+        foreach ($rules as $rule) {
+            $byTarget[$rule->class.'::'.($rule->member ?? '')] = $rule;
+        }
+
+        $connection = $byTarget[IgnoresApi::class.'::'];
+        self::assertTrue($connection->spec);
+        self::assertSame(['new-operation'], $connection->codes);
+        self::assertSame('the spec has more', $connection->reason);
+
+        $method = $byTarget[ThingApi::class.'::all'];
+        self::assertFalse($method->spec);
+        self::assertSame(['missing-operation'], $method->codes);
+        self::assertNotNull($method->line);
+
+        $property = $byTarget[ThingDto::class.'::$count'];
+        self::assertSame(['property-type'], $property->codes);
+        self::assertSame('legacy field', $property->reason);
+
+        $enum = $byTarget[LevelEnum::class.'::'];
+        self::assertSame([], $enum->codes);
+        self::assertFalse($enum->spec);
     }
 
     private function shapes(): ClientContract

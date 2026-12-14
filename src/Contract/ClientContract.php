@@ -31,6 +31,7 @@ final readonly class ClientContract
      * @param list<ContractOperation>             $operations
      * @param array<class-string, ContractObject> $objects
      * @param array<class-string, ContractEnum>   $enums
+     * @param list<IgnoreRule>                    $ignores
      */
     public function __construct(
         public string $connection,
@@ -39,5 +40,6 @@ final readonly class ClientContract
         public array $operations,
         public array $objects,
         public array $enums,
+        public array $ignores = [],
     ) {}
 }
