@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Spec;
 
+use function array_combine;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function dirname;
 use function explode;
@@ -23,6 +26,7 @@ use function is_string;
 use function preg_replace_callback;
 use function sprintf;
 use function str_starts_with;
+use function strval;
 use function substr;
 
 /**
@@ -46,18 +50,19 @@ final class SpecReader
      */
     public function read(array $spec): SpecContract
     {
-        $title = is_string($spec['info']['title'] ?? null) ? $spec['info']['title'] : null;
+        $title = self::dig($spec, 'info')['title'] ?? null;
+        $title = is_string($title) ? $title : null;
 
         $schemas = [];
-        foreach ((array) ($spec['components']['schemas'] ?? []) as $name => $schema) {
+        foreach (self::dig($spec, 'components', 'schemas') as $name => $schema) {
             if (is_array($schema)) {
-                $schemas[$name] = $schema;
+                $schemas[$name] = self::stringKeys($schema);
             }
         }
         $securitySchemes = [];
-        foreach ((array) ($spec['components']['securitySchemes'] ?? []) as $name => $scheme) {
+        foreach (self::dig($spec, 'components', 'securitySchemes') as $name => $scheme) {
             if (is_array($scheme)) {
-                $securitySchemes[$name] = $this->securityScheme($scheme);
+                $securitySchemes[$name] = $this->securityScheme(self::stringKeys($scheme));
             }
         }
 
@@ -94,11 +99,45 @@ final class SpecReader
     }
 
     /**
+     * @param array<mixed> $data
+     *
+     * @return array<string, mixed> the nested array under the keys, empty when any step is missing or not an array
+     */
+    private static function dig(array $data, string ...$keys): array
+    {
+        foreach ($keys as $key) {
+            $data = $data[$key] ?? null;
+            if (!is_array($data)) {
+                return [];
+            }
+        }
+
+        return self::stringKeys($data);
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function stringKeys(array $data): array
+    {
+        return array_combine(array_map(strval(...), array_keys($data)), $data);
+    }
+
+    private static function firstString(mixed $list): ?string
+    {
+        $first = is_array($list) ? ($list[0] ?? null) : null;
+
+        return is_string($first) ? $first : null;
+    }
+
+    /**
      * @param array<string, mixed> $scheme
      */
     private function securityScheme(array $scheme): SpecSecurityScheme
     {
-        $tokenUrl = $scheme['flows']['clientCredentials']['tokenUrl'] ?? null;
+        $tokenUrl = self::dig($scheme, 'flows', 'clientCredentials')['tokenUrl'] ?? null;
 
         return new SpecSecurityScheme(
             is_string($scheme['type'] ?? null) ? $scheme['type'] : 'unknown',
@@ -132,7 +171,7 @@ final class SpecReader
                     (string) $path,
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
-                    is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
+                    self::firstString($operation['tags'] ?? null) ?? 'default',
                     $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? []), dirname($pointer), $pointer),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? []), $pointer),
@@ -185,7 +224,7 @@ final class SpecReader
                 $parameter['name'],
                 $parameter['in'],
                 'path' === $parameter['in'] || true === ($parameter['required'] ?? false),
-                (array) ($parameter['schema'] ?? []),
+                self::stringKeys((array) ($parameter['schema'] ?? [])),
                 is_string($style) ? $style : '',
                 is_bool($parameter['explode'] ?? null) ? $parameter['explode'] : null,
                 sprintf('%s/parameters/%d', $parent, $index),
@@ -205,9 +244,9 @@ final class SpecReader
             return null;
         }
         $schemas = [];
-        foreach ($body['content'] as $type => $media) {
+        foreach (self::stringKeys($body['content']) as $type => $media) {
             if (is_array($media)) {
-                $schemas[$type] = (array) ($media['schema'] ?? []);
+                $schemas[$type] = self::stringKeys((array) ($media['schema'] ?? []));
             }
         }
 

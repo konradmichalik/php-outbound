@@ -23,7 +23,6 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
-use function is_string;
 use function sprintf;
 
 /**
@@ -71,15 +70,15 @@ final class SpecCheckCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $failOn = Severity::tryFrom(self::text($input->getOption('fail-on')));
-        $format = ReportFormat::tryFrom(self::text($input->getOption('format')));
-        $server = self::text($input->getOption('server'));
-        $source = self::text($input->getOption('spec'));
+        $failOn = Severity::tryFrom(OptionText::of($input->getOption('fail-on')));
+        $format = ReportFormat::tryFrom(OptionText::of($input->getOption('format')));
+        $server = OptionText::of($input->getOption('server'));
+        $source = OptionText::of($input->getOption('spec'));
         if (null === $failOn || null === $format || 1 !== preg_match('/^\d+$/D', $server) || '' === $source) {
             return $this->fail($output, 'Give --spec, --fail-on as breaking, warning or info, --format as text, json, github or checkstyle and --server as a number.');
         }
 
-        $connection = self::text($input->getArgument('connection'));
+        $connection = OptionText::of($input->getArgument('connection'));
         try {
             $spec = (new SpecReader())->read((new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($source));
             $client = (new ClientReader())->read($this->registry, $connection);
@@ -101,11 +100,6 @@ final class SpecCheckCommand extends Command
         }
 
         return Command::SUCCESS;
-    }
-
-    private static function text(mixed $value): string
-    {
-        return is_string($value) ? $value : '';
     }
 
     private function fail(OutputInterface $output, string $message): int
