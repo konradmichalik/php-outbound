@@ -29,7 +29,7 @@ final class SpecReaderTest extends TestCase
     {
         $contract = (new SpecReader())->read([
             'info' => ['title' => 'Shop'],
-            'servers' => [['url' => 'https://shop.test/v1']],
+            'servers' => [['url' => 'https://shop.test/v1'], ['url' => 'https://eu.shop.test/v1'], ['description' => 'no url'], 'broken'],
             'components' => ['securitySchemes' => [
                 'key' => ['type' => 'apiKey', 'in' => 'query', 'name' => 'k'],
                 'oauth' => ['type' => 'oauth2', 'flows' => ['clientCredentials' => ['tokenUrl' => 'https://shop.test/token']]],
@@ -38,10 +38,20 @@ final class SpecReaderTest extends TestCase
         ]);
 
         self::assertSame('Shop', $contract->title);
-        self::assertSame('https://shop.test/v1', $contract->serverUrl);
+        self::assertSame(['https://shop.test/v1', 'https://eu.shop.test/v1'], $contract->serverUrls);
         self::assertSame(['key', 'oauth'], array_keys($contract->securitySchemes));
         self::assertSame('query', $contract->securitySchemes['key']->in);
         self::assertSame('https://shop.test/token', $contract->securitySchemes['oauth']->clientCredentialsTokenUrl);
+    }
+
+    #[Test]
+    public function fillsServerVariablesWithTheirDefaults(): void
+    {
+        $contract = (new SpecReader())->read(['servers' => [
+            ['url' => 'https://{env}.shop.test/{version}/{other}', 'variables' => ['env' => ['default' => 'eu'], 'version' => ['default' => 'v2'], 'other' => 'broken']],
+        ]]);
+
+        self::assertSame(['https://eu.shop.test/v2/{other}'], $contract->serverUrls);
     }
 
     #[Test]
@@ -50,7 +60,7 @@ final class SpecReaderTest extends TestCase
         $contract = (new SpecReader())->read([]);
 
         self::assertNull($contract->title);
-        self::assertNull($contract->serverUrl);
+        self::assertSame([], $contract->serverUrls);
         self::assertSame([], $contract->operations);
     }
 
@@ -106,6 +116,29 @@ final class SpecReaderTest extends TestCase
         ]]]);
 
         self::assertSame(['limit', 'offset', 'sort'], array_map(static fn ($parameter) => $parameter->name, $contract->operations[0]->parameters));
+    }
+
+    #[Test]
+    public function readsDeprecationAndJsonPointerOfAnOperation(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets/{id}' => [
+            'get' => ['deprecated' => true],
+            'delete' => ['deprecated' => 'yes'],
+            'put' => [],
+        ]]]);
+
+        self::assertSame(['#/paths/~1pets~1{id}/get', '#/paths/~1pets~1{id}/put', '#/paths/~1pets~1{id}/delete'], array_map(static fn ($operation) => $operation->pointer, $contract->operations));
+        self::assertTrue($contract->operations[0]->deprecated);
+        self::assertFalse($contract->operations[1]->deprecated);
+        self::assertFalse($contract->operations[2]->deprecated);
+    }
+
+    #[Test]
+    public function escapesTildesInThePointer(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/a~b' => ['get' => []]]]);
+
+        self::assertSame('#/paths/~1a~0b/get', $contract->operations[0]->pointer);
     }
 
     #[Test]

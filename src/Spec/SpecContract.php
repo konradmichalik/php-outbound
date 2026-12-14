@@ -27,13 +27,14 @@ namespace KonradMichalik\Outbound\Spec;
 final readonly class SpecContract
 {
     /**
+     * @param list<string>                           $serverUrls
      * @param array<array-key, array<string, mixed>> $schemas
      * @param array<array-key, SpecSecurityScheme>   $securitySchemes
      * @param list<SpecOperation>                    $operations
      */
     public function __construct(
         public ?string $title,
-        public ?string $serverUrl,
+        public array $serverUrls,
         public array $schemas,
         public array $securitySchemes,
         public array $operations,

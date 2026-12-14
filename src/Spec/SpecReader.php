@@ -19,7 +19,9 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function preg_replace_callback;
 use function sprintf;
+use function str_replace;
 use function str_starts_with;
 use function substr;
 
@@ -44,8 +46,6 @@ final class SpecReader
      */
     public function read(array $spec): SpecContract
     {
-        $servers = (array) ($spec['servers'] ?? []);
-        $url = is_array($servers[0] ?? null) && is_string($servers[0]['url'] ?? null) ? $servers[0]['url'] : null;
         $title = is_string($spec['info']['title'] ?? null) ? $spec['info']['title'] : null;
 
         $schemas = [];
@@ -61,7 +61,36 @@ final class SpecReader
             }
         }
 
-        return new SpecContract($title, $url, $schemas, $securitySchemes, $this->operations($spec));
+        return new SpecContract($title, $this->serverUrls($spec), $schemas, $securitySchemes, $this->operations($spec));
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return list<string>
+     */
+    private function serverUrls(array $spec): array
+    {
+        $urls = [];
+        foreach ((array) ($spec['servers'] ?? []) as $server) {
+            if (is_array($server) && is_string($server['url'] ?? null)) {
+                $urls[] = $this->withDefaults($server['url'], (array) ($server['variables'] ?? []));
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
+     * @param array<mixed> $variables
+     */
+    private function withDefaults(string $url, array $variables): string
+    {
+        return (string) preg_replace_callback(
+            '/\{([^{}]+)\}/',
+            static fn (array $match): string => is_array($variables[$match[1]] ?? null) && is_string($variables[$match[1]]['default'] ?? null) ? $variables[$match[1]]['default'] : $match[0],
+            $url,
+        );
     }
 
     /**
@@ -106,6 +135,8 @@ final class SpecReader
                     $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
+                    true === ($operation['deprecated'] ?? false),
+                    sprintf('#/paths/%s/%s', str_replace(['~', '/'], ['~0', '~1'], (string) $path), $method),
                 );
             }
         }

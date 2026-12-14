@@ -88,7 +88,7 @@ final class OpenApiGenerator
     private function base(string $base): string
     {
         $contract = $this->contract();
-        $url = $contract->serverUrl ?? 'https://api.example.com';
+        $url = $contract->serverUrls[0] ?? 'https://api.example.com';
         $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s)]', var_export($url, true))];
         foreach ($contract->securitySchemes as $name => $scheme) {
             $key = $this->connection.'.'.Names::camel((string) $name);
@@ -227,7 +227,7 @@ final class OpenApiGenerator
 
     private function contract(): SpecContract
     {
-        return $this->contract ?? new SpecContract(null, null, [], [], []);
+        return $this->contract ?? new SpecContract(null, [], [], [], []);
     }
 
     private function nullable(string $type): string
