@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Resilience\InMemoryStateStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\OutboundPetstore\Api\StoreApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -27,9 +27,6 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(DebugCommand::class)]
-#[CoversClass(LintCommand::class)]
-#[CoversClass(HealthCommand::class)]
 final class CommandsTest extends TestCase
 {
     #[Test]

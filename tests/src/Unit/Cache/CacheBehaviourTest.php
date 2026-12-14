@@ -24,7 +24,7 @@ use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingTagReporter};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{CatalogApi, DotInTagApi, FloatPlaceholderApi, ItemDto, NullablePlaceholderApi, ProductsApi, SearchApi, Shelf, UnknownPlaceholderApi};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -36,8 +36,6 @@ require_once __DIR__.'/../Fixtures/CacheDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(\KonradMichalik\Outbound\Runtime\CacheLayer::class)]
-#[CoversClass(CacheTags::class)]
 final class CacheBehaviourTest extends TestCase
 {
     private MockTransport $mock;

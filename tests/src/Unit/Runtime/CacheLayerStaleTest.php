@@ -16,11 +16,10 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Exception\{ApiNotFound, ApiUnavailable};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\CacheLayer;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingResponseCache, RecordingTagReporter};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience\DocumentApi;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 use function sys_get_temp_dir;
@@ -35,7 +34,6 @@ require_once __DIR__.'/../Fixtures/ResilienceDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(CacheLayer::class)]
 final class CacheLayerStaleTest extends TestCase
 {
     private const TEXT = ['content-type' => 'text/plain'];

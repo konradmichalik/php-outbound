@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Context;
 use KonradMichalik\Outbound\Context\{StaticCallContext, ValueResolver};
 use KonradMichalik\Outbound\Exception\MissingContext;
 use KonradMichalik\Outbound\Value\{Env, Secret, Setting};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,7 +24,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(ValueResolver::class)]
 final class ValueResolverTest extends TestCase
 {
     protected function tearDown(): void

@@ -15,11 +15,10 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{Dispatcher, Execution};
 use KonradMichalik\Outbound\Tests\Support\{BodyRecordingTransport, FakeClock};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience\UploadApi;
 use KonradMichalik\Outbound\Value\FilePart;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -38,8 +37,6 @@ require_once __DIR__.'/../Fixtures/ResilienceDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Dispatcher::class)]
-#[CoversClass(Execution::class)]
 final class MultipartRetryTest extends TestCase
 {
     #[Test]

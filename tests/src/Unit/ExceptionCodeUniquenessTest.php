@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit;
 
-use PHPUnit\Framework\Attributes\{CoversNothing, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -26,7 +26,6 @@ use function count;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversNothing]
 final class ExceptionCodeUniquenessTest extends TestCase
 {
     #[Test]

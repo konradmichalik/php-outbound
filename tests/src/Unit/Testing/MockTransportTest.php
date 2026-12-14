@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Testing;
 
 use KonradMichalik\Outbound\Http\RequestSpec;
-use KonradMichalik\Outbound\Testing\{MockExpectation, MockTransport};
+use KonradMichalik\Outbound\Testing\{MockTransport};
 use KonradMichalik\Outbound\Transport\{Call, TransportOptions};
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi};
 use LogicException;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -28,8 +28,6 @@ use Symfony\Component\HttpClient\Exception\TransportException;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(MockTransport::class)]
-#[CoversClass(MockExpectation::class)]
 final class MockTransportTest extends TestCase
 {
     #[Test]

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Support;
 
 use KonradMichalik\Outbound\Support\Redactor;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +22,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Redactor::class)]
 final class RedactorTest extends TestCase
 {
     #[Test]

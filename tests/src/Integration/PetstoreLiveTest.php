@@ -17,7 +17,7 @@ use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi};
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
-use PHPUnit\Framework\Attributes\{CoversNothing, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,7 +28,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversNothing]
 final class PetstoreLiveTest extends TestCase
 {
     protected function setUp(): void

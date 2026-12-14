@@ -16,11 +16,11 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Resilience\InMemoryStateStore;
-use KonradMichalik\Outbound\Runtime\{ConventionObserver, Dispatcher};
+use KonradMichalik\Outbound\Runtime\{ConventionObserver};
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, WarningLogger};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\ResultApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 use function sys_get_temp_dir;
@@ -32,8 +32,6 @@ require_once __DIR__.'/../Fixtures/ResultDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(ConventionObserver::class)]
-#[CoversClass(Dispatcher::class)]
 final class ConventionObserverTest extends TestCase
 {
     private InMemoryStateStore $store;

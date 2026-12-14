@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
 use KonradMichalik\Outbound\Metadata\Registry;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -28,8 +28,6 @@ use function strlen;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(OpenApiGenerator::class)]
-#[CoversClass(DtoGenerator::class)]
 final class CodegenTest extends TestCase
 {
     #[Test]

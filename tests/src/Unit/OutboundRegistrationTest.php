@@ -14,13 +14,12 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit;
 
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
-use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{ExtendsWithEndpointsApi, ItemsApi, LazyChildApi, LazyGuardedApi, LazyParentApi, LazyPlainApi, OrphanApi, SharedNameOneApi, SharedNameTwoApi, WithEndpointsApi};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -32,8 +31,6 @@ require_once __DIR__.'/Fixtures/LazyDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Outbound::class)]
-#[CoversClass(Registry::class)]
 final class OutboundRegistrationTest extends TestCase
 {
     #[Test]

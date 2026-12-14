@@ -16,16 +16,15 @@ namespace KonradMichalik\Outbound\Tests\Unit\Http;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Context\StaticCallContext;
 use KonradMichalik\Outbound\Exception\BlockedRequest;
-use KonradMichalik\Outbound\Http\{RequestBuilder, RequestSpec};
+use KonradMichalik\Outbound\Http\{RequestSpec};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{CallFactory, EndpointInvoker};
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\BuilderApi;
 use KonradMichalik\Outbound\Transport\{Call, Transport};
 use KonradMichalik\Outbound\Value\FilePart;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -52,10 +51,6 @@ require_once __DIR__.'/../Fixtures/RequestBuilderDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(RequestBuilder::class)]
-#[CoversClass(CallFactory::class)]
-#[CoversClass(EndpointInvoker::class)]
-#[CoversClass(Outbound::class)]
 final class RequestBuilderTest extends TestCase
 {
     private MockTransport $transport;

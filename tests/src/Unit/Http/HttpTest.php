@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Http;
 use KonradMichalik\Outbound\Enum\QueryStyle;
 use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Http\{HostGuard, LinkHeader, QuerySerializer};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,9 +24,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(QuerySerializer::class)]
-#[CoversClass(HostGuard::class)]
-#[CoversClass(LinkHeader::class)]
 final class HttpTest extends TestCase
 {
     #[Test]

@@ -17,11 +17,10 @@ use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Exception\{ApiUnauthorized, ApiUnavailable};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\Dispatcher;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{ItemsApi, LimitedApi, LimitedOAuthApi};
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/Definitions.php';
@@ -34,7 +33,6 @@ require_once __DIR__.'/../Fixtures/RetryGuardDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Dispatcher::class)]
 final class RetryGuardsTest extends TestCase
 {
     #[Test]

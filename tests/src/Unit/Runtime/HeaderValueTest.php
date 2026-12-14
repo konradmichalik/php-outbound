@@ -13,15 +13,13 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 
-use KonradMichalik\Outbound\Context\ValueResolver;
 use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\Dispatcher;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\StaticHeaderApi;
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -36,9 +34,6 @@ require_once __DIR__.'/../Fixtures/SecurityDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Dispatcher::class)]
-#[CoversClass(SymfonyTransport::class)]
-#[CoversClass(ValueResolver::class)]
 final class HeaderValueTest extends TestCase
 {
     /** @var list<mixed> */

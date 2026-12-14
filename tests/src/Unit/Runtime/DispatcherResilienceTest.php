@@ -16,12 +16,12 @@ namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 use KonradMichalik\Outbound\Exception\{ApiRateLimited, ApiTransportFailed, ApiUnauthorized, ApiUnavailable};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\{CacheLayer, Dispatcher, Execution, Settings};
+use KonradMichalik\Outbound\Runtime\{Settings};
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Resilience\{DocumentApi, FlakyApi, RefreshApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\ResultApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 use function array_filter;
@@ -40,9 +40,6 @@ require_once __DIR__.'/../Fixtures/ResultDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(Dispatcher::class)]
-#[CoversClass(CacheLayer::class)]
-#[CoversClass(Execution::class)]
 final class DispatcherResilienceTest extends TestCase
 {
     private const TEXT = ['content-type' => 'text/plain'];

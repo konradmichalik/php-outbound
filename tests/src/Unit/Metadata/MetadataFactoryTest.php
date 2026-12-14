@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{Naming, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{BodyOnGetApi, ByReferenceApi, CachedCatalogApi, CachedPostApi, DuplicatePathApi, ExtendsWithEndpointsApi, GeneratorApi, InsecureApi, ItemDto, ItemsApi, NeverReturnApi, NoRoleApi, NullablePathApi, OrphanApi, PaginateWithoutIterableApi, UnboundPlaceholderApi, UntypedPathApi};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/Definitions.php';
@@ -27,9 +27,6 @@ require_once __DIR__.'/../Fixtures/GeneratorDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(\KonradMichalik\Outbound\Metadata\MetadataFactory::class)]
-#[CoversClass(Registry::class)]
-#[CoversClass(Naming::class)]
 final class MetadataFactoryTest extends TestCase
 {
     #[Test]

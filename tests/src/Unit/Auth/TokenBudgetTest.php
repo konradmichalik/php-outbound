@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Auth;
 
-use KonradMichalik\Outbound\Auth\TokenProvider;
 use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Exception\{ApiTransportFailed, ApiUnauthorized};
 use KonradMichalik\Outbound\Outbound;
@@ -21,7 +20,7 @@ use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\TokenBudgetApi;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/BudgetDefinitions.php';
@@ -34,7 +33,6 @@ require_once __DIR__.'/../Fixtures/BudgetDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(TokenProvider::class)]
 final class TokenBudgetTest extends TestCase
 {
     #[Test]

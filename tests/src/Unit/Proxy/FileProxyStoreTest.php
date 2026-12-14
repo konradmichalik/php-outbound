@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Proxy;
 
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -46,7 +46,6 @@ use function unlink;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(FileProxyStore::class)]
 final class FileProxyStoreTest extends TestCase
 {
     private string $directory;

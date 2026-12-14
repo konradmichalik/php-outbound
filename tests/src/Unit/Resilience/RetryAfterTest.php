@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Resilience;
 
 use KonradMichalik\Outbound\Resilience\RetryPolicy;
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +22,6 @@ use PHPUnit\Framework\TestCase;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(RetryPolicy::class)]
 final class RetryAfterTest extends TestCase
 {
     private string $timezone;

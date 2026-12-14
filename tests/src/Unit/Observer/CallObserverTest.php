@@ -19,11 +19,10 @@ use KonradMichalik\Outbound\Exception\{ApiTransportFailed, ApiValidationFailed};
 use KonradMichalik\Outbound\Observer\{CacheOutcome, CallObserver, CallRecord};
 use KonradMichalik\Outbound\Outbound as Runtime;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\CacheLayer;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{ItemDto, ProductsApi};
-use PHPUnit\Framework\Attributes\{CoversClass, Test};
+use PHPUnit\Framework\Attributes\{Test};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/Definitions.php';
@@ -34,8 +33,6 @@ require_once __DIR__.'/../Fixtures/CacheDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(CacheLayer::class)]
-#[CoversClass(CallRecord::class)]
 final class CallObserverTest extends TestCase
 {
     private MockTransport $mock;

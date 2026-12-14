@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 
 use KonradMichalik\Outbound\Metadata\TypeResolver;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\TypeResolver\Subject;
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -24,7 +24,6 @@ use ReflectionClass;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(TypeResolver::class)]
 final class TypeResolverTest extends TestCase
 {
     private const NS = 'KonradMichalik\\Outbound\\Tests\\Unit\\Fixtures\\TypeResolver\\';

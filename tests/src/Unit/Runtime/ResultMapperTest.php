@@ -14,14 +14,12 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 
 use KonradMichalik\Outbound\Exception\{ApiConflict, ApiException, ApiMappingFailed, ApiNotFound, ApiRateLimited, ApiRedirected, ApiUnauthorized, ApiUnavailable, ApiValidationFailed};
-use KonradMichalik\Outbound\Mapping\ValinorMapper;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
-use KonradMichalik\Outbound\Runtime\ResultMapper;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\{ResultApi, UserDto};
-use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 use function count;
@@ -38,8 +36,6 @@ require_once __DIR__.'/../Fixtures/ResultDefinitions.php';
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[CoversClass(ResultMapper::class)]
-#[CoversClass(ValinorMapper::class)]
 final class ResultMapperTest extends TestCase
 {
     private MockTransport $transport;
