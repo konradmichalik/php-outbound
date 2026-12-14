@@ -7,67 +7,13 @@ parameters:
 			path: src/Codegen/DtoGenerator.php
 
 		-
-			message: '#^Cannot access offset ''200''\|''201''\|''202'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''clientCredentials'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''schema'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''schemas'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''securitySchemes'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''title'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset ''tokenUrl'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot access offset 0 on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Class cognitive complexity is 129, keep it under 40$#'
+			message: '#^Class cognitive complexity is 95, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:base\(\)" is 16, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:base\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -79,13 +25,7 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:method\(\)" is 35, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:operationsByTag\(\)" is 11, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:method\(\)" is 29, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -97,14 +37,8 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:requestBody\(\)" is 15, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:requestBody\(\)" is 14, keep it under 10$#'
 			identifier: complexity.functionLike
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Method KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:operationsByTag\(\) should return array\<string, list\<array\{path\: string, method\: string, operation\: array\<string, mixed\>\}\>\> but returns array\<string, non\-empty\-list\<array\{path\: string, method\: ''delete''\|''get''\|''patch''\|''post''\|''put'', operation\: non\-empty\-array\<mixed\>\}\>\>\.$#'
-			identifier: return.type
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
 
@@ -115,21 +49,9 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Parameter \#1 \$parameter of method KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:style\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
 			message: '#^Parameter \#1 \$schema of method KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:phpType\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
-			count: 6
-			path: src/Codegen/OpenApiGenerator.php
-
-		-
-			message: '#^Parameter \#2 \$schema of method KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:schema\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
+			count: 3
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
@@ -313,13 +235,13 @@ parameters:
 			path: src/Runtime/CacheLayer.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:open\(\)" is 20, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:complete\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/CacheLayer.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:complete\(\)" is 11, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:open\(\)" is 20, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/CacheLayer.php
@@ -353,6 +275,84 @@ parameters:
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/ResultMapper.php
+
+		-
+			message: '#^Cannot access offset ''clientCredentials'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cannot access offset ''schemas'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cannot access offset ''securitySchemes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cannot access offset ''title'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cannot access offset ''tokenUrl'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Class cognitive complexity is 58, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 17, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Parameter \#1 \$jsonSchema of class KonradMichalik\\Outbound\\Spec\\SpecResponse constructor expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Parameter \#1 \$schemas of class KonradMichalik\\Outbound\\Spec\\SpecRequestBody constructor expects array\<string, array\<string, mixed\>\>, array\<array\<mixed, mixed\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Parameter \#1 \$scheme of method KonradMichalik\\Outbound\\Spec\\SpecReader\:\:securityScheme\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Parameter \#3 \$schemas of class KonradMichalik\\Outbound\\Spec\\SpecContract constructor expects array\<array\<string, mixed\>\>, array\<array\<mixed, mixed\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Spec/SpecReader.php
+
+		-
+			message: '#^Parameter \#4 \$schema of class KonradMichalik\\Outbound\\Spec\\SpecParameter constructor expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Spec/SpecReader.php
 
 		-
 			message: '#^Loose comparison via "\!\=" is not allowed\.$#'
