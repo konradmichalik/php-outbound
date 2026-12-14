@@ -14,7 +14,10 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Spec;
 
 use InvalidArgumentException;
+use RuntimeException;
+use Symfony\Component\HttpClient\{HttpClient, NoPrivateNetworkHttpClient};
 use Symfony\Component\Yaml\Yaml;
+use Symfony\Contracts\HttpClient\{HttpClientInterface, ResponseInterface};
 use Throwable;
 
 use function array_filter;
@@ -23,25 +26,41 @@ use function is_array;
 use function is_file;
 use function is_string;
 use function json_decode;
+use function parse_url;
 use function preg_match;
+use function preg_replace_callback;
 use function sprintf;
+use function str_contains;
 use function str_ends_with;
+use function str_starts_with;
+use function strlen;
 use function strtolower;
 
 use const ARRAY_FILTER_USE_KEY;
 use const JSON_THROW_ON_ERROR;
+use const PHP_URL_PATH;
 
 /**
  * SpecLoader.
  *
- * Reads an OpenAPI document from a JSON or YAML file.
+ * Reads an OpenAPI document from a JSON or YAML file or an https URL. A download
+ * follows no redirect, is limited in time and size and stays out of private
+ * networks unless that is allowed.
  *
  * @internal
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final class SpecLoader
+final readonly class SpecLoader
 {
+    private const MAX_BYTES = 10 * 1024 * 1024;
+    private const MAX_SECONDS = 10.0;
+
+    public function __construct(
+        private ?HttpClientInterface $client = null,
+        private bool $allowPrivateNetwork = false,
+    ) {}
+
     /**
      * @return array<string, mixed>
      *
@@ -49,21 +68,89 @@ final class SpecLoader
      */
     public function load(string $source): array
     {
-        if (1 === preg_match('#^[a-z][a-z0-9+.-]*://#i', $source)) {
-            throw new InvalidArgumentException('Downloading a spec is not supported, pass a file.', 1794700249);
+        $https = str_starts_with(strtolower($source), 'https://');
+        if (!$https && 1 === preg_match('#^[a-z][a-z0-9+.-]*://#i', $source)) {
+            throw new InvalidArgumentException('Only https URLs and files are supported.', 1794700249);
         }
-        try {
-            if (!is_file($source)) {
-                throw new InvalidArgumentException('no such file');
-            }
-            $spec = str_ends_with(strtolower($source), '.json') ? json_decode((string) file_get_contents($source), true, 512, JSON_THROW_ON_ERROR) : Yaml::parseFile($source);
-        } catch (Throwable $exception) {
-            throw new InvalidArgumentException(sprintf('Cannot read %s: %s', $source, $exception->getMessage()), 1794700250, $exception);
-        }
+        $spec = $https ? $this->download($source) : $this->read($source);
         if (!is_array($spec) || !is_string($spec['openapi'] ?? null) || !str_starts_with($spec['openapi'], '3.')) {
-            throw new InvalidArgumentException(sprintf('%s is not an OpenAPI 3 document.', $source), 1794700251);
+            throw new InvalidArgumentException(sprintf('%s is not an OpenAPI 3 document.', self::shown($source)), 1794700251);
         }
 
         return array_filter($spec, is_string(...), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * The URL without credentials, query and fragment, which may hold secrets. A file path stays as it is.
+     */
+    public static function shown(string $source): string
+    {
+        $parts = parse_url($source);
+        if (false === $parts || !isset($parts['scheme'], $parts['host'])) {
+            return str_contains($source, '://') ? 'the given URL' : $source;
+        }
+
+        return sprintf('%s://%s%s%s', $parts['scheme'], $parts['host'], isset($parts['port']) ? ':'.$parts['port'] : '', $parts['path'] ?? '');
+    }
+
+    private function read(string $path): mixed
+    {
+        try {
+            if (!is_file($path)) {
+                throw new InvalidArgumentException('no such file');
+            }
+
+            return self::parse((string) file_get_contents($path), str_ends_with(strtolower($path), '.json'));
+        } catch (Throwable $exception) {
+            throw new InvalidArgumentException(sprintf('Cannot read %s: %s', $path, $exception->getMessage()), 1794700250, $exception);
+        }
+    }
+
+    private function download(string $url): mixed
+    {
+        $client = $this->client ?? HttpClient::create();
+        $client = $this->allowPrivateNetwork ? $client : new NoPrivateNetworkHttpClient($client);
+        try {
+            $response = $client->request('GET', $url, [
+                'headers' => ['Accept' => 'application/json, application/yaml, text/yaml, */*;q=0.5'],
+                'max_redirects' => 0,
+                'max_duration' => self::MAX_SECONDS,
+                'timeout' => self::MAX_SECONDS,
+            ]);
+            $status = $response->getStatusCode();
+            if (200 !== $status) {
+                throw new RuntimeException(sprintf('the server answered %d%s', $status, $status >= 300 && $status < 400 ? ', redirects are not followed' : ''));
+            }
+            $json = str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.json') || str_contains(strtolower($response->getHeaders()['content-type'][0] ?? ''), 'json');
+
+            return self::parse(self::body($client, $response), $json);
+        } catch (Throwable $exception) {
+            // The cause stays out of the exception chain, its message and trace carry the URL as given.
+            // Symfony names the URL in its messages, normalized, so every URL in the text is cut back, not just the one that was typed.
+            $message = (string) preg_replace_callback('#https?://[^\s"\']+#i', static fn (array $match): string => self::shown($match[0]), $exception->getMessage());
+
+            throw new InvalidArgumentException(sprintf('Cannot download %s: %s', self::shown($url), $message), 1794700252);
+        }
+    }
+
+    /**
+     * The size is counted on the content the client hands out, so a compressed response cannot grow past the limit unnoticed.
+     */
+    private static function body(HttpClientInterface $client, ResponseInterface $response): string
+    {
+        $body = '';
+        foreach ($client->stream($response) as $chunk) {
+            $body .= $chunk->getContent();
+            if (strlen($body) > self::MAX_BYTES) {
+                throw new RuntimeException('the document is larger than 10 MiB');
+            }
+        }
+
+        return $body;
+    }
+
+    private static function parse(string $content, bool $json): mixed
+    {
+        return $json ? json_decode($content, true, 512, JSON_THROW_ON_ERROR) : Yaml::parse($content);
     }
 }

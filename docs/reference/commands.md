@@ -174,15 +174,16 @@ Without `--force`, existing files are skipped and the exit code is 1. Review the
 Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
 
 ```bash
-outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--server=INDEX]
+outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--server=INDEX] [--allow-private-network]
 ```
 
 | Argument or option | Effect |
 | --- | --- |
 | `connection` | Name of the connection to check |
-| `--spec` | OpenAPI 3 document, a JSON or YAML file |
+| `--spec` | OpenAPI 3 document, a JSON or YAML file or an `https` URL |
 | `--fail-on` | Lowest severity that fails the run: `breaking` (default), `warning` or `info` |
 | `--format` | `text` (default), `json`, `github` (workflow annotations) or `checkstyle` (XML), the last three for CI |
+| `--allow-private-network` | Let a `--spec` URL point into a private network, such as `localhost` or an intranet host. Without it such a URL is refused |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
@@ -212,3 +213,5 @@ In GitHub Actions, `--format=github` turns every finding into an annotation of t
 ```
 
 `--format=checkstyle` writes Checkstyle XML, one `file` per PHP file. Findings without a PHP file are listed under the spec file, with the spec pointer in the message.
+
+A `--spec` URL must use `https`. The download follows no redirect, stops after 10 seconds or 10 MiB and needs the status 200. It is read as JSON when the path ends in `.json` or the server says so, otherwise as YAML. Error messages and reports name the URL without credentials, query and fragment. A host that does not resolve is reported as blocked unless `--allow-private-network` is set. Do not pass `--allow-private-network` for a URL you do not control, in CI especially: it lets that URL make the runner call hosts inside its network.

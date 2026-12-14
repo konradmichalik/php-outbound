@@ -15,10 +15,15 @@ namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 
 use InvalidArgumentException;
 use KonradMichalik\Outbound\Spec\SpecLoader;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 use function file_put_contents;
+use function is_array;
+use function str_repeat;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
@@ -34,7 +39,7 @@ final class SpecLoaderTest extends TestCase
     public function readsYamlAndJsonFiles(): void
     {
         $yaml = $this->file('openapi: 3.0.0', '.yaml');
-        $json = $this->file('{"openapi": "3.1.0"}', '.JSON');
+        $json = $this->file("{\n\t\"openapi\": \"3.1.0\"\n}", '.JSON');
 
         try {
             self::assertSame(['openapi' => '3.0.0'], (new SpecLoader())->load($yaml));
@@ -54,8 +59,9 @@ final class SpecLoaderTest extends TestCase
         $mapping = $this->file('name: composer', '.yaml');
 
         try {
-            self::assertSame(1794700249, $this->codeOf('https://example.com/openapi.yaml'));
+            self::assertSame(1794700249, $this->codeOf('http://example.com/openapi.yaml'));
             self::assertSame(1794700249, $this->codeOf('FILE://x'));
+            self::assertSame(1794700249, $this->codeOf('ftp://example.com/https://x'));
             self::assertSame(1794700250, $this->codeOf('/does/not/exist.yaml'));
             self::assertSame(1794700250, $this->codeOf($broken));
             self::assertSame(1794700251, $this->codeOf($text));
@@ -67,6 +73,144 @@ final class SpecLoaderTest extends TestCase
             unlink($swagger);
             unlink($mapping);
         }
+    }
+
+    #[Test]
+    public function downloadsAnHttpsUrlAndReadsItAsYamlOrJson(): void
+    {
+        $yaml = new MockHttpClient(new MockResponse('openapi: 3.0.1', ['response_headers' => ['Content-Type: application/yaml']]));
+        $byPath = new MockHttpClient(new MockResponse("{\n\t\"openapi\": \"3.1.0\"\n}"));
+        $byType = new MockHttpClient(new MockResponse("{\n\t\"openapi\": \"3.0.0\"\n}", ['response_headers' => ['Content-Type: Application/JSON; charset=utf-8']]));
+
+        self::assertSame(['openapi' => '3.0.1'], (new SpecLoader($yaml, true))->load('https://example.com/openapi'));
+        self::assertSame(['openapi' => '3.1.0'], (new SpecLoader($byPath, true))->load('https://example.com/spec.JSON?token=x'));
+        self::assertSame(['openapi' => '3.0.0'], (new SpecLoader($byType, true))->load('https://example.com/spec'));
+    }
+
+    #[Test]
+    public function aDownloadSendsNoRedirectAndHasALimitInTimeAndSize(): void
+    {
+        $seen = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$seen): MockResponse {
+            $seen = [$method, $options['max_redirects'], $options['max_duration'], $options['timeout'], is_array($options['normalized_headers']) && is_array($options['normalized_headers']['accept'] ?? null) ? $options['normalized_headers']['accept'][0] : null];
+
+            return new MockResponse('openapi: 3.0.0');
+        });
+
+        (new SpecLoader($client, true))->load('https://example.com/openapi.yaml');
+
+        self::assertSame(['GET', 0, 10.0, 10.0, 'Accept: application/json, application/yaml, text/yaml, */*;q=0.5'], $seen);
+    }
+
+    /**
+     * @return iterable<string, array{MockResponse, string}>
+     */
+    public static function failingDownloads(): iterable
+    {
+        yield 'not found' => [new MockResponse('', ['http_code' => 404]), 'the server answered 404'];
+        yield 'redirect' => [new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location: https://example.org/x']]), 'the server answered 302, redirects are not followed'];
+        yield 'too large' => [new MockResponse(str_repeat('a', 10 * 1024 * 1024 + 1)), 'larger than 10 MiB'];
+        yield 'broken json' => [new MockResponse('{nope', ['response_headers' => ['Content-Type: application/json']]), 'Syntax error'];
+    }
+
+    #[Test]
+    #[DataProvider('failingDownloads')]
+    public function aFailedDownloadIsNamedWithoutItsQueryString(MockResponse $response, string $reason): void
+    {
+        try {
+            (new SpecLoader(new MockHttpClient($response), true))->load('https://user:secret@example.com/openapi.yaml?token=abc#frag');
+            self::fail('expected an exception');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame(1794700252, $exception->getCode());
+            self::assertStringStartsWith('Cannot download https://example.com/openapi.yaml: ', $exception->getMessage());
+            self::assertStringContainsString($reason, $exception->getMessage());
+            self::assertStringNotContainsString('abc', $exception->getMessage());
+            self::assertStringNotContainsString('secret', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function shownSources(): iterable
+    {
+        yield 'credentials, query and fragment' => ['https://user:secret@example.com/a/openapi.json?token=abc#frag', 'https://example.com/a/openapi.json'];
+        yield 'port and mixed case' => ['HTTPS://Example.COM:8443/a?x=a b', 'HTTPS://Example.COM:8443/a'];
+        yield 'no path' => ['https://example.com?token=abc', 'https://example.com'];
+        yield 'unparsable URL' => ['https:///a?token=abc', 'the given URL'];
+        yield 'file' => ['specs/openapi.yaml', 'specs/openapi.yaml'];
+    }
+
+    #[Test]
+    #[DataProvider('shownSources')]
+    public function aSourceIsShownWithoutWhatMayHoldSecrets(string $source, string $shown): void
+    {
+        self::assertSame($shown, SpecLoader::shown($source));
+    }
+
+    #[Test]
+    public function aDownloadErrorCutsEveryUrlInItsTextBackAndKeepsTheCauseOutOfTheChain(): void
+    {
+        $client = new MockHttpClient(static fn (): MockResponse => throw new RuntimeException('failed for "https://example.com:443/o.yaml?token=abc" and https://other.test/x?y=1'));
+
+        try {
+            (new SpecLoader($client, true))->load('HTTPS://Example.com/o.yaml?token=abc');
+            self::fail('expected an exception');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Cannot download HTTPS://Example.com/o.yaml: failed for "https://example.com:443/o.yaml" and https://other.test/x', $exception->getMessage());
+            self::assertNull($exception->getPrevious());
+        }
+    }
+
+    #[Test]
+    public function theSizeLimitIsInclusive(): void
+    {
+        $exactly = new MockHttpClient(new MockResponse(str_repeat('a', 10 * 1024 * 1024)));
+
+        try {
+            (new SpecLoader($exactly, true))->load('https://example.com/openapi.yaml');
+            self::fail('expected an exception');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame(1794700251, $exception->getCode());
+        }
+    }
+
+    #[Test]
+    public function keysThatAreNotStringsAreDropped(): void
+    {
+        $path = $this->file("openapi: 3.0.0\n1: x\n", '.yaml');
+
+        try {
+            self::assertSame(['openapi' => '3.0.0'], (new SpecLoader())->load($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function aPrivateNetworkIsOnlyReachedWhenAllowed(): void
+    {
+        $url = 'https://127.0.0.1/openapi.yaml?token=abc';
+
+        try {
+            (new SpecLoader(new MockHttpClient(new MockResponse('openapi: 3.0.0'))))->load($url);
+            self::fail('expected an exception');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame(1794700252, $exception->getCode());
+            self::assertStringContainsString('Host "127.0.0.1" is blocked', $exception->getMessage());
+            self::assertStringNotContainsString('abc', $exception->getMessage());
+        }
+
+        self::assertSame(['openapi' => '3.0.0'], (new SpecLoader(new MockHttpClient(new MockResponse('openapi: 3.0.0')), true))->load($url));
+    }
+
+    #[Test]
+    public function aDownloadedNonDocumentIsRefusedWithTheUrlWithoutItsQuery(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('https://example.com/x.yaml is not an OpenAPI 3 document.');
+
+        (new SpecLoader(new MockHttpClient(new MockResponse('name: composer')), true))->load('https://example.com/x.yaml?token=abc');
     }
 
     #[Test]
