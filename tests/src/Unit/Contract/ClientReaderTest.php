@@ -178,7 +178,7 @@ final class ClientReaderTest extends TestCase
         self::assertSame(ParameterKind::Query, $status->kind);
         self::assertSame(TypeKind::Enum, $status->type->kind);
         self::assertSame(PetStatus::class, $status->type->class);
-        self::assertFalse($status->required);
+        self::assertTrue($status->required);
 
         $apiKey = $this->operation('PetApi::delete')->parameters[1];
         self::assertSame('api_key', $apiKey->wireName);

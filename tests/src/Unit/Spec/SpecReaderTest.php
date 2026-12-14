@@ -87,6 +87,7 @@ final class SpecReaderTest extends TestCase
         self::assertTrue($operation->parameters[0]->required);
         self::assertFalse($operation->parameters[1]->required);
         self::assertFalse($operation->parameters[1]->explode);
+        self::assertSame(['#/paths/~1pets~1{id}/parameters/0', '#/paths/~1pets~1{id}/get/parameters/0'], array_map(static fn ($parameter) => $parameter->pointer, $operation->parameters));
     }
 
     #[Test]

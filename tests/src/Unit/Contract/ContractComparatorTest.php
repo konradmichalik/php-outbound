@@ -261,6 +261,17 @@ final class ContractComparatorTest extends TestCase
     }
 
     #[Test]
+    public function parameterRulesRunAgainstTheMatchedOperation(): void
+    {
+        $findings = $this->compare(
+            $this->client('', ['PetApi::list' => ['get', '/pets']]),
+            ['paths' => ['/pets' => ['get' => ['parameters' => [['name' => 'limit', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'integer']]]]]]],
+        );
+
+        self::assertSame(['required-parameter-missing'], array_map(static fn (Finding $finding): string => $finding->code, $findings));
+    }
+
+    #[Test]
     public function petstoreAgainstItsOwnSpecHasNoBreakingOrWarningFindings(): void
     {
         /** @var array<string, mixed> $spec */

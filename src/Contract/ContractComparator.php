@@ -56,6 +56,7 @@ final class ContractComparator
         // A base URI from a setting is not known at build time, so it is assumed to match the server.
         $clientBase = $client->basePath ?? $serverPath;
         $specByKey = $this->index($spec, $serverPath);
+        $rules = new ParameterRules(new SpecNormalizer($spec));
 
         $findings = [];
         $clientKeys = [];
@@ -68,14 +69,27 @@ final class ContractComparator
 
                 continue;
             }
-            foreach ($specByKey[$key] as $specOperation) {
-                if ($specOperation->deprecated) {
-                    $findings[] = new Finding(Severity::Warning, 'operation-deprecated', sprintf('%s calls %s %s, deprecated in the spec', $operation->symbol, $operation->httpMethod, $path), $operation->symbol, $operation->file, $operation->line, $specOperation->pointer);
-                }
-            }
+            $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $rules)];
         }
 
         return [...$findings, ...$this->newOperations(array_diff_key($specByKey, array_flip($clientKeys)), $serverPath)];
+    }
+
+    /**
+     * @param list<SpecOperation> $candidates every spec operation with this key, the first one is compared
+     *
+     * @return list<Finding>
+     */
+    private function checkMatched(ContractOperation $operation, string $path, array $candidates, ParameterRules $rules): array
+    {
+        $findings = [];
+        foreach ($candidates as $candidate) {
+            if ($candidate->deprecated) {
+                $findings[] = new Finding(Severity::Warning, 'operation-deprecated', sprintf('%s calls %s %s, deprecated in the spec', $operation->symbol, $operation->httpMethod, $path), $operation->symbol, $operation->file, $operation->line, $candidate->pointer);
+            }
+        }
+
+        return [...$findings, ...$rules->check($operation, $candidates[0])];
     }
 
     /**
