@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Spec;
 
+use function array_values;
 use function explode;
 use function in_array;
 use function is_array;
@@ -95,14 +96,13 @@ final class SpecReader
                 if (!is_array($operation)) {
                     continue;
                 }
-                $parameters = [...(array) ($item['parameters'] ?? []), ...(array) ($operation['parameters'] ?? [])];
                 $operations[] = new SpecOperation(
                     $method,
                     (string) $path,
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
-                    $this->parameters($parameters),
+                    $this->mergeParameters((array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? [])),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
                 );
@@ -110,6 +110,24 @@ final class SpecReader
         }
 
         return $operations;
+    }
+
+    /**
+     * An operation parameter replaces a path-level one with the same name and location.
+     *
+     * @param array<mixed> $pathLevel
+     * @param array<mixed> $own
+     *
+     * @return list<SpecParameter>
+     */
+    private function mergeParameters(array $pathLevel, array $own): array
+    {
+        $merged = [];
+        foreach ([...$this->parameters($pathLevel), ...$this->parameters($own)] as $parameter) {
+            $merged[$parameter->in.':'.$parameter->name] = $parameter;
+        }
+
+        return array_values($merged);
     }
 
     /**
