@@ -38,4 +38,12 @@ final readonly class Finding
         public ?int $line = null,
         public ?string $specPointer = null,
     ) {}
+
+    /**
+     * A finding on a client method, pointing at the spec location it was compared with.
+     */
+    public static function at(Severity $severity, string $code, string $message, ContractOperation $client, string $pointer): self
+    {
+        return new self($severity, $code, $message, $client->symbol, $client->file, $client->line, $pointer);
+    }
 }

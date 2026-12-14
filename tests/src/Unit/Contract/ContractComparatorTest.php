@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractComparator, ContractOperation, Finding, Severity};
+use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractComparator, ContractOperation, ContractType, Finding, Severity, TypeKind};
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Metadata\{Registry, ReturnKind};
 use KonradMichalik\Outbound\Spec\SpecReader;
@@ -272,6 +272,17 @@ final class ContractComparatorTest extends TestCase
     }
 
     #[Test]
+    public function bodyAndResponseRulesRunAgainstTheMatchedOperation(): void
+    {
+        $findings = $this->compare(
+            $this->client('', ['PetApi::add' => ['post', '/pets']], ReturnKind::Mapped),
+            ['paths' => ['/pets' => ['post' => ['requestBody' => ['required' => true, 'content' => ['application/json' => []]], 'responses' => ['200' => ['description' => 'ok']]]]]],
+        );
+
+        self::assertSame(['body-missing', 'response-missing'], array_map(static fn (Finding $finding): string => $finding->code, $findings));
+    }
+
+    #[Test]
     public function petstoreAgainstItsOwnSpecHasNoBreakingOrWarningFindings(): void
     {
         /** @var array<string, mixed> $spec */
@@ -287,11 +298,11 @@ final class ContractComparatorTest extends TestCase
     /**
      * @param array<string, array{0: string, 1: string}> $operations symbol => [verb, path]
      */
-    private function client(?string $basePath, array $operations): ClientContract
+    private function client(?string $basePath, array $operations, ReturnKind $returnKind = ReturnKind::Void): ClientContract
     {
         $list = [];
         foreach ($operations as $symbol => [$verb, $path]) {
-            $list[] = new ContractOperation($symbol, 'PetApi.php', 10, $verb, $path, [], ReturnKind::Void, null);
+            $list[] = new ContractOperation($symbol, 'PetApi.php', 10, $verb, $path, [], $returnKind, ReturnKind::Void === $returnKind ? null : new ContractType(TypeKind::Object));
         }
 
         return new ClientContract('test', $basePath, KeyCase::None, $list, [], []);

@@ -40,7 +40,7 @@ use function substr;
 final class SpecReader
 {
     private const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
-    private const SUCCESS_STATUSES = ['200', '201', '202'];
+    private const SUCCESS_STATUSES = ['200', '201', '202', '204'];
 
     /**
      * @param array<string, mixed> $spec
@@ -136,7 +136,7 @@ final class SpecReader
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
                     $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? []), dirname($pointer), $pointer),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
-                    $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
+                    $this->successResponse($spec, (array) ($operation['responses'] ?? []), $pointer),
                     true === ($operation['deprecated'] ?? false),
                     $pointer,
                 );
@@ -212,14 +212,14 @@ final class SpecReader
             }
         }
 
-        return new SpecRequestBody($schemas);
+        return new SpecRequestBody($schemas, true === ($body['required'] ?? false));
     }
 
     /**
      * @param array<string, mixed> $spec
      * @param array<mixed>         $responses
      */
-    private function successResponse(array $spec, array $responses): ?SpecResponse
+    private function successResponse(array $spec, array $responses, string $pointer): ?SpecResponse
     {
         foreach (self::SUCCESS_STATUSES as $status) {
             $response = $this->resolve($spec, $responses[$status] ?? null);
@@ -227,9 +227,30 @@ final class SpecReader
                 continue;
             }
             $content = (array) ($response['content'] ?? []);
-            $schema = is_array($content['application/json'] ?? null) ? ($content['application/json']['schema'] ?? null) : null;
+            $schema = $this->jsonSchema($content);
 
-            return new SpecResponse(is_array($schema) ? $schema : null, [] !== $content);
+            return new SpecResponse($schema, [] !== $content, sprintf('%s/responses/%s', $pointer, $status));
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<mixed> $content
+     *
+     * @return array<string, mixed>|null
+     */
+    private function jsonSchema(array $content): ?array
+    {
+        foreach ($content as $mediaType => $media) {
+            if (!MediaType::isJson((string) $mediaType) || !is_array($media)) {
+                continue;
+            }
+            /** @var array<string, mixed>|null $schema */
+            $schema = is_array($media['schema'] ?? null) ? $media['schema'] : null;
+            if (null !== $schema) {
+                return $schema;
+            }
         }
 
         return null;

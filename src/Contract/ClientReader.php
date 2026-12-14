@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use KonradMichalik\Outbound\Format\PlainJson;
 use KonradMichalik\Outbound\Metadata\{EndpointMetadata, MetadataFactory, ParameterKind, ParameterMetadata, Registry, ReturnKind, TypeResolver};
 use ReflectionClass;
 use ReflectionEnum;
@@ -73,7 +74,7 @@ final class ClientReader
                 continue;
             }
             foreach ($registry->endpointsOf($interface) as $endpoint) {
-                $operations[] = $this->operation($endpoint);
+                $operations[] = $this->operation($endpoint, !$connection->definition->format instanceof PlainJson);
             }
         }
 
@@ -89,7 +90,7 @@ final class ClientReader
         );
     }
 
-    private function operation(EndpointMetadata $endpoint): ContractOperation
+    private function operation(EndpointMetadata $endpoint, bool $envelopeFormat): ContractOperation
     {
         $method = new ReflectionMethod($endpoint->interface, $endpoint->method);
         $parameters = array_map(fn (ParameterMetadata $parameter): ContractParameter => $this->parameter($parameter, $method), $endpoint->parameters);
@@ -104,6 +105,7 @@ final class ClientReader
             $endpoint->returnType->kind,
             $this->returnType($endpoint),
             $endpoint->mapKeys->map ?? [],
+            $envelopeFormat || null !== $endpoint->verb->unwrap,
         );
     }
 

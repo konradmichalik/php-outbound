@@ -19,7 +19,7 @@ use KonradMichalik\Outbound\Enum\{BodyFormat, KeyCase};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, Mood, PingApi, Promoted, ShapesApi, TownsApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, EnvelopeItemsApi, JsonApiItemsApi, Mood, PingApi, Promoted, ShapesApi, TownsApi};
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use KonradMichalik\OutboundPetstore\Dto\{CategoryDto, PetDto, PetStatus, TagDto};
 use PHPUnit\Framework\Attributes\Test;
@@ -262,6 +262,19 @@ final class ClientReaderTest extends TestCase
         $this->expectException(InvalidDefinition::class);
 
         (new ClientReader())->read(Registry::build([PetApi::class]), 'nope');
+    }
+
+    #[Test]
+    public function marksOperationsWhoseResponseIsUnwrappedBeforeMapping(): void
+    {
+        $plain = (new ClientReader())->read(Registry::build([EnvelopeItemsApi::class]), 'envelope')->operations;
+        $jsonApi = (new ClientReader())->read(Registry::build([JsonApiItemsApi::class]), 'jsonapi')->operations;
+
+        self::assertSame(['plain' => false, 'wrapped' => true], [
+            'plain' => $plain[0]->unwrapped,
+            'wrapped' => $plain[1]->unwrapped,
+        ]);
+        self::assertTrue($jsonApi[0]->unwrapped);
     }
 
     private function shapes(): ClientContract

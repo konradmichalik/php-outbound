@@ -63,7 +63,7 @@ final readonly class ParameterRules
             }
             $match = $this->pair($client, $spec, $parameter, $remaining);
             if (null === $match) {
-                $findings[] = $this->finding(Severity::Warning, 'unknown-parameter', sprintf('%s sends %s parameter "%s", which the spec does not declare', $client->symbol, $parameter->kind->value, $parameter->wireName), $client, $spec->pointer);
+                $findings[] = Finding::at(Severity::Warning, 'unknown-parameter', sprintf('%s sends %s parameter "%s", which the spec does not declare', $client->symbol, $parameter->kind->value, $parameter->wireName), $client, $spec->pointer);
 
                 continue;
             }
@@ -74,8 +74,8 @@ final readonly class ParameterRules
         foreach ($remaining as $unused) {
             // A header can come from the connection or an auth attribute, which are not method parameters.
             $findings[] = $unused->required && 'header' !== $unused->in
-                ? $this->finding(Severity::Breaking, 'required-parameter-missing', sprintf('%s does not send required %s parameter "%s"', $client->symbol, $unused->in, $unused->name), $client, $unused->pointer)
-                : $this->finding(Severity::Info, 'new-parameter', sprintf('%s has no argument for %s parameter "%s"', $client->symbol, $unused->in, $unused->name), $client, $unused->pointer);
+                ? Finding::at(Severity::Breaking, 'required-parameter-missing', sprintf('%s does not send required %s parameter "%s"', $client->symbol, $unused->in, $unused->name), $client, $unused->pointer)
+                : Finding::at(Severity::Info, 'new-parameter', sprintf('%s has no argument for %s parameter "%s"', $client->symbol, $unused->in, $unused->name), $client, $unused->pointer);
         }
 
         return $findings;
@@ -125,18 +125,18 @@ final readonly class ParameterRules
     {
         $findings = [];
         if ($spec->required && !$client->required) {
-            $findings[] = $this->finding(Severity::Breaking, 'parameter-required', sprintf('%s sends %s parameter "%s" as optional, the spec requires it', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer);
+            $findings[] = Finding::at(Severity::Breaking, 'parameter-required', sprintf('%s sends %s parameter "%s" as optional, the spec requires it', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer);
         }
         if ($this->normalizer->isComposed($spec->schema)) {
-            return [...$findings, $this->finding(Severity::Info, 'not-checked', sprintf('%s: the type of %s parameter "%s" is composed in the spec and not checked', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer)];
+            return [...$findings, Finding::at(Severity::Info, 'not-checked', sprintf('%s: the type of %s parameter "%s" is composed in the spec and not checked', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer)];
         }
         $specType = $this->normalizer->type($spec->schema);
         if (!TypeCompatibility::matches($client->type, $specType)) {
-            $findings[] = $this->finding(Severity::Breaking, 'parameter-type', sprintf('%s sends %s parameter "%s" as %s, the spec declares %s', $operation->symbol, $spec->in, $spec->name, $client->type->label(), $specType->label()), $operation, $spec->pointer);
+            $findings[] = Finding::at(Severity::Breaking, 'parameter-type', sprintf('%s sends %s parameter "%s" as %s, the spec declares %s', $operation->symbol, $spec->in, $spec->name, $client->type->label(), $specType->label()), $operation, $spec->pointer);
         }
         $style = ParameterKind::Query === $client->kind ? self::style($spec) : null;
         if (null !== $style && $style !== $client->style && self::isStructured($client->type, $specType)) {
-            $findings[] = $this->finding(Severity::Breaking, 'query-style', sprintf('%s serializes query parameter "%s" as %s, the spec expects %s', $operation->symbol, $spec->name, $client->style->name, $style->name), $operation, $spec->pointer);
+            $findings[] = Finding::at(Severity::Breaking, 'query-style', sprintf('%s serializes query parameter "%s" as %s, the spec expects %s', $operation->symbol, $spec->name, $client->style->name, $style->name), $operation, $spec->pointer);
         }
 
         return $findings;
@@ -157,10 +157,5 @@ final readonly class ParameterRules
             'form' => false === $parameter->explode ? QueryStyle::CommaDelimited : QueryStyle::Form,
             default => null,
         };
-    }
-
-    private function finding(Severity $severity, string $code, string $message, ContractOperation $client, string $pointer): Finding
-    {
-        return new Finding($severity, $code, $message, $client->symbol, $client->file, $client->line, $pointer);
     }
 }

@@ -56,7 +56,7 @@ final class ContractComparator
         // A base URI from a setting is not known at build time, so it is assumed to match the server.
         $clientBase = $client->basePath ?? $serverPath;
         $specByKey = $this->index($spec, $serverPath);
-        $rules = new ParameterRules(new SpecNormalizer($spec));
+        $normalizer = new SpecNormalizer($spec);
 
         $findings = [];
         $clientKeys = [];
@@ -69,7 +69,7 @@ final class ContractComparator
 
                 continue;
             }
-            $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $rules)];
+            $findings = [...$findings, ...$this->checkMatched($operation, $path, $specByKey[$key], $normalizer)];
         }
 
         return [...$findings, ...$this->newOperations(array_diff_key($specByKey, array_flip($clientKeys)), $serverPath)];
@@ -80,7 +80,7 @@ final class ContractComparator
      *
      * @return list<Finding>
      */
-    private function checkMatched(ContractOperation $operation, string $path, array $candidates, ParameterRules $rules): array
+    private function checkMatched(ContractOperation $operation, string $path, array $candidates, SpecNormalizer $normalizer): array
     {
         $findings = [];
         foreach ($candidates as $candidate) {
@@ -89,7 +89,12 @@ final class ContractComparator
             }
         }
 
-        return [...$findings, ...$rules->check($operation, $candidates[0])];
+        return [
+            ...$findings,
+            ...(new ParameterRules($normalizer))->check($operation, $candidates[0]),
+            ...(new BodyRules($normalizer))->check($operation, $candidates[0]),
+            ...(new ResponseRules($normalizer))->check($operation, $candidates[0]),
+        ];
     }
 
     /**

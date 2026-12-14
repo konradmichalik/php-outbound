@@ -29,5 +29,6 @@ final readonly class SpecRequestBody
      */
     public function __construct(
         public array $schemas,
+        public bool $required = false,
     ) {}
 }

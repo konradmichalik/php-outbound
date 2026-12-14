@@ -27,6 +27,7 @@ final readonly class ContractOperation
     /**
      * @param list<ContractParameter> $parameters
      * @param array<string, string>   $mapKeys    response key => DTO property, from #[MapKeys]
+     * @param bool                    $unwrapped  the response is unwrapped (`unwrap` or a non-plain format) before it is mapped, so its schema is not the mapped type
      */
     public function __construct(
         public string $symbol,
@@ -38,5 +39,6 @@ final readonly class ContractOperation
         public ReturnKind $returnKind,
         public ?ContractType $returnType,
         public array $mapKeys = [],
+        public bool $unwrapped = false,
     ) {}
 }
