@@ -16,7 +16,6 @@ namespace KonradMichalik\Outbound\Contract;
 use function array_map;
 use function count;
 use function implode;
-use function in_array;
 use function json_encode;
 use function rtrim;
 use function sprintf;
@@ -46,13 +45,14 @@ final class FindingReport
     /**
      * @param list<Finding>        $findings
      * @param list<IgnoredFinding> $ignored  the findings a #[SpecIgnore] set aside, listed only in text and JSON and only with $showIgnored
-     * @param ?string              $root     the project root; the CI formats print file paths relative to it, because annotations only attach to such paths
+     * @param ?string              $root     the project root; file paths are printed relative to it, which CI annotations need to attach to a file and which keeps local paths out of reports
      */
     public static function render(array $findings, string $connection, string $spec, ReportFormat $format, ?string $root = null, array $ignored = [], bool $showIgnored = false): string
     {
         usort($findings, static fn (Finding $a, Finding $b): int => $b->severity->rank() <=> $a->severity->rank());
-        if (null !== $root && in_array($format, [ReportFormat::Github, ReportFormat::Checkstyle], true)) {
+        if (null !== $root) {
             $findings = array_map(static fn (Finding $finding): Finding => self::relative($finding, $root), $findings);
+            $ignored = array_map(static fn (IgnoredFinding $item): IgnoredFinding => new IgnoredFinding(self::relative($item->finding, $root), $item->reason), $ignored);
         }
 
         return match ($format) {
