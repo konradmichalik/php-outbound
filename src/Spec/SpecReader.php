@@ -102,7 +102,7 @@ final class SpecReader
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
                     is_string($operation['tags'][0] ?? null) ? $operation['tags'][0] : 'default',
-                    $this->parameters($parameters),
+                    $this->parameters($spec, $parameters),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? [])),
                 );
@@ -113,14 +113,16 @@ final class SpecReader
     }
 
     /**
-     * @param array<mixed> $parameters
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $parameters
      *
      * @return list<SpecParameter>
      */
-    private function parameters(array $parameters): array
+    private function parameters(array $spec, array $parameters): array
     {
         $result = [];
         foreach ($parameters as $parameter) {
+            $parameter = $this->resolve($spec, $parameter);
             if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
                 continue;
             }
