@@ -16,9 +16,9 @@ namespace KonradMichalik\Outbound\Spec;
 /**
  * SpecContract.
  *
- * What an OpenAPI document declares. Only request bodies and success
- * responses have their `$ref` resolved. Parameters are read as written and
- * schemas stay as arrays with their `$ref` kept.
+ * What an OpenAPI document declares. `$ref` is resolved for parameters,
+ * request bodies and success responses. Schemas stay as arrays with their
+ * `$ref` kept.
  *
  * @internal
  *
