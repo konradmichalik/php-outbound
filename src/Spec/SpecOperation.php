@@ -34,5 +34,7 @@ final readonly class SpecOperation
         public array $parameters,
         public ?SpecRequestBody $requestBody,
         public ?SpecResponse $successResponse,
+        public bool $deprecated,
+        public string $pointer,
     ) {}
 }
