@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Contract;
+
+/**
+ * TypeKind.
+ *
+ * @internal
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+enum TypeKind: string
+{
+    case Integer = 'integer';
+    case Number = 'number';
+    case String = 'string';
+    case Boolean = 'boolean';
+    case DateTime = 'date-time';
+
+    /** A list; the element type is `items`. */
+    case List = 'list';
+
+    /** A string-keyed map; the value type is `items`. */
+    case Map = 'map';
+
+    /** An array without a declared element type. */
+    case Array = 'array';
+
+    /** A DTO class, described by a ContractObject. */
+    case Object = 'object';
+
+    /** An enum, described by a ContractEnum. */
+    case Enum = 'enum';
+
+    /** Anything the contract does not model, such as unions. */
+    case Mixed = 'mixed';
+}
