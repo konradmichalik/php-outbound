@@ -1,0 +1,19 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"]
+    },
+    "timeout": 10,
+    "threads": "max",
+    "tmpDir": ".build/infection-tmp",
+    "minCoveredMsi": 80,
+    "ignoreMsiWithNoMutations": true,
+    "mutators": {
+        "@default": true,
+        // Logging has no behaviour a test should pin down
+        "global-ignoreSourceCodeByRegex": [
+            "\\$this->logger->.*",
+            "\\$this->log\\(.*"
+        ]
+    }
+}

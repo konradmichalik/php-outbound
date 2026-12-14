@@ -40,9 +40,10 @@ composer migration          # Rector
 ```bash
 composer test               # unit tests
 composer test:live          # Petstore live, needs network
+composer test:mutation      # mutation testing on the lines you changed, needs Xdebug or PCOV
 ```
 
-Add a test for new behaviour and for every bug fix.
+Add a test for new behaviour and for every bug fix. Mutation testing checks that such a test fails when the code it covers is changed, CI runs it on the changed lines of every pull request.
 
 ## Keep the core framework-free
 
@@ -50,4 +51,4 @@ Anything that needs TYPO3, the Symfony kernel or another framework belongs in an
 
 ## Submit a pull request
 
-Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci). Update the matching page in [docs/](docs/README.md) in the same pull request when a change affects an attribute, command or behaviour. CI runs the linters, static analysis and unit tests, see [`.github/workflows`](.github/workflows).
+Commit messages follow `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci). Update the matching page in [docs/](docs/README.md) in the same pull request when a change affects an attribute, command or behaviour. CI runs the linters, static analysis, unit tests and mutation testing on the changed lines, see [`.github/workflows`](.github/workflows).

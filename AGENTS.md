@@ -47,6 +47,7 @@ composer analyze     # composer-dependency-analyser
 composer migration   # rector
 composer test        # unit tests
 composer test:live   # Petstore live, needs network
+composer test:mutation # Infection on the lines changed against origin/main, minCoveredMsi in infection.json5
 composer demo        # standalone Petstore frontend
 ```
 
