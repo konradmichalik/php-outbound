@@ -168,7 +168,7 @@ outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIR
 outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --output=src/Crm
 ```
 
-A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
+A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. A component that is a number, a string, a list or a reference to another schema gets no class: where it is used, the type it stands for is written out (`float`, `string`, `list<Tag>`). Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
 
 ## `outbound:spec:check`
 
