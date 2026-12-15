@@ -170,6 +170,8 @@ outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --outp
 
 A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
 
+DTO properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`, and the generated method carries a [`#[MapKeys]`](attributes.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`). The mapping covers responses only: a request body sends the property names, so write a DTO by hand for a body with such keys. It also does not cover keys with a `.` or `*`, or keys of a self-referencing schema below its first level, which a path cannot express.
+
 ## `outbound:spec:check`
 
 Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
