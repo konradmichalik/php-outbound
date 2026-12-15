@@ -28,6 +28,7 @@ use function is_string;
 use function ltrim;
 use function preg_replace;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function str_starts_with;
 use function strlen;
@@ -77,7 +78,7 @@ final class OpenApiGenerator
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
         foreach ($this->contract->schemas as $name => $schema) {
-            if (!AliasSchema::is($schema)) {
+            if (!$this->isAlias($schema)) {
                 $this->schema(Names::className((string) $name), $schema);
             }
         }
@@ -245,7 +246,7 @@ final class OpenApiGenerator
 
     private function nullable(string $type): string
     {
-        return str_starts_with($type, '?') || 'mixed' === $type ? $type : '?'.$type;
+        return PhpType::nullable($type);
     }
 
     private function style(SpecParameter $parameter): string
@@ -359,7 +360,47 @@ final class OpenApiGenerator
         $reference = $schema['$ref'] ?? null;
         $name = is_string($reference) ? self::referenceName($reference) : ltrim(str_replace($this->namespace.'\\Dto\\', '', $phpType), '\\?');
 
-        return Names::camel($name) ?: 'body';
+        return str_contains($name, '|') ? 'body' : (Names::camel($name) ?: 'body');
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function isAlias(array $schema): bool
+    {
+        return AliasSchema::is(null === SchemaComposition::reference($schema) ? $this->composition()->flatten($schema) : $schema);
+    }
+
+    private function composition(): SchemaComposition
+    {
+        return new SchemaComposition($this->contract()->schemas);
+    }
+
+    /**
+     * The members of a oneOf or anyOf as one union. `null` as a member makes it nullable, and a type that all members share is that type alone.
+     *
+     * @param array<mixed> $members
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function unionType(array $members, string $context, array &$uses): array
+    {
+        $variants = [];
+        $nullable = false;
+        foreach (array_values($members) as $index => $member) {
+            if (!is_array($member)) {
+                continue;
+            }
+            if ('null' === ($member['type'] ?? null)) {
+                $nullable = true;
+
+                continue;
+            }
+            $variants[] = $this->phpType($member, $context.'Variant'.($index + 1), $uses);
+        }
+
+        return PhpType::union($variants, $nullable);
     }
 
     private static function referenceName(string $reference): string
@@ -378,7 +419,7 @@ final class OpenApiGenerator
     {
         $name = self::referenceName($reference);
         $target = $this->contract()->schemas[$name] ?? null;
-        if (null !== $target && AliasSchema::is($target)) {
+        if (null !== $target && $this->isAlias($target)) {
             if (in_array($name, $this->aliases, true)) {
                 return ['mixed', null];
             }
@@ -402,6 +443,9 @@ final class OpenApiGenerator
      */
     private function phpType(array $schema, string $context, array &$uses): array
     {
+        if (is_array($schema['allOf'] ?? null) && null === SchemaComposition::reference($schema)) {
+            $schema = $this->composition()->flatten($schema);
+        }
         $type = SchemaType::of($schema);
         [$php, $doc] = $this->baseType($schema, $type->name, $context, $uses);
 
@@ -418,6 +462,14 @@ final class OpenApiGenerator
     {
         if (is_string($schema['$ref'] ?? null)) {
             return $this->referencedType($schema['$ref'], $context, $uses);
+        }
+        $reference = SchemaComposition::reference($schema);
+        if (null !== $reference) {
+            return $this->referencedType($reference, $context, $uses);
+        }
+        $variants = $schema['oneOf'] ?? $schema['anyOf'] ?? null;
+        if (is_array($variants)) {
+            return $this->unionType($variants, $context, $uses);
         }
         if ('array' === $type) {
             [$item, $itemDoc] = $this->phpType((array) ($schema['items'] ?? []), $context.'Item', $uses);
@@ -448,6 +500,7 @@ final class OpenApiGenerator
      */
     private function schema(string $class, array $schema): void
     {
+        $schema = $this->composition()->flatten($schema);
         if ('string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null)) {
             $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']));
 

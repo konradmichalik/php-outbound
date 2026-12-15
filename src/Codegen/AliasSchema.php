@@ -20,7 +20,7 @@ use function is_string;
 /**
  * AliasSchema.
  *
- * A component schema that is a number, a string, a list or a reference to another schema is no object:
+ * A component schema that is a number, a string, a list, a reference to another schema or a oneOf or anyOf is no object:
  * it gets no class, the type it stands for is used where it is referenced.
  *
  * @internal
@@ -37,6 +37,8 @@ final class AliasSchema
         $type = $schema['type'] ?? null;
 
         return is_string($schema['$ref'] ?? null)
+            || isset($schema['oneOf']) || isset($schema['anyOf'])
+            || null !== SchemaComposition::reference($schema)
             || 'array' === $type
             || (in_array($type, ['string', 'integer', 'number', 'boolean'], true) && !is_array($schema['enum'] ?? null));
     }

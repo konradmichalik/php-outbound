@@ -40,7 +40,7 @@ final readonly class SchemaType
 
     public function nullableType(string $phpType): string
     {
-        return $this->nullable ? '?'.$phpType : $phpType;
+        return $this->nullable ? PhpType::nullable($phpType) : $phpType;
     }
 
     /**
