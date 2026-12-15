@@ -57,7 +57,7 @@ final readonly class SpecNormalizer
         $nullable = true === ($schema['nullable'] ?? false);
         $type = $schema['type'] ?? null;
         if (is_array($type)) {
-            $names = array_values(array_filter($type, static fn (mixed $name): bool => 'null' !== $name));
+            $names = array_values(array_filter($type, static fn (mixed $name): bool => 'null' !== $name && null !== $name));
             $nullable = $nullable || count($names) < count($type);
             $type = 1 === count($names) ? $names[0] : null;
         }
