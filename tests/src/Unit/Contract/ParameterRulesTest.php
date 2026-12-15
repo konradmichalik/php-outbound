@@ -98,6 +98,39 @@ final class ParameterRulesTest extends TestCase
     }
 
     #[Test]
+    public function aParameterReferencingAnotherDocumentIsReportedAsNotChecked(): void
+    {
+        $findings = $this->check(
+            [self::client('filter', ParameterKind::Query, TypeKind::String, true)],
+            [self::spec('filter', 'query', ['$ref' => 'other.yaml#/components/schemas/Pet'], true)],
+        );
+
+        self::assertSame(['not-checked'], $this->codes($findings));
+        self::assertSame('PetApi::find: the type of query parameter "filter" is defined by "other.yaml#/components/schemas/Pet", which spec:check does not resolve', $findings[0]->message);
+    }
+
+    #[Test]
+    public function anUnresolvedReferenceStillReportsAMissingRequiredParameter(): void
+    {
+        $findings = $this->check(
+            [self::client('filter', ParameterKind::Query, TypeKind::String, false)],
+            [self::spec('filter', 'query', ['$ref' => 'other.yaml#/Pet'], true)],
+        );
+
+        self::assertSame(['parameter-required', 'not-checked'], $this->codes($findings));
+    }
+
+    #[Test]
+    public function anUnresolvedReferenceKeepsTheQueryStyleCheck(): void
+    {
+        $client = new ContractParameter('ids', 'ids', ParameterKind::Query, new ContractType(TypeKind::List), true, QueryStyle::Brackets);
+
+        $findings = $this->check([$client], [self::spec('ids', 'query', ['$ref' => 'other.yaml#/Ids'], true)]);
+
+        self::assertSame(['not-checked', 'query-style'], $this->codes($findings));
+    }
+
+    #[Test]
     public function aComposedSpecTypeIsReportedAsNotChecked(): void
     {
         $findings = $this->check(

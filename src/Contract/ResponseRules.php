@@ -47,6 +47,10 @@ final readonly class ResponseRules
             return [];
         }
 
+        if (null !== $response->reference) {
+            return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the response is defined by "%s", which spec:check does not resolve', $client->symbol, $response->reference), $client, $response->pointer)];
+        }
+
         return ReturnKind::Void === $client->returnKind ? $this->checkVoid($client, $response) : $this->checkMapped($client, $response);
     }
 
@@ -88,6 +92,9 @@ final readonly class ResponseRules
      */
     private function checkType(ContractOperation $client, ContractType $type, array $schema, string $pointer, string $schemaPointer): array
     {
+        if (null !== $unresolved = $this->normalizer->unresolvedReference($schema)) {
+            return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the response type is defined by "%s", which spec:check does not resolve', $client->symbol, $unresolved), $client, $pointer)];
+        }
         if ($this->normalizer->isComposed($schema)) {
             return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the response type is composed in the spec and not checked', $client->symbol), $client, $pointer)];
         }

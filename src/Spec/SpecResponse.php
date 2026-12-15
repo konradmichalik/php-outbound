@@ -32,5 +32,6 @@ final readonly class SpecResponse
         public bool $hasContent,
         public string $pointer = '',
         public string $schemaPointer = '',
+        public ?string $reference = null,
     ) {}
 }

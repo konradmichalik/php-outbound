@@ -149,6 +149,24 @@ final class BodyRulesTest extends TestCase
         self::assertSame('Info', $findings[0]->severity->name);
     }
 
+    #[Test]
+    public function aBodyReferencingAnotherDocumentIsReportedAsNotChecked(): void
+    {
+        $findings = $this->check(self::json(TypeKind::Object), new SpecRequestBody(['application/json' => ['$ref' => 'other.yaml#/components/schemas/Pet']], true));
+
+        self::assertSame(['not-checked'], $this->codes($findings));
+        self::assertSame('PetApi::add: the body type is defined by "other.yaml#/components/schemas/Pet", which spec:check does not resolve', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aBodyDefinedInAnotherDocumentIsReportedAsNotChecked(): void
+    {
+        $findings = $this->check(self::json(TypeKind::Object), new SpecRequestBody([], false, 'other.yaml#/Pet'));
+
+        self::assertSame(['not-checked'], $this->codes($findings));
+        self::assertSame('PetApi::add: the request body is defined by "other.yaml#/Pet", which spec:check does not resolve', $findings[0]->message);
+    }
+
     private static function json(TypeKind $type): ContractParameter
     {
         return new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType($type), true);

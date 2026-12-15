@@ -58,6 +58,10 @@ final readonly class BodyRules
             return [Finding::at(Severity::Warning, 'unexpected-body', sprintf('%s sends a body, the spec declares none', $client->symbol), $client, $spec->pointer)];
         }
 
+        if (null !== $spec->requestBody->reference) {
+            return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the request body is defined by "%s", which spec:check does not resolve', $client->symbol, $spec->requestBody->reference), $client, $pointer)];
+        }
+
         $optional = $spec->requestBody->required && !$body->required
             ? [Finding::at(Severity::Breaking, 'body-required', sprintf('%s sends the body as optional, the spec requires it', $client->symbol), $client, $pointer)]
             : [];
@@ -88,6 +92,9 @@ final readonly class BodyRules
      */
     private function checkType(ContractOperation $client, ContractParameter $body, array $schema, string $pointer): array
     {
+        if (null !== $unresolved = $this->normalizer->unresolvedReference($schema)) {
+            return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the body type is defined by "%s", which spec:check does not resolve', $client->symbol, $unresolved), $client, $pointer)];
+        }
         if ($this->normalizer->isComposed($schema)) {
             return [Finding::at(Severity::Info, 'not-checked', sprintf('%s: the body type is composed in the spec and not checked', $client->symbol), $client, $pointer)];
         }
