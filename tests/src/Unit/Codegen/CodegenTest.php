@@ -607,6 +607,22 @@ final class CodegenTest extends TestCase
         self::assertSame(['x-y' => 'ok'], $result);
     }
 
+    #[Test]
+    public function anOperationWithoutASuccessResponseReturnsVoid(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Comuni', 'version' => '1'],
+            'servers' => [['url' => 'https://comuni.example.com']],
+            'paths' => ['/comuni' => ['get' => ['tags' => ['registry'], 'operationId' => 'getComune', 'responses' => ['404' => ['description' => 'gone']]]]],
+        ];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Void', 'Comuni');
+
+        self::assertStringContainsString('public function getComune(): void;', $files['Api/RegistryApi.php']);
+        self::assertStringNotContainsString('MapKeys', $files['Api/RegistryApi.php']);
+    }
+
     /**
      * @param array<string, mixed> $schema
      */
