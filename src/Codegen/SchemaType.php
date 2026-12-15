@@ -31,11 +31,11 @@ use function is_string;
 final readonly class SchemaType
 {
     /**
-     * @param ?string $name the single non-null type, `null` (and never nullable, it is `mixed`) when the schema names several or none
+     * @param ?string $name the single non-null type, `null` when the schema names several or none
      */
     private function __construct(
         public ?string $name,
-        public bool $nullable,
+        private bool $nullable,
     ) {}
 
     public function nullableType(string $phpType): string
@@ -55,10 +55,6 @@ final readonly class SchemaType
         }
         $names = array_values(array_filter($type, static fn (mixed $name): bool => is_string($name) && 'null' !== $name));
 
-        if (1 !== count($names)) {
-            return new self(null, false);
-        }
-
-        return new self($names[0], $nullable || count($names) < count($type));
+        return new self(1 === count($names) ? $names[0] : null, $nullable || count($names) < count($type));
     }
 }

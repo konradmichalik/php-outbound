@@ -111,8 +111,9 @@ final class CodegenTest extends TestCase
         yield 'list with null' => [['type' => ['array', 'null'], 'items' => ['type' => 'string']], true, '@param list<string>|null $p'];
         yield 'type array without null stays required' => [['type' => ['integer']], true, 'public int $p,'];
         yield 'nullable with a type array without null' => [['type' => ['integer'], 'nullable' => true], true, 'public ?int $p,'];
-        yield 'several types stay mixed' => [['type' => ['string', 'integer']], true, 'public mixed $p,'];
-        yield 'only null stays mixed' => [['type' => ['null']], true, 'public mixed $p,'];
+        yield 'several types fall back to string' => [['type' => ['string', 'integer']], true, 'public string $p,'];
+        yield 'several types with null' => [['type' => ['string', 'integer', 'null']], true, 'public ?string $p,'];
+        yield 'only null falls back to a nullable string' => [['type' => ['null']], true, 'public ?string $p,'];
     }
 
     /**
@@ -132,6 +133,26 @@ final class CodegenTest extends TestCase
         $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Nullable', 'Nullable')['Dto/Thing.php'];
 
         self::assertStringContainsString($expected, $code);
+    }
+
+    #[Test]
+    public function aNullableEnumComponentIsGeneratedAsAnEnum(): void
+    {
+        $spec = [
+            'openapi' => '3.1.0',
+            'info' => ['title' => 'Nullable', 'version' => '1'],
+            'paths' => [],
+            'components' => ['schemas' => [
+                'Status' => ['type' => ['string', 'null'], 'enum' => ['open', 'done', null]],
+                'Label' => ['type' => 'string'],
+            ]],
+        ];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Nullable', 'Nullable');
+
+        self::assertStringContainsString('enum Status: string', $files['Dto/Status.php']);
+        self::assertSame(2, substr_count($files['Dto/Status.php'], '    case '));
+        self::assertStringNotContainsString('enum ', $files['Dto/Label.php']);
     }
 
     #[Test]

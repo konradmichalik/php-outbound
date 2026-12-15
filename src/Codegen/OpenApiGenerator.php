@@ -378,7 +378,6 @@ final class OpenApiGenerator
         }
 
         return [match (true) {
-            null === $type => 'mixed',
             'integer' === $type => 'int',
             'number' === $type => 'float',
             'boolean' === $type => 'bool',
@@ -392,7 +391,7 @@ final class OpenApiGenerator
      */
     private function schema(string $class, array $schema): void
     {
-        if ('string' === ($schema['type'] ?? null) && is_array($schema['enum'] ?? null)) {
+        if ('string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null)) {
             $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']));
 
             return;
