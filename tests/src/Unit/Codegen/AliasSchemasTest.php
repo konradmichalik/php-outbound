@@ -132,9 +132,9 @@ final class AliasSchemasTest extends TestCase
      */
     public static function bodyComponents(): iterable
     {
-        yield 'a list' => ['Names', '#[Body] array $names'];
-        yield 'a date' => ['Moment', '#[Body] \\DateTimeImmutable $moment'];
-        yield 'an object' => ['Tag', '#[Body] Tag $tag'];
+        yield 'a list' => ['Names', '#[Body(omitNull: true)] array $names'];
+        yield 'a date' => ['Moment', '#[Body(omitNull: true)] \\DateTimeImmutable $moment'];
+        yield 'an object' => ['Tag', '#[Body(omitNull: true)] Tag $tag'];
     }
 
     #[Test]
@@ -151,8 +151,8 @@ final class AliasSchemasTest extends TestCase
      */
     public static function inlineBodies(): iterable
     {
-        yield 'a date' => [['type' => 'string', 'format' => 'date-time'], '#[Body] \\DateTimeImmutable $dateTimeImmutable'];
-        yield 'an object' => [['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]], '#[Body] ListThingsBody $listThingsBody'];
+        yield 'a date' => [['type' => 'string', 'format' => 'date-time'], '#[Body(omitNull: true)] \\DateTimeImmutable $dateTimeImmutable'];
+        yield 'an object' => [['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]], '#[Body(omitNull: true)] ListThingsBody $listThingsBody'];
     }
 
     /**

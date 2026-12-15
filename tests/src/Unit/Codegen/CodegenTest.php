@@ -231,7 +231,7 @@ final class CodegenTest extends TestCase
 
         self::assertStringContainsString('enum Status: string', $files['Dto/Status.php']);
         self::assertSame(2, substr_count($files['Dto/Status.php'], '    case '));
-        self::assertStringNotContainsString('enum ', $files['Dto/Label.php']);
+        self::assertArrayNotHasKey('Dto/Label.php', $files);
     }
 
     #[Test]
