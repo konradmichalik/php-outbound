@@ -78,8 +78,10 @@ final class OpenApiGenerator
             $this->schema(Names::className((string) $name), $schema);
         }
         $this->files['Api/'.$base.'.php'] = $this->base($base);
+        $taken = [$base];
         foreach ($this->operationsByTag() as $tag => $operations) {
-            $resource = Names::studly($tag).'Api';
+            $resource = Names::resourceInterface($tag, $taken);
+            $taken[] = $resource;
             $this->files['Api/'.$resource.'.php'] = $this->resource($resource, $base, $operations);
         }
 

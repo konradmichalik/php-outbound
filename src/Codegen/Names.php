@@ -48,6 +48,22 @@ final class Names
         return '' === $name ? 'Generated' : $name;
     }
 
+    /**
+     * The interface of a tag. A name that is taken, by the connection interface or by another tag, gets `Resource` and then a number.
+     *
+     * @param list<string> $taken
+     */
+    public static function resourceInterface(string $tag, array $taken): string
+    {
+        $name = self::studly($tag);
+        $interface = $name.'Api';
+        for ($suffix = 1; in_array($interface, $taken, true); ++$suffix) {
+            $interface = $name.'Resource'.(1 === $suffix ? '' : $suffix).'Api';
+        }
+
+        return $interface;
+    }
+
     public static function className(string $value): string
     {
         $name = self::studly($value);
