@@ -76,6 +76,18 @@ final class RedactorTest extends TestCase
     }
 
     #[Test]
+    public function userinfoIsMaskedUpToTheLastAtSignOfTheAuthority(): void
+    {
+        self::assertSame('https://'.Redactor::MASK.'@h/x', Redactor::url('https://u:p@ss@h/x'));
+    }
+
+    #[Test]
+    public function atSignsAfterTheAuthorityStayReadable(): void
+    {
+        self::assertSame('https://h/a@b?x=c@d#e@f', Redactor::url('https://h/a@b?x=c@d#e@f'));
+    }
+
+    #[Test]
     #[DataProvider('sensitiveHeaders')]
     public function sensitiveHeadersAreMasked(string $name): void
     {
