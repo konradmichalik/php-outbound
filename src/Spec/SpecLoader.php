@@ -22,6 +22,7 @@ use Throwable;
 
 use function array_filter;
 use function file_get_contents;
+use function filesize;
 use function is_array;
 use function is_file;
 use function is_float;
@@ -68,7 +69,7 @@ final readonly class SpecLoader
      *
      * @throws InvalidArgumentException when the source cannot be read or is not an OpenAPI document
      */
-    public function load(string $source): array
+    public function load(string $source, bool $resolveRemoteRefs = false): array
     {
         $https = str_starts_with(strtolower($source), 'https://');
         if (!$https && 1 === preg_match('#^[a-z][a-z0-9+.-]*://#i', $source)) {
@@ -79,7 +80,29 @@ final readonly class SpecLoader
             throw new InvalidArgumentException(sprintf('%s is not an OpenAPI 3 document.', self::shown($source)), 1794700251);
         }
 
-        return array_filter($spec, is_string(...), ARRAY_FILTER_USE_KEY);
+        /** @var array<string, mixed> $spec */
+        $spec = array_filter($spec, is_string(...), ARRAY_FILTER_USE_KEY);
+
+        return (new RefBundler($this->document(...), $resolveRemoteRefs))->bundle($spec, $source);
+    }
+
+    /**
+     * How many `$ref` still point into another document, because it could not or may not be read.
+     *
+     * @param array<mixed> $spec
+     */
+    public static function externalRefs(array $spec): int
+    {
+        $count = 0;
+        foreach ($spec as $key => $value) {
+            if ('$ref' === $key && is_string($value) && !str_starts_with($value, '#')) {
+                ++$count;
+            } elseif (is_array($value)) {
+                $count += self::externalRefs($value);
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -93,6 +116,16 @@ final readonly class SpecLoader
         }
 
         return sprintf('%s://%s%s%s', $parts['scheme'], $parts['host'], isset($parts['port']) ? ':'.$parts['port'] : '', $parts['path'] ?? '');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function document(string $location): array
+    {
+        $document = str_starts_with(strtolower($location), 'https://') ? $this->download($location) : $this->read($location);
+
+        return is_array($document) ? $document : throw new InvalidArgumentException(sprintf('%s is not a document.', self::shown($location)), 1794700255);
     }
 
     /**
@@ -112,6 +145,10 @@ final readonly class SpecLoader
         try {
             if (!is_file($path)) {
                 throw new InvalidArgumentException('no such file');
+            }
+
+            if (filesize($path) > self::MAX_BYTES) {
+                throw new InvalidArgumentException('the document is larger than 10 MiB');
             }
 
             return self::parse((string) file_get_contents($path), str_ends_with(strtolower($path), '.json'));

@@ -152,7 +152,7 @@ Without `--force`, existing files are skipped and the exit code is 1. The sample
 Generates the connection interface, one resource interface per tag, and DTOs and enums from an OpenAPI 3 document in JSON or YAML. Class: `Command\GenerateCommand`.
 
 ```bash
-outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force] [--allow-private-network]
+outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force] [--allow-private-network] [--resolve-refs]
 ```
 
 | Option | Effect |
@@ -163,6 +163,7 @@ outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIR
 | `--output` | Target directory |
 | `--force` | Overwrite existing files |
 | `--allow-private-network` | Let a `--from` URL point into a private network, see [`outbound:spec:check`](#outboundspeccheck) |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](#external-references) |
 
 ```bash
 outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --output=src/Crm
@@ -177,7 +178,7 @@ DTO properties are named like the JSON key. A key that is no valid PHP name, suc
 Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
 
 ```bash
-outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--show-ignored] [--server=INDEX] [--allow-private-network]
+outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--show-ignored] [--server=INDEX] [--allow-private-network] [--resolve-refs]
 ```
 
 | Argument or option | Effect |
@@ -188,6 +189,7 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 | `--format` | `text` (default), `json`, `github` (workflow annotations) or `checkstyle` (XML), the last three for CI |
 | `--show-ignored` | List the findings a `#[SpecIgnore]` set aside with their reasons, in `text` and `json`. `github` and `checkstyle` never list them |
 | `--allow-private-network` | Let a `--spec` URL point into a private network, such as `localhost` or an intranet host. Without it such a URL is refused |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](#external-references) |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does or when a `#[SpecIgnore]` covers nothing any more, and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
@@ -223,3 +225,9 @@ Differences you accept are marked with [`#[SpecIgnore]`](attributes.md#specignor
 `--format=checkstyle` writes Checkstyle XML, one `file` per PHP file. Findings without a PHP file are listed under the spec file, with the spec pointer in the message.
 
 A `--spec` URL must use `https`. The download follows no redirect, stops after 10 seconds or 10 MiB and needs the status 200. It is read as JSON when the path ends in `.json` or the server says so, otherwise as YAML. Error messages and reports name the URL without credentials, query and fragment. A host that does not resolve is reported as blocked unless `--allow-private-network` is set. Do not pass `--allow-private-network` for a URL you do not control, in CI especially: it lets that URL make the runner call hosts inside its network.
+
+## External references
+
+A `$ref` into another document (`schemas.yaml#/components/schemas/Pet`) is read from a file below the folder of the spec, without any option. A path that leaves that folder, an absolute path and a `file://` URL are never read. A `$ref` to an `https` URL is only read with `--resolve-refs`, with the limits of a `--from` URL: no redirect, 10 seconds, 10 MiB, no private network unless `--allow-private-network` is set. At most 20 documents are asked for, a failed download counts too, and the references are followed through at most 100,000 nodes, so a document that refers to itself many times cannot grow without bound. A file larger than 10 MiB is refused.
+
+What a reference names under `schemas`, `responses`, `parameters`, `headers` and the other component kinds becomes a component of the spec (a name that is taken gets a number), any other place is copied where it is used. A reference that cannot be read stays as it is and is counted in a note on the error stream, so reports stay clean.

@@ -23,6 +23,7 @@ use function bin2hex;
 use function file_put_contents;
 use function glob;
 use function is_dir;
+use function json_encode;
 use function mkdir;
 use function random_bytes;
 use function rmdir;
@@ -78,6 +79,21 @@ final class GenerateCommandTest extends TestCase
         self::assertSame(Command::INVALID, $tester->execute([...$input, '--allow-private-network' => true]));
         self::assertStringContainsString('Cannot download', $tester->getDisplay());
         self::assertDirectoryDoesNotExist($this->directory.'/out');
+    }
+
+    #[Test]
+    public function aRefIntoAnotherFileIsReadAndAnHttpsRefIsReported(): void
+    {
+        file_put_contents($this->directory.'/defs.yaml', "schemas:\n  Tag:\n    type: object\n    required: [name]\n    properties:\n      name:\n        type: string\n");
+        $spec = ['openapi' => '3.0.3', 'info' => ['title' => 'T', 'version' => '1'], 'servers' => [['url' => 'https://t.example.com']], 'paths' => ['/tags' => ['get' => ['operationId' => 'listTags', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => 'defs.yaml#/schemas/Tag']]]], '404' => ['$ref' => 'https://defs.example.com/r.yaml#/responses/NotFound']]]]]];
+        file_put_contents($this->directory.'/openapi.yaml', json_encode($spec, \JSON_THROW_ON_ERROR));
+        $tester = new CommandTester(new GenerateCommand());
+
+        $tester->execute(['--from' => $this->directory.'/openapi.yaml', '--name' => 'Tags', '--namespace' => 'Generated\\Tags', '--output' => $this->directory.'/out']);
+
+        self::assertFileExists($this->directory.'/out/Dto/Tag.php');
+        self::assertStringContainsString('1 $ref into other documents could not be read', $tester->getDisplay());
+        self::assertStringContainsString('--resolve-refs', $tester->getDisplay());
     }
 
     /**

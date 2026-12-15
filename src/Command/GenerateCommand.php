@@ -53,6 +53,7 @@ final class GenerateCommand extends Command
             ->addOption('namespace', null, InputOption::VALUE_REQUIRED, 'Root namespace; interfaces go to \\Api, DTOs to \\Dto')
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Target directory')
             ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --from to be downloaded from a private network')
+            ->addOption('resolve-refs', null, InputOption::VALUE_NONE, 'Also read $ref to https URLs of other documents')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Overwrite existing files');
     }
 
@@ -60,12 +61,13 @@ final class GenerateCommand extends Command
     {
         $from = OptionText::of($input->getOption('from'));
         try {
-            $spec = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($from);
+            $spec = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($from, true === $input->getOption('resolve-refs'));
         } catch (InvalidArgumentException $exception) {
             $output->writeln('<error>'.OutputFormatter::escape($exception->getMessage()).'</error>');
 
             return Command::INVALID;
         }
+        UnresolvedRefs::report($output, $spec);
         $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getOption('name')));
 
         return Writer::write($files, OptionText::of($input->getOption('output')), true === $input->getOption('force'), $output, static fn (string $path): string => $path);

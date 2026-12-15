@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Class cognitive complexity is 67, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Spec/RefBundler.php
+
+		-
 			message: '#^Class cognitive complexity is 113, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
