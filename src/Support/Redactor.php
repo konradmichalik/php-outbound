@@ -48,7 +48,7 @@ final class Redactor
      */
     public static function url(string $url, array $extraKeys = []): string
     {
-        $url = (string) preg_replace('#^([a-z][a-z0-9+.-]*://)[^/@?\#]*@#i', '$1'.self::MASK.'@', $url);
+        $url = (string) preg_replace('#^([a-z][a-z0-9+.-]*://)[^/?\#]*@#i', '$1'.self::MASK.'@', $url);
         if (!str_contains($url, '?')) {
             return $url;
         }
