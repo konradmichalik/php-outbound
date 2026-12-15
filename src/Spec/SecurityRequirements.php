@@ -47,4 +47,22 @@ final class SecurityRequirements
 
         return $alternatives;
     }
+
+    /**
+     * Whether an empty requirement object stands next to real ones, which lets a caller authenticate but does not demand it.
+     */
+    public static function optional(mixed $requirements): bool
+    {
+        $empty = false;
+        $named = false;
+        foreach (is_array($requirements) ? $requirements : [] as $requirement) {
+            if ([] === (array) $requirement) {
+                $empty = true;
+            } else {
+                $named = true;
+            }
+        }
+
+        return $empty && $named;
+    }
 }
