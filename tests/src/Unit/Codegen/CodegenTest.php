@@ -16,6 +16,8 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
 use KonradMichalik\Outbound\Mapping\{Normalizer, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
+use KonradMichalik\Outbound\Outbound;
+use KonradMichalik\Outbound\Testing\MockTransport;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -124,6 +126,52 @@ final class CodegenTest extends TestCase
 
         self::assertIsObject($comune);
         self::assertSame($response, (new Normalizer())->forBody($comune));
+    }
+
+    #[Test]
+    public function keysThatCannotBePropertyNamesAreMappedOnTheResponse(): void
+    {
+        $result = self::callGenerated(
+            ['type' => 'object', 'required' => ['@id', 'codice-geo'], 'properties' => ['@id' => ['type' => 'string'], 'codice-geo' => ['type' => 'string']]],
+            ['@id' => 'urn:1', 'codice-geo' => '054039'],
+        );
+
+        self::assertSame(['_id' => 'urn:1', 'codice_geo' => '054039'], (new Normalizer())->forBody($result));
+    }
+
+    #[Test]
+    public function keysInsideAListInAPropertyAreMapped(): void
+    {
+        $item = ['type' => 'object', 'required' => ['codice-geo'], 'properties' => ['codice-geo' => ['type' => 'string']]];
+
+        $result = self::callGenerated(
+            ['type' => 'object', 'required' => ['items'], 'properties' => ['items' => ['type' => 'array', 'items' => $item]]],
+            ['items' => [['codice-geo' => 'a'], ['codice-geo' => 'b']]],
+        );
+
+        self::assertSame(['items' => [['codice_geo' => 'a'], ['codice_geo' => 'b']]], (new Normalizer())->forBody($result));
+    }
+
+    #[Test]
+    public function keysInsideAListAtTheRootAreMapped(): void
+    {
+        $result = self::callGenerated(
+            ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['codice-geo'], 'properties' => ['codice-geo' => ['type' => 'string']]]],
+            [['codice-geo' => 'a'], ['codice-geo' => 'b']],
+        );
+
+        self::assertSame([['codice_geo' => 'a'], ['codice_geo' => 'b']], (new Normalizer())->forBody($result));
+    }
+
+    #[Test]
+    public function keysThatBecomeTheSamePropertyNameGetOneEach(): void
+    {
+        $result = self::callGenerated(
+            ['type' => 'object', 'required' => ['a-b', 'a_b'], 'properties' => ['a-b' => ['type' => 'string'], 'a_b' => ['type' => 'string']]],
+            ['a-b' => 'x', 'a_b' => 'y'],
+        );
+
+        self::assertSame(['a_b2' => 'x', 'a_b' => 'y'], (new Normalizer())->forBody($result));
     }
 
     /**
@@ -535,6 +583,51 @@ final class CodegenTest extends TestCase
         self::assertStringContainsString('public ?PetState $state = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum Level: string\n{\n    case Low = 'low';\n    case High = 'high';\n}", $files['Dto/Level.php']);
+    }
+
+    #[Test]
+    public function aKeyThatIsAWildcardInThePathSyntaxDoesNotRenameItsSiblings(): void
+    {
+        $result = self::callGenerated(
+            ['type' => 'object', 'required' => ['id'], 'properties' => ['*' => ['type' => 'string'], 'id' => ['type' => 'string']]],
+            ['id' => 'ok'],
+        );
+
+        self::assertSame(['id' => 'ok', '_' => null], (new Normalizer())->forBody($result));
+    }
+
+    #[Test]
+    public function aDictionaryKeepsItsKeys(): void
+    {
+        $result = self::callGenerated(
+            ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'properties' => ['x-y' => ['type' => 'string']]],
+            ['x-y' => 'ok'],
+        );
+
+        self::assertSame(['x-y' => 'ok'], $result);
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     */
+    private static function callGenerated(array $schema, mixed $response): mixed
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Comuni', 'version' => '1'],
+            'servers' => [['url' => 'https://comuni.example.com']],
+            'paths' => ['/comuni' => ['get' => ['tags' => ['registry'], 'operationId' => 'getComune',
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => $schema]]]],
+            ]]],
+        ];
+        $namespace = 'Generated\\Comuni'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Comuni'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\RegistryApi';
+        $mock = new MockTransport();
+        $mock->on($api, 'getComune')->respondWithJson($response);
+
+        return Outbound::create()->withTransport($mock)->register($api)->invoker()->call($api, 'getComune', []);
     }
 
     /**
