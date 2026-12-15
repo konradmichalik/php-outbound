@@ -33,6 +33,8 @@ final class AliasSchemasTest extends TestCase
         'Degrees' => ['$ref' => '#/components/schemas/Longitude'],
         'Loop' => ['$ref' => '#/components/schemas/LoopBack'],
         'LoopBack' => ['$ref' => '#/components/schemas/Loop'],
+        'MaybeText' => ['type' => ['string', 'null']],
+        'Several' => ['type' => ['string', 'integer']],
         'Level' => ['type' => 'string', 'enum' => ['low', 'high']],
         'Tag' => ['type' => 'object', 'properties' => ['label' => ['type' => 'string']]],
         'Tags' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Tag']],
@@ -49,6 +51,8 @@ final class AliasSchemasTest extends TestCase
         yield 'a string' => ['Period', '?string $lon'];
         yield 'a date' => ['Moment', '?\\DateTimeImmutable $lon'];
         yield 'a number behind another reference' => ['Degrees', '?float $lon'];
+        yield 'a type list with null' => ['MaybeText', '?string $lon'];
+        yield 'a type list of several types' => ['Several', '?string $lon'];
         yield 'a reference to nothing' => ['Gone', '?Gone $lon'];
         yield 'references that point at each other' => ['Loop', 'mixed $lon = null'];
     }

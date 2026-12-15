@@ -77,6 +77,21 @@ final class NamesTest extends TestCase
         self::assertSame('field', Names::property('', false));
     }
 
+    #[Test]
+    public function aPropertyIsNeverCalledThis(): void
+    {
+        self::assertSame('fieldThis', Names::property('this', false));
+        self::assertSame('fieldThis', Names::property('this', true));
+        self::assertSame('This', Names::property('This', false));
+    }
+
+    #[Test]
+    public function aCharacterOutsideAsciiBecomesOneUnderscore(): void
+    {
+        self::assertSame('citt_', Names::property('città', false));
+        self::assertSame('a_b', Names::property('a€b', false));
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

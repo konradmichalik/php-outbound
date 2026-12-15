@@ -49,6 +49,12 @@ final class ResponseKeysTest extends TestCase
         yield 'a dot cannot be named in a path' => [['type' => 'object', 'properties' => ['a.b' => ['type' => 'object', 'properties' => ['c-d' => self::STRING]]]], []];
         yield 'a star cannot be named in a path' => [['type' => 'object', 'properties' => ['*' => self::STRING, 'id' => self::STRING]], []];
         yield 'a cycle is mapped on its first level only' => [['$ref' => '#/components/schemas/Node'], ['a-b' => 'a_b']];
+        $extra = ['properties' => ['other-key' => self::STRING]];
+        yield 'an allOf adds the members' => [['allOf' => [$ref, $extra]], ['codice-geo' => 'codice_geo', 'other-key' => 'other_key']];
+        yield 'an allOf in a component' => [['$ref' => '#/components/schemas/Extended'], ['codice-geo' => 'codice_geo', 'other-key' => 'other_key']];
+        yield 'a oneOf maps each variant' => [['oneOf' => [$ref, $extra]], ['codice-geo' => 'codice_geo', 'other-key' => 'other_key']];
+        yield 'a dictionary among the variants of a component keeps its keys' => [['$ref' => '#/components/schemas/Alt'], []];
+        yield 'an anyOf in a list' => [['type' => 'array', 'items' => ['anyOf' => [$ref]]], ['*.codice-geo' => 'codice_geo']];
         yield 'one rename for a path both members reach' => [['type' => 'array', 'items' => $comune, 'additionalProperties' => $comune], ['*.codice-geo' => 'codice_geo']];
     }
 
@@ -62,6 +68,8 @@ final class ResponseKeysTest extends TestCase
     {
         $keys = new ResponseKeys([
             'Comune' => ['type' => 'object', 'properties' => ['codice-geo' => self::STRING, 'id' => self::STRING]],
+            'Extended' => ['allOf' => [['$ref' => '#/components/schemas/Comune'], ['properties' => ['other-key' => self::STRING]]]],
+            'Alt' => ['anyOf' => [['type' => 'object', 'additionalProperties' => self::STRING, 'properties' => ['a-b' => self::STRING]]]],
             'Mixed' => ['type' => 'object', 'additionalProperties' => self::STRING, 'properties' => ['x-y' => self::STRING]],
             'Node' => ['type' => 'object', 'properties' => ['a-b' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]]],
         ]);
