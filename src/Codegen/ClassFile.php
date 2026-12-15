@@ -76,10 +76,12 @@ final class ClassFile
         $docs = [];
         $parameters = [];
         foreach ($properties as $property) {
+            $type = self::parameterType($property['type'], $property['optional']);
             if (null !== $property['doc']) {
-                $docs[] = sprintf('     * @param %s $%s', $property['doc'], $property['name']);
+                // Valinor maps by the PHPDoc type, which has to admit the null of a nullable parameter.
+                $doc = str_starts_with($type, '?') ? $property['doc'].'|null' : $property['doc'];
+                $docs[] = sprintf('     * @param %s $%s', $doc, $property['name']);
             }
-            $type = $property['optional'] && 'mixed' !== $property['type'] && !str_starts_with($property['type'], '?') ? '?'.$property['type'] : $property['type'];
             $parameters[] = sprintf('        public %s $%s%s,', $type, $property['name'], $property['optional'] ? ' = null' : '');
         }
         $docBlock = [] !== $docs ? "    /**\n".implode("\n", $docs)."\n     */\n" : '';
@@ -142,5 +144,10 @@ final class ClassFile
         sort($uses);
 
         return self::file($namespace, $body, $uses);
+    }
+
+    private static function parameterType(string $type, bool $optional): string
+    {
+        return $optional && 'mixed' !== $type && !str_starts_with($type, '?') ? '?'.$type : $type;
     }
 }
