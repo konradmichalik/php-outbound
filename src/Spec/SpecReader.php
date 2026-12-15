@@ -18,7 +18,6 @@ use function array_keys;
 use function array_map;
 use function array_values;
 use function dirname;
-use function explode;
 use function in_array;
 use function is_array;
 use function is_bool;
@@ -27,7 +26,6 @@ use function preg_replace_callback;
 use function sprintf;
 use function str_starts_with;
 use function strval;
-use function substr;
 
 /**
  * SpecReader.
@@ -44,6 +42,12 @@ final class SpecReader
 {
     private const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
     private const SUCCESS_STATUSES = ['200', '201', '202', '204'];
+    private LocalRefs $refs;
+
+    public function __construct()
+    {
+        $this->refs = new LocalRefs([], []);
+    }
 
     /**
      * @param array<string, mixed> $spec
@@ -53,10 +57,11 @@ final class SpecReader
         $title = self::dig($spec, 'info')['title'] ?? null;
         $title = is_string($title) ? $title : null;
 
+        $this->refs = new LocalRefs($spec, self::dig($spec, 'components', 'schemas'));
         $schemas = [];
         foreach (self::dig($spec, 'components', 'schemas') as $name => $schema) {
             if (is_array($schema)) {
-                $schemas[$name] = self::stringKeys($schema);
+                $schemas[$name] = $this->schema($schema);
             }
         }
         $securitySchemes = [];
@@ -66,7 +71,12 @@ final class SpecReader
             }
         }
 
-        return new SpecContract($title, $this->serverUrls($spec), $schemas, $securitySchemes, $this->operations($spec));
+        $operations = $this->operations($spec);
+        foreach ($this->refs->hoisted() as $name => $schema) {
+            $schemas[$name] = self::stringKeys($schema);
+        }
+
+        return new SpecContract($title, $this->serverUrls($spec), $schemas, $securitySchemes, $operations);
     }
 
     /**
@@ -225,7 +235,7 @@ final class SpecReader
                 $parameter['name'],
                 $parameter['in'],
                 'path' === $parameter['in'] || true === ($parameter['required'] ?? false),
-                self::stringKeys((array) ($parameter['schema'] ?? [])),
+                $this->schema((array) ($parameter['schema'] ?? [])),
                 is_string($style) ? $style : '',
                 is_bool($parameter['explode'] ?? null) ? $parameter['explode'] : null,
                 sprintf('%s/parameters/%d', $parent, $index),
@@ -247,7 +257,7 @@ final class SpecReader
         $schemas = [];
         foreach (self::stringKeys($body['content']) as $type => $media) {
             if (is_array($media)) {
-                $schemas[$type] = self::stringKeys((array) ($media['schema'] ?? []));
+                $schemas[$type] = $this->schema((array) ($media['schema'] ?? []));
             }
         }
 
@@ -287,7 +297,7 @@ final class SpecReader
                 continue;
             }
             /** @var array<string, mixed>|null $schema */
-            $schema = is_array($media['schema'] ?? null) ? $media['schema'] : null;
+            $schema = is_array($media['schema'] ?? null) ? $this->schema($media['schema']) : null;
             if (null !== $schema) {
                 return [$schema, (string) $mediaType];
             }
@@ -304,14 +314,17 @@ final class SpecReader
         if (!is_array($value) || !is_string($value['$ref'] ?? null) || !str_starts_with($value['$ref'], '#/')) {
             return $value;
         }
-        $node = $spec;
-        foreach (explode('/', substr($value['$ref'], 2)) as $segment) {
-            if (!is_array($node) || !isset($node[$segment])) {
-                return null;
-            }
-            $node = $node[$segment];
-        }
 
-        return $node;
+        return Pointer::resolve($spec, $value['$ref']);
+    }
+
+    /**
+     * @param array<mixed> $schema
+     *
+     * @return array<string, mixed>
+     */
+    private function schema(array $schema): array
+    {
+        return self::stringKeys($this->refs->schema($schema));
     }
 }

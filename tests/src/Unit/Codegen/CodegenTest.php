@@ -156,6 +156,34 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aReferenceIntoThePathsGeneratesOneSharedClass(): void
+    {
+        $pagination = '#/paths/~1items/get/responses/200/content/application~1json/schema/properties/pagination';
+        $json = static fn (array $schema): array => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => $schema]]]];
+        $spec = [
+            'openapi' => '3.1.0',
+            'info' => ['title' => 'Refs', 'version' => '1'],
+            'servers' => [['url' => 'https://refs.example.com']],
+            'paths' => [
+                '/items' => ['get' => ['tags' => ['items'], 'operationId' => 'listItems', 'responses' => $json(['type' => 'object', 'required' => ['pagination'], 'properties' => ['pagination' => ['type' => 'object', 'required' => ['page'], 'properties' => ['page' => ['type' => 'integer']]]]])]],
+                '/other' => ['get' => ['tags' => ['items'], 'operationId' => 'other', 'responses' => $json(['type' => 'object', 'required' => ['first', 'second'], 'properties' => ['first' => ['$ref' => $pagination], 'second' => ['$ref' => $pagination]]])]],
+            ],
+        ];
+        $namespace = 'Generated\\Refs'.bin2hex(random_bytes(4));
+
+        $files = (new OpenApiGenerator())->generate($spec, $namespace, 'Refs');
+        self::load($files, $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\ItemsApi';
+        $result = (new ValinorMapper())->map($namespace.'\\Dto\\OtherResult', ['first' => ['page' => 1], 'second' => ['page' => 2]], Registry::build([$api])->connection('refs'), null, 'ItemsApi::other');
+
+        self::assertStringContainsString('public Pagination $first,', $files['Dto/OtherResult.php']);
+        self::assertStringContainsString('public Pagination $second,', $files['Dto/OtherResult.php']);
+        self::assertStringContainsString('public int $page,', $files['Dto/Pagination.php']);
+        self::assertSame('{"first":{"page":1},"second":{"page":2}}', json_encode($result));
+    }
+
+    #[Test]
     public function awkwardSchemaNamesAndEnumValuesStillCompile(): void
     {
         $spec = [
