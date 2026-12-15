@@ -139,6 +139,21 @@ final class SpecNormalizerTest extends TestCase
         self::assertNull($normalizer->properties(['type' => 'object']));
     }
 
+    #[Test]
+    public function aReferenceIntoThePathsIsFollowedLikeAComponent(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => [
+            '/a' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['meta' => ['type' => 'object', 'properties' => ['page' => ['type' => 'integer']]]]]]]]]]],
+            '/b' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/paths/~1a/get/responses/200/content/application~1json/schema/properties/meta']]]]]]],
+        ]]);
+        $schema = $contract->operations[1]->successResponse->jsonSchema ?? [];
+
+        $type = (new SpecNormalizer($contract))->type($schema);
+
+        self::assertSame(TypeKind::Object, $type->kind);
+        self::assertSame('#/components/schemas/meta', $type->ref);
+    }
+
     /**
      * @param array<string, array<string, mixed>> $schemas
      */

@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 
 use KonradMichalik\Outbound\Spec\SpecReader;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+
+use function is_array;
 
 /**
  * SpecReaderTest.
@@ -24,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class SpecReaderTest extends TestCase
 {
+    private const PAGINATION = '#/paths/~1items/get/responses/200/content/application~1json/schema/properties/pagination';
+
     #[Test]
     public function readsInfoServerAndSecuritySchemes(): void
     {
@@ -272,5 +276,227 @@ final class SpecReaderTest extends TestCase
         $contract = (new SpecReader())->read(['components' => ['schemas' => ['404' => ['type' => 'object'], 'Pet' => ['type' => 'object']]]]);
 
         self::assertSame([404, 'Pet'], array_keys($contract->schemas));
+    }
+
+    #[Test]
+    public function aSchemaReferenceIntoThePathsBecomesAComponent(): void
+    {
+        $contract = (new SpecReader())->read(self::listing());
+
+        self::assertSame(['pagination' => ['type' => 'object', 'properties' => ['page' => ['type' => 'integer']]]], $contract->schemas);
+        self::assertSame(['$ref' => '#/components/schemas/pagination'], self::at($contract->operations[1]->successResponse?->jsonSchema, 'properties', 'pagination'));
+    }
+
+    #[Test]
+    public function everyReferenceToOneTargetSharesTheComponent(): void
+    {
+        $contract = (new SpecReader())->read(self::listing());
+
+        self::assertSame(['$ref' => '#/components/schemas/pagination'], self::at($contract->operations[2]->successResponse?->jsonSchema, 'items'));
+        self::assertCount(1, $contract->schemas);
+    }
+
+    #[Test]
+    public function aHoistedComponentNeverTakesTheNameOfAnExistingOne(): void
+    {
+        $contract = (new SpecReader())->read(self::listing(['components' => ['schemas' => ['Pagination' => ['type' => 'string']]]]));
+
+        self::assertSame(['Pagination', 'pagination2'], array_keys($contract->schemas));
+        self::assertSame('string', $contract->schemas['Pagination']['type']);
+        self::assertSame(['$ref' => '#/components/schemas/pagination2'], self::at($contract->operations[1]->successResponse?->jsonSchema, 'properties', 'pagination'));
+    }
+
+    #[Test]
+    public function aReferenceInsideAComponentIsHoistedToo(): void
+    {
+        $contract = (new SpecReader())->read(self::listing(['components' => ['schemas' => ['Page' => ['type' => 'object', 'properties' => ['meta' => ['$ref' => self::PAGINATION]]]]]]));
+
+        self::assertSame(['$ref' => '#/components/schemas/pagination'], self::at($contract->schemas, 'Page', 'properties', 'meta'));
+    }
+
+    #[Test]
+    public function aHoistedSchemaThatReferencesItselfTerminates(): void
+    {
+        $self = '#/paths/~1tree/get/responses/200/content/application~1json/schema';
+        $contract = (new SpecReader())->read(['paths' => ['/tree' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => [
+            'type' => 'object',
+            'properties' => ['parent' => ['$ref' => $self], 'link' => ['$ref' => '#/paths/~1tree/get/responses/200/content/application~1json/schema/properties/parent']],
+        ]]]]]]]]]);
+
+        self::assertSame(['$ref' => '#/components/schemas/schema'], self::at($contract->schemas, 'schema', 'properties', 'parent'));
+        self::assertSame(['$ref' => '#/components/schemas/schema'], self::at($contract->schemas, 'schema', 'properties', 'link'));
+    }
+
+    #[Test]
+    public function aReferenceToAReferenceEndsAtTheComponent(): void
+    {
+        $contract = (new SpecReader())->read(['components' => ['schemas' => ['Pet' => ['type' => 'object']]], 'paths' => [
+            '/a' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Pet']]]]]]],
+            '/b' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/paths/~1a/get/responses/200/content/application~1json/schema']]]]]]],
+        ]]);
+
+        self::assertSame(['$ref' => '#/components/schemas/Pet'], $contract->operations[1]->successResponse?->jsonSchema);
+        self::assertSame(['Pet'], array_keys($contract->schemas));
+    }
+
+    #[Test]
+    public function aReferenceThatLeadsNowhereStaysAsItIs(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/a' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => [
+            'gone' => ['$ref' => '#/paths/~1missing/get'],
+            'far' => ['$ref' => 'other.yaml#/Pet'],
+        ]]]]]]]]]]);
+
+        self::assertSame(['$ref' => '#/paths/~1missing/get'], self::at($contract->operations[0]->successResponse?->jsonSchema, 'properties', 'gone'));
+        self::assertSame(['$ref' => 'other.yaml#/Pet'], self::at($contract->operations[0]->successResponse?->jsonSchema, 'properties', 'far'));
+        self::assertSame([], $contract->schemas);
+    }
+
+    #[Test]
+    public function parametersAndBodiesAreHoistedToo(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/a' => ['post' => [
+            'parameters' => [['name' => 'filter', 'in' => 'query', 'schema' => ['$ref' => '#/paths/~1a/post/requestBody/content/application~1json/schema/properties/filter']]],
+            'requestBody' => ['content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['filter' => ['type' => 'object', 'properties' => ['q' => ['type' => 'string']]]]]]]],
+            'responses' => ['204' => ['description' => 'none']],
+        ]]]]);
+
+        self::assertSame(['$ref' => '#/components/schemas/filter'], $contract->operations[0]->parameters[0]->schema);
+        self::assertSame(['filter'], array_keys($contract->schemas));
+    }
+
+    #[Test]
+    public function aResponseOrParameterGivenAsAReferenceIntoThePathsIsFollowed(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => [
+            '/a' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'object']]]]]]],
+            '/b/{id}' => ['get' => [
+                'parameters' => [['$ref' => '#/paths/~1c~1%7Bid%7D/get/parameters/0']],
+                'responses' => ['200' => ['$ref' => '#/paths/~1a/get/responses/200']],
+            ]],
+            '/c/{id}' => ['get' => ['parameters' => [['name' => 'id', 'in' => 'path', 'schema' => ['type' => 'integer']]], 'responses' => ['204' => ['description' => 'none']]]],
+        ]]);
+
+        self::assertSame(['type' => 'object'], $contract->operations[1]->successResponse?->jsonSchema);
+        self::assertSame('id', $contract->operations[1]->parameters[0]->name);
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function aliasChains(): iterable
+    {
+        yield 'seven hops still reach the target' => [7, '#/components/schemas/p7'];
+        yield 'eight hops are too many' => [8, '#/x-chain/p8'];
+        yield 'no hop at all' => [0, '#/components/schemas/p0'];
+    }
+
+    #[Test]
+    #[DataProvider('aliasChains')]
+    public function aChainOfReferencesIsFollowedUpToALimit(int $hops, string $expected): void
+    {
+        $chain = [];
+        for ($index = 0; $index < $hops; ++$index) {
+            $chain['p'.$index] = ['$ref' => '#/x-chain/p'.($index + 1)];
+        }
+        $chain['p'.$hops] = ['type' => 'object'];
+
+        $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x-chain/p0'], ['x-chain' => $chain]));
+
+        self::assertSame(['$ref' => $expected], self::at($contract->operations[0]->successResponse?->jsonSchema));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function nestedChains(): iterable
+    {
+        yield 'seven levels are hoisted' => [7, '#/components/schemas/p7'];
+        yield 'the eighth level is not' => [8, '#/x-chain/p8'];
+    }
+
+    #[Test]
+    #[DataProvider('nestedChains')]
+    public function referencesNestedInHoistedSchemasAreFollowedUpToALimit(int $levels, string $expectedInTheLast): void
+    {
+        $chain = [];
+        for ($index = 0; $index < $levels; ++$index) {
+            $chain['p'.$index] = ['type' => 'object', 'properties' => ['n' => ['$ref' => '#/x-chain/p'.($index + 1)]]];
+        }
+        $chain['p'.$levels] = ['type' => 'string'];
+
+        $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x-chain/p0'], ['x-chain' => $chain]));
+
+        self::assertSame(['$ref' => $expectedInTheLast], self::at($contract->schemas, 'p'.($levels - 1), 'properties', 'n'));
+        self::assertCount(8, $contract->schemas);
+    }
+
+    #[Test]
+    public function aReferenceKeepsTheKeysNextToIt(): void
+    {
+        $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x/p', 'description' => 'kept'], ['x' => ['p' => ['type' => 'object']]]));
+
+        self::assertSame(['$ref' => '#/components/schemas/p', 'description' => 'kept'], $contract->operations[0]->successResponse?->jsonSchema);
+    }
+
+    #[Test]
+    public function hoistedNamesNeverClashWithTheNamesOfOtherComponentsOnceCaseIsIgnored(): void
+    {
+        $contract = (new SpecReader())->read(self::startingAt(
+            ['type' => 'object', 'properties' => ['a' => ['$ref' => '#/x/Pagination'], 'b' => ['$ref' => '#/x/Item'], 'c' => ['$ref' => '#/x/ITEM']]],
+            ['components' => ['schemas' => ['pagination' => ['type' => 'string']]], 'x' => ['Pagination' => ['type' => 'object'], 'Item' => ['type' => 'object'], 'ITEM' => ['type' => 'array']]],
+        ));
+
+        self::assertSame(['pagination', 'Pagination2', 'Item', 'ITEM2'], array_keys($contract->schemas));
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     * @param array<string, mixed> $extra
+     *
+     * @return array<string, mixed>
+     */
+    private static function startingAt(array $schema, array $extra): array
+    {
+        return [
+            'openapi' => '3.1.0',
+            'paths' => ['/start' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => $schema]]]]]]],
+            ...$extra,
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed>|null $node
+     */
+    private static function at(?array $node, string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            if (!is_array($node)) {
+                return null;
+            }
+            $node = $node[$key] ?? null;
+        }
+
+        return $node;
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     *
+     * @return array<string, mixed>
+     */
+    private static function listing(array $extra = []): array
+    {
+        $json = static fn (array $schema): array => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => $schema]]]];
+
+        return [
+            'openapi' => '3.1.0',
+            'paths' => [
+                '/items' => ['get' => ['responses' => $json(['type' => 'object', 'properties' => ['pagination' => ['type' => 'object', 'properties' => ['page' => ['type' => 'integer']]]]])]],
+                '/other' => ['get' => ['responses' => $json(['type' => 'object', 'properties' => ['pagination' => ['$ref' => self::PAGINATION]]])]],
+                '/third' => ['get' => ['responses' => $json(['type' => 'array', 'items' => ['$ref' => self::PAGINATION]])]],
+            ],
+            ...$extra,
+        ];
     }
 }
