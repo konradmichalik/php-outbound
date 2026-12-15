@@ -27,7 +27,6 @@ use function sort;
 use function sprintf;
 use function str_contains;
 use function str_replace;
-use function str_starts_with;
 use function strrpos;
 use function strtolower;
 use function substr;
@@ -79,7 +78,7 @@ final class ClassFile
             $type = self::parameterType($property['type'], $property['optional']);
             if (null !== $property['doc']) {
                 // Valinor maps by the PHPDoc type, which has to admit the null of a nullable parameter.
-                $doc = str_starts_with($type, '?') ? $property['doc'].'|null' : $property['doc'];
+                $doc = self::docType($property['doc'], $type);
                 $docs[] = sprintf('     * @param %s $%s', $doc, $property['name']);
             }
             $parameters[] = sprintf('        public %s $%s%s,', $type, $property['name'], $property['optional'] ? ' = null' : '');
@@ -146,8 +145,15 @@ final class ClassFile
         return self::file($namespace, $body, $uses);
     }
 
+    private static function docType(string $doc, string $type): string
+    {
+        $nullable = str_starts_with($type, '?') || str_ends_with($type, '|null');
+
+        return $nullable && !str_ends_with($doc, '|null') ? $doc.'|null' : $doc;
+    }
+
     private static function parameterType(string $type, bool $optional): string
     {
-        return $optional && 'mixed' !== $type && !str_starts_with($type, '?') ? '?'.$type : $type;
+        return $optional ? PhpType::nullable($type) : $type;
     }
 }
