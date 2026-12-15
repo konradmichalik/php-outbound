@@ -128,6 +128,9 @@ final readonly class ParameterRules
         if ($spec->required && !$client->required) {
             $findings[] = Finding::at(Severity::Breaking, 'parameter-required', sprintf('%s sends %s parameter "%s" as optional, the spec requires it', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer);
         }
+        if (null !== $unresolved = $this->normalizer->unresolvedReference($spec->schema)) {
+            $findings[] = Finding::at(Severity::Info, 'not-checked', sprintf('%s: the type of %s parameter "%s" is defined by "%s", which spec:check does not resolve', $operation->symbol, $spec->in, $spec->name, $unresolved), $operation, $spec->pointer);
+        }
         if ($this->normalizer->isComposed($spec->schema)) {
             return [...$findings, Finding::at(Severity::Info, 'not-checked', sprintf('%s: the type of %s parameter "%s" is composed in the spec and not checked', $operation->symbol, $spec->in, $spec->name), $operation, $spec->pointer)];
         }

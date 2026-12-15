@@ -114,6 +114,24 @@ final class ResponseRulesTest extends TestCase
     }
 
     #[Test]
+    public function aResponseReferencingAnotherDocumentIsReportedAsNotChecked(): void
+    {
+        $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), new SpecResponse(['$ref' => 'other.yaml#/components/schemas/Pet'], true, '#/r'));
+
+        self::assertSame(['not-checked'], $this->codes($findings));
+        self::assertSame('PetApi::find: the response type is defined by "other.yaml#/components/schemas/Pet", which spec:check does not resolve', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aResponseDefinedInAnotherDocumentIsNotReportedAsMissing(): void
+    {
+        $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), new SpecResponse(null, false, '#/r', '', 'other.yaml#/Created'));
+
+        self::assertSame(['not-checked'], $this->codes($findings));
+        self::assertSame('PetApi::find: the response is defined by "other.yaml#/Created", which spec:check does not resolve', $findings[0]->message);
+    }
+
+    #[Test]
     public function anUnwrappedResponseIsNotTypeChecked(): void
     {
         $operation = new ContractOperation('PetApi::find', 'PetApi.php', 12, 'GET', '/pets', [], ReturnKind::Mapped, new ContractType(TypeKind::List), [], true);

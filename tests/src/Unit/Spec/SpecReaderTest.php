@@ -191,6 +191,24 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function aRequestBodyAndResponseInAnotherDocumentAreKeptAsReferences(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => ['post' => [
+            'requestBody' => ['$ref' => 'other.yaml#/components/requestBodies/Pet'],
+            'responses' => ['400' => [], '201' => ['$ref' => 'https://example.com/spec.yaml#/Created']],
+        ]]]]);
+
+        $operation = $contract->operations[0];
+        self::assertSame('other.yaml#/components/requestBodies/Pet', $operation->requestBody?->reference);
+        self::assertSame([], $operation->requestBody->schemas);
+        self::assertFalse($operation->requestBody->required);
+        self::assertSame('https://example.com/spec.yaml#/Created', $operation->successResponse?->reference);
+        self::assertFalse($operation->successResponse->hasContent);
+        self::assertSame('#/paths/~1pets/post/responses/201', $operation->successResponse->pointer);
+        self::assertNull((new SpecReader())->read(['paths' => ['/p' => ['get' => ['responses' => ['200' => ['content' => ['application/json' => ['schema' => ['type' => 'string']]]]]]]]])->operations[0]->successResponse?->reference);
+    }
+
+    #[Test]
     public function responseSchemaIsTakenFromAnyJsonMediaTypeAndNoContentIsRead(): void
     {
         $contract = (new SpecReader())->read(['paths' => [

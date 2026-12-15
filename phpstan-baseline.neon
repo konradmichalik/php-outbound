@@ -67,6 +67,12 @@ parameters:
 			path: src/Contract/ObjectRules.php
 
 		-
+			message: '#^Class cognitive complexity is 41, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Contract/SpecNormalizer.php
+
+		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\DependencyInjection\\OutboundServices\:\:interfaceIn\(\)" is 13, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
@@ -205,7 +211,7 @@ parameters:
 			path: src/Runtime/Paginator.php
 
 		-
-			message: '#^Class cognitive complexity is 69, keep it under 40$#'
+			message: '#^Class cognitive complexity is 74, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use KonradMichalik\Outbound\Contract\{SpecNormalizer, TypeKind};
-use KonradMichalik\Outbound\Spec\SpecReader;
+use KonradMichalik\Outbound\Spec\{SpecContract, SpecReader};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
@@ -97,6 +97,46 @@ final class SpecNormalizerTest extends TestCase
         self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => '#/components/schemas/Loop'])->kind);
         self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => '#/components/schemas/Missing'])->kind);
         self::assertSame(TypeKind::Mixed, $normalizer->type(['$ref' => 'other.yaml#/Pet'])->kind);
+    }
+
+    #[Test]
+    public function reportsTheReferenceThatCannotBeResolved(): void
+    {
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], ['Alias' => ['$ref' => 'other.yaml#/Pet'], 'Pet' => ['type' => 'object']], [], []));
+
+        self::assertSame('other.yaml#/Pet', $normalizer->unresolvedReference(['$ref' => 'other.yaml#/Pet']));
+        self::assertSame('other.yaml#/Pet', $normalizer->unresolvedReference(['$ref' => '#/components/schemas/Alias']));
+        self::assertSame('#/components/schemas/Missing', $normalizer->unresolvedReference(['$ref' => '#/components/schemas/Missing']));
+        self::assertNull($normalizer->unresolvedReference(['$ref' => '#/components/schemas/Pet']));
+        self::assertNull($normalizer->unresolvedReference(['type' => 'object']));
+    }
+
+    #[Test]
+    public function followsAliasChainsOnlyUpToTheDepthLimitAndSurvivesLoops(): void
+    {
+        $chain = static function (int $length): SpecNormalizer {
+            $schemas = ['Loop' => ['$ref' => '#/components/schemas/Loop'], 'Pet' => ['type' => 'object']];
+            for ($i = 1; $i <= $length; ++$i) {
+                $schemas['A'.$i] = ['$ref' => $i < $length ? '#/components/schemas/A'.($i + 1) : '#/components/schemas/Pet'];
+            }
+
+            return new SpecNormalizer(new SpecContract(null, [], $schemas, [], []));
+        };
+
+        self::assertNull($chain(7)->unresolvedReference(['$ref' => '#/components/schemas/A1']));
+        self::assertSame('#/components/schemas/Pet', $chain(8)->unresolvedReference(['$ref' => '#/components/schemas/A1']));
+        self::assertSame('#/components/schemas/Loop', $chain(1)->unresolvedReference(['$ref' => '#/components/schemas/Loop']));
+    }
+
+    #[Test]
+    public function aSchemaNameWithEscapedCharactersIsResolved(): void
+    {
+        $normalizer = new SpecNormalizer(new SpecContract(null, [], ['Foo/Bar' => ['type' => 'object'], 'A~B' => ['type' => 'object']], [], []));
+
+        self::assertNull($normalizer->unresolvedReference(['$ref' => '#/components/schemas/Foo~1Bar']));
+        self::assertNull($normalizer->unresolvedReference(['$ref' => '#/components/schemas/A~0B']));
+        self::assertSame('#/components/schemas/Foo/Bar', $normalizer->unresolvedReference(['$ref' => '#/components/schemas/Foo/Bar']));
+        self::assertSame('#/components/schemas/Pet/properties/id', $normalizer->unresolvedReference(['$ref' => '#/components/schemas/Pet/properties/id']));
     }
 
     #[Test]

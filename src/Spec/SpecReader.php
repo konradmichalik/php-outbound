@@ -250,6 +250,9 @@ final class SpecReader
      */
     private function requestBody(array $spec, mixed $body): ?SpecRequestBody
     {
+        if (null !== $reference = self::externalReference($body)) {
+            return new SpecRequestBody([], false, $reference);
+        }
         $body = $this->resolve($spec, $body);
         if (!is_array($body) || !is_array($body['content'] ?? null)) {
             return null;
@@ -271,6 +274,9 @@ final class SpecReader
     private function successResponse(array $spec, array $responses, string $pointer): ?SpecResponse
     {
         foreach (self::SUCCESS_STATUSES as $status) {
+            if (null !== $reference = self::externalReference($responses[$status] ?? null)) {
+                return new SpecResponse(null, false, sprintf('%s/responses/%s', $pointer, $status), '', $reference);
+            }
             $response = $this->resolve($spec, $responses[$status] ?? null);
             if (!is_array($response)) {
                 continue;
@@ -304,6 +310,14 @@ final class SpecReader
         }
 
         return null;
+    }
+
+    /**
+     * The reference of an object that lives in another document, which cannot be followed.
+     */
+    private static function externalReference(mixed $value): ?string
+    {
+        return is_array($value) && is_string($value['$ref'] ?? null) && !str_starts_with($value['$ref'], '#/') ? $value['$ref'] : null;
     }
 
     /**

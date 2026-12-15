@@ -13,16 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Spec\SpecContract;
+use KonradMichalik\Outbound\Spec\{Pointer, SpecContract};
 
 use function array_filter;
+use function array_slice;
 use function array_values;
 use function count;
 use function is_array;
 use function is_string;
-use function str_starts_with;
-use function strlen;
-use function substr;
 
 /**
  * SpecNormalizer.
@@ -38,7 +36,6 @@ use function substr;
 final readonly class SpecNormalizer
 {
     private const COMPOSITION = ['oneOf', 'anyOf', 'allOf'];
-    private const SCHEMA_REFERENCE = '#/components/schemas/';
     private const MAX_DEPTH = 8;
 
     public function __construct(
@@ -80,6 +77,24 @@ final readonly class SpecNormalizer
         }
 
         return false;
+    }
+
+    /**
+     * The first reference on the way to a schema that spec:check cannot resolve, such as a reference to another document.
+     *
+     * @param array<mixed> $schema
+     */
+    public function unresolvedReference(array $schema): ?string
+    {
+        for ($depth = 0; $depth < self::MAX_DEPTH && is_string($schema['$ref'] ?? null); ++$depth) {
+            $reference = $schema['$ref'];
+            $schema = $this->named($reference);
+            if (null === $schema) {
+                return $reference;
+            }
+        }
+
+        return is_string($schema['$ref'] ?? null) ? $schema['$ref'] : null;
     }
 
     /**
@@ -185,6 +200,8 @@ final readonly class SpecNormalizer
      */
     private function named(string $reference): ?array
     {
-        return str_starts_with($reference, self::SCHEMA_REFERENCE) ? ($this->spec->schemas[substr($reference, strlen(self::SCHEMA_REFERENCE))] ?? null) : null;
+        $tokens = Pointer::tokens($reference);
+
+        return null !== $tokens && 3 === count($tokens) && ['components', 'schemas'] === array_slice($tokens, 0, 2) ? ($this->spec->schemas[$tokens[2]] ?? null) : null;
     }
 }
