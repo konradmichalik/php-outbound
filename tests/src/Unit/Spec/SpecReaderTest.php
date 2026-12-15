@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 
-use KonradMichalik\Outbound\Spec\SpecReader;
+use KonradMichalik\Outbound\Spec\{Pointer, SpecReader};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
@@ -382,18 +382,18 @@ final class SpecReaderTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, string}>
+     * @return iterable<string, array{int}>
      */
-    public static function aliasChains(): iterable
+    public static function chainLengths(): iterable
     {
-        yield 'seven hops still reach the target' => [7, '#/components/schemas/p7'];
-        yield 'eight hops are too many' => [8, '#/x-chain/p8'];
-        yield 'no hop at all' => [0, '#/components/schemas/p0'];
+        yield 'no hop' => [0];
+        yield 'a few hops' => [3];
+        yield 'more hops than any sensible limit' => [40];
     }
 
     #[Test]
-    #[DataProvider('aliasChains')]
-    public function aChainOfReferencesIsFollowedUpToALimit(int $hops, string $expected): void
+    #[DataProvider('chainLengths')]
+    public function aChainOfReferencesIsFollowedToItsEnd(int $hops): void
     {
         $chain = [];
         for ($index = 0; $index < $hops; ++$index) {
@@ -403,32 +403,54 @@ final class SpecReaderTest extends TestCase
 
         $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x-chain/p0'], ['x-chain' => $chain]));
 
-        self::assertSame(['$ref' => $expected], self::at($contract->operations[0]->successResponse?->jsonSchema));
-    }
-
-    /**
-     * @return iterable<string, array{int, string}>
-     */
-    public static function nestedChains(): iterable
-    {
-        yield 'seven levels are hoisted' => [7, '#/components/schemas/p7'];
-        yield 'the eighth level is not' => [8, '#/x-chain/p8'];
+        self::assertSame(['$ref' => '#/components/schemas/p'.$hops], self::at($contract->operations[0]->successResponse?->jsonSchema));
+        self::assertSame(['p'.$hops], array_keys($contract->schemas));
     }
 
     #[Test]
-    #[DataProvider('nestedChains')]
-    public function referencesNestedInHoistedSchemasAreFollowedUpToALimit(int $levels, string $expectedInTheLast): void
+    public function aLoopOfReferencesStaysAsItIs(): void
+    {
+        $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x/a'], ['x' => ['a' => ['$ref' => '#/x/b'], 'b' => ['$ref' => '#/x/a']]]));
+
+        self::assertSame(['$ref' => '#/x/a'], self::at($contract->operations[0]->successResponse?->jsonSchema));
+        self::assertSame([], $contract->schemas);
+    }
+
+    #[Test]
+    public function aChainEndingNowhereStaysAtItsLastReference(): void
+    {
+        $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x/a'], ['x' => ['a' => ['$ref' => '#/x/gone']]]));
+
+        self::assertSame(['$ref' => '#/x/gone'], self::at($contract->operations[0]->successResponse?->jsonSchema));
+    }
+
+    #[Test]
+    public function schemasNestedDeepInEachOtherAreAllHoisted(): void
     {
         $chain = [];
-        for ($index = 0; $index < $levels; ++$index) {
+        for ($index = 0; $index < 12; ++$index) {
             $chain['p'.$index] = ['type' => 'object', 'properties' => ['n' => ['$ref' => '#/x-chain/p'.($index + 1)]]];
         }
-        $chain['p'.$levels] = ['type' => 'string'];
+        $chain['p12'] = ['type' => 'string'];
 
         $contract = (new SpecReader())->read(self::startingAt(['$ref' => '#/x-chain/p0'], ['x-chain' => $chain]));
 
-        self::assertSame(['$ref' => $expectedInTheLast], self::at($contract->schemas, 'p'.($levels - 1), 'properties', 'n'));
-        self::assertCount(8, $contract->schemas);
+        self::assertCount(13, $contract->schemas);
+        self::assertSame(['$ref' => '#/components/schemas/p12'], self::at($contract->schemas, 'p11', 'properties', 'n'));
+    }
+
+    #[Test]
+    public function aReferenceIntoAComponentIsHoistedWhileAComponentItselfIsNot(): void
+    {
+        $contract = (new SpecReader())->read(self::startingAt(
+            ['type' => 'object', 'properties' => ['owner' => ['$ref' => '#/components/schemas/Pet/properties/owner'], 'pet' => ['$ref' => '#/components/schemas/Pet']]],
+            ['components' => ['schemas' => ['Pet' => ['type' => 'object', 'properties' => ['owner' => ['type' => 'object']]]]]],
+        ));
+        $response = $contract->operations[0]->successResponse?->jsonSchema;
+
+        self::assertSame(['$ref' => '#/components/schemas/owner'], self::at($response, 'properties', 'owner'));
+        self::assertSame(['$ref' => '#/components/schemas/Pet'], self::at($response, 'properties', 'pet'));
+        self::assertSame(['Pet', 'owner'], array_keys($contract->schemas));
     }
 
     #[Test]
@@ -439,15 +461,39 @@ final class SpecReaderTest extends TestCase
         self::assertSame(['$ref' => '#/components/schemas/p', 'description' => 'kept'], $contract->operations[0]->successResponse?->jsonSchema);
     }
 
-    #[Test]
-    public function hoistedNamesNeverClashWithTheNamesOfOtherComponentsOnceCaseIsIgnored(): void
+    /**
+     * @return iterable<string, array{array<array-key, mixed>, array<array-key, mixed>, list<string>}>
+     */
+    public static function clashingNames(): iterable
     {
-        $contract = (new SpecReader())->read(self::startingAt(
-            ['type' => 'object', 'properties' => ['a' => ['$ref' => '#/x/Pagination'], 'b' => ['$ref' => '#/x/Item'], 'c' => ['$ref' => '#/x/ITEM']]],
-            ['components' => ['schemas' => ['pagination' => ['type' => 'string']]], 'x' => ['Pagination' => ['type' => 'object'], 'Item' => ['type' => 'object'], 'ITEM' => ['type' => 'array']]],
-        ));
+        yield 'case differs from a component' => [['pagination' => ['type' => 'string']], ['Pagination' => ['type' => 'object']], ['pagination', 'Pagination2']];
+        yield 'case differs between two hoisted names' => [[], ['Item' => ['type' => 'object'], 'ITEM' => ['type' => 'array']], ['Item', 'ITEM2']];
+        yield 'separators differ from a component' => [['PageInfo' => ['type' => 'string']], ['page-info' => ['type' => 'object']], ['PageInfo', 'page-info2']];
+        yield 'underscore against camel case' => [['UserInfo' => ['type' => 'string']], ['user_info' => ['type' => 'object']], ['UserInfo', 'user_info2']];
+        yield 'leading digits do not count' => [['page' => ['type' => 'string']], ['1page' => ['type' => 'object']], ['page', '1page2']];
+        yield 'names with a digit stay apart' => [['page2' => ['type' => 'string']], ['page' => ['type' => 'object']], ['page2', 'page']];
+        yield 'a name without a letter gets one' => [['404' => ['type' => 'string']], ['200' => ['type' => 'object'], '201' => ['type' => 'array']], ['404', 'schema200', 'schema201']];
+        yield 'an empty name' => [[], ['' => ['type' => 'object']], ['schema']];
+        yield 'a name of dots' => [[], ['..' => ['type' => 'object']], ['schema..']];
+    }
 
-        self::assertSame(['pagination', 'Pagination2', 'Item', 'ITEM2'], array_keys($contract->schemas));
+    /**
+     * @param array<array-key, mixed> $components
+     * @param array<array-key, mixed> $targets
+     * @param list<string>            $expected
+     */
+    #[Test]
+    #[DataProvider('clashingNames')]
+    public function hoistedNamesNeverBecomeTheClassOfAnotherComponent(array $components, array $targets, array $expected): void
+    {
+        $properties = [];
+        foreach (array_keys($targets) as $index => $name) {
+            $properties['p'.$index] = ['$ref' => '#/x/'.Pointer::escape((string) $name)];
+        }
+
+        $contract = (new SpecReader())->read(self::startingAt(['type' => 'object', 'properties' => $properties], ['components' => ['schemas' => $components], 'x' => $targets]));
+
+        self::assertSame($expected, array_map(strval(...), array_keys($contract->schemas)));
     }
 
     /**

@@ -17,18 +17,19 @@ use function array_map;
 use function count;
 use function is_array;
 use function is_string;
+use function ltrim;
+use function preg_match;
 use function preg_replace;
 use function sprintf;
-use function str_starts_with;
 use function strtolower;
 
 /**
  * LocalRefs.
  *
- * A schema may point into the document anywhere, not only to `#/components/schemas/`, for example
- * to the property of another response. Generators and checks only know components, so such a target
- * becomes a component of its own and the reference is rewritten. Every reference to one target
- * shares one component.
+ * A schema may point into the document anywhere, not only to a schema of `#/components/schemas/`, for
+ * example to the property of another response. Generators and checks only know components, so such a
+ * target becomes a component of its own and the reference is rewritten. Every reference to one target
+ * shares one component. Only the keywords the generator and the checks read are walked.
  *
  * @internal
  *
@@ -37,7 +38,6 @@ use function strtolower;
 final class LocalRefs
 {
     private const COMPONENTS = '#/components/schemas/';
-    private const MAX_DEPTH = 8;
 
     /** @var array<string, string> reference => component name */
     private array $names = [];
@@ -45,7 +45,7 @@ final class LocalRefs
     /** @var array<string, array<mixed>> */
     private array $hoisted = [];
 
-    /** @var array<string, int|string> names in use by their lowercased form, which is how classes clash */
+    /** @var array<string, string> names in use, by the form in which generated classes clash */
     private array $taken = [];
 
     /**
@@ -57,7 +57,7 @@ final class LocalRefs
         array $components,
     ) {
         foreach ($components as $name => $_) {
-            $this->taken[strtolower((string) $name)] = $name;
+            $this->reserve((string) $name);
         }
     }
 
@@ -74,16 +74,16 @@ final class LocalRefs
      *
      * @return array<mixed> the schema with every reference into the document turned into a component reference
      */
-    public function schema(array $schema, int $depth = 0): array
+    public function schema(array $schema): array
     {
         if (is_string($schema['$ref'] ?? null)) {
-            return [...$schema, '$ref' => $this->component($schema['$ref'], $depth)];
+            return [...$schema, '$ref' => $this->component($schema['$ref'])];
         }
-        foreach (['items', 'additionalProperties', 'not'] as $keyword) {
-            $schema = $this->within($schema, $keyword, false, $depth);
+        foreach (['items', 'additionalProperties'] as $keyword) {
+            $schema = $this->within($schema, $keyword, false);
         }
         foreach (['properties', 'allOf', 'oneOf', 'anyOf'] as $keyword) {
-            $schema = $this->within($schema, $keyword, true, $depth);
+            $schema = $this->within($schema, $keyword, true);
         }
 
         return $schema;
@@ -94,40 +94,64 @@ final class LocalRefs
      *
      * @return array<mixed>
      */
-    private function within(array $schema, string $keyword, bool $many, int $depth): array
+    private function within(array $schema, string $keyword, bool $many): array
     {
         $value = $schema[$keyword] ?? null;
         if (!is_array($value)) {
             return $schema;
         }
         $schema[$keyword] = $many
-            ? array_map(fn (mixed $member): mixed => is_array($member) ? $this->schema($member, $depth) : $member, $value)
-            : $this->schema($value, $depth);
+            ? array_map(fn (mixed $member): mixed => is_array($member) ? $this->schema($member) : $member, $value)
+            : $this->schema($value);
 
         return $schema;
     }
 
-    private function component(string $reference, int $depth): string
+    /**
+     * Follows a chain of references to its end: a component, a target that becomes one, or a loop or a
+     * dead end, which stay as they are.
+     */
+    private function component(string $reference): string
     {
-        if (str_starts_with($reference, self::COMPONENTS) || $depth >= self::MAX_DEPTH) {
-            return $reference;
-        }
-        if (isset($this->names[$reference])) {
-            return self::COMPONENTS.$this->names[$reference];
-        }
-        $target = Pointer::resolve($this->document, $reference);
-        if (!is_array($target)) {
-            return $reference;
-        }
-        if (is_string($target['$ref'] ?? null)) {
-            return $this->component($target['$ref'], $depth + 1);
+        $seen = [];
+        while (!self::isComponent($reference) && !isset($seen[$reference])) {
+            $seen[$reference] = $reference;
+            if (isset($this->names[$reference])) {
+                return self::COMPONENTS.$this->names[$reference];
+            }
+            $target = Pointer::resolve($this->document, $reference);
+            if (!is_array($target)) {
+                return $reference;
+            }
+            if (!is_string($target['$ref'] ?? null)) {
+                return $this->hoist($reference, $target);
+            }
+            $reference = $target['$ref'];
         }
 
+        return $reference;
+    }
+
+    /**
+     * @param array<mixed> $target
+     */
+    private function hoist(string $reference, array $target): string
+    {
         $name = $this->name($reference);
         $this->names[$reference] = $name;
-        $this->hoisted[$name] = $this->schema($target, $depth + 1);
+        $this->hoisted[$name] = $this->schema($target);
 
         return self::COMPONENTS.$name;
+    }
+
+    /**
+     * A schema directly below `components/schemas`, not something inside of one.
+     */
+    private static function isComponent(string $reference): bool
+    {
+        $tokens = Pointer::tokens($reference);
+
+        return null !== $tokens && 3 === count($tokens) && 'components' === $tokens[0] && 'schemas' === $tokens[1];
     }
 
     /**
@@ -137,13 +161,28 @@ final class LocalRefs
     {
         $tokens = Pointer::tokens($reference) ?? [];
         $base = (string) preg_replace('/[^A-Za-z0-9_.-]/', '_', $tokens[count($tokens) - 1] ?? '');
-        $base = '' === $base ? 'schema' : $base;
+        // A name without a letter, such as the status code `200`, would become the same class as every other.
+        $base = 1 === preg_match('/[A-Za-z]/', $base) ? $base : 'schema'.$base;
         $name = $base;
-        for ($index = 2; isset($this->taken[strtolower($name)]); ++$index) {
+        for ($index = 2; isset($this->taken[self::classKey($name)]); ++$index) {
             $name = sprintf('%s%d', $base, $index);
         }
-        $this->taken[strtolower($name)] = $name;
+        $this->reserve($name);
 
         return $name;
+    }
+
+    private function reserve(string $name): void
+    {
+        $this->taken[self::classKey($name)] = $name;
+    }
+
+    /**
+     * What the generator makes of a name: its letters and digits without leading digits, and PHP does not tell
+     * classes apart by case.
+     */
+    private static function classKey(string $name): string
+    {
+        return strtolower(ltrim((string) preg_replace('/[^A-Za-z0-9]/', '', $name), '0123456789'));
     }
 }
