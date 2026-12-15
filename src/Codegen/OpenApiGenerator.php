@@ -18,7 +18,6 @@ use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, Sp
 use function array_filter;
 use function array_map;
 use function array_pop;
-use function array_values;
 use function count;
 use function explode;
 use function implode;
@@ -58,6 +57,9 @@ final class OpenApiGenerator
 
     private ?SpecContract $contract = null;
 
+    /** @var list<string> the aliases being resolved, a reference that leads back to one of them ends the chain */
+    private array $aliases = [];
+
     private string $namespace = '';
     private string $connection = '';
 
@@ -75,7 +77,9 @@ final class OpenApiGenerator
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
         foreach ($this->contract->schemas as $name => $schema) {
-            $this->schema(Names::className((string) $name), $schema);
+            if (!AliasSchema::is($schema)) {
+                $this->schema(Names::className((string) $name), $schema);
+            }
         }
         $this->files['Api/'.$base.'.php'] = $this->base($base);
         $taken = [$base];
@@ -288,7 +292,7 @@ final class OpenApiGenerator
             if ('' !== $style) {
                 $uses[] = \KonradMichalik\Outbound\Enum\BodyFormat::class;
             }
-            $variable = Names::camel(ltrim(str_replace($this->namespace.'\\Dto\\', '', $phpType), '\\?')) ?: 'body';
+            $variable = $this->bodyVariable($body->schemas[$type], $phpType);
 
             return ['code' => sprintf('#[Outbound\\Body%s] %s $%s', $this->bodyOptions($style, $body->schemas[$type]), $phpType, $variable), 'doc' => null !== $doc ? sprintf('     * @param %s $%s', $doc, $variable) : null];
         }
@@ -333,9 +337,9 @@ final class OpenApiGenerator
     {
         $additional = $schema['additionalProperties'] ?? null;
         if (is_array($additional)) {
-            [$value] = $this->phpType($additional, $context.'Value', $uses);
+            [$value, $valueDoc] = $this->phpType($additional, $context.'Value', $uses);
 
-            return ['array', sprintf('array<string, %s>', $value)];
+            return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];
         }
         if (is_array($schema['properties'] ?? null)) {
             $this->schema($context, $schema);
@@ -345,6 +349,49 @@ final class OpenApiGenerator
         }
 
         return ['array', 'array<string, string>'];
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function bodyVariable(array $schema, string $phpType): string
+    {
+        $reference = $schema['$ref'] ?? null;
+        $name = is_string($reference) ? self::referenceName($reference) : ltrim(str_replace($this->namespace.'\\Dto\\', '', $phpType), '\\?');
+
+        return Names::camel($name) ?: 'body';
+    }
+
+    private static function referenceName(string $reference): string
+    {
+        return substr($reference, (int) strrpos($reference, '/') + 1);
+    }
+
+    /**
+     * A component that is a number, a string or a list is no class: the type it stands for is used instead.
+     *
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function referencedType(string $reference, string $context, array &$uses): array
+    {
+        $name = self::referenceName($reference);
+        $target = $this->contract()->schemas[$name] ?? null;
+        if (null !== $target && AliasSchema::is($target)) {
+            if (in_array($name, $this->aliases, true)) {
+                return ['mixed', null];
+            }
+            $this->aliases[] = $name;
+            $type = $this->phpType($target, Names::className($name), $uses);
+            array_pop($this->aliases);
+
+            return $type;
+        }
+        $class = Names::className($name);
+        $uses[] = $this->namespace.'\\Dto\\'.$class;
+
+        return [$class, null];
     }
 
     /**
@@ -370,15 +417,12 @@ final class OpenApiGenerator
     private function baseType(array $schema, ?string $type, string $context, array &$uses): array
     {
         if (is_string($schema['$ref'] ?? null)) {
-            $class = Names::className(substr($schema['$ref'], (int) strrpos($schema['$ref'], '/') + 1));
-            $uses[] = $this->namespace.'\\Dto\\'.$class;
-
-            return [$class, null];
+            return $this->referencedType($schema['$ref'], $context, $uses);
         }
         if ('array' === $type) {
-            [$item] = $this->phpType((array) ($schema['items'] ?? []), $context.'Item', $uses);
+            [$item, $itemDoc] = $this->phpType((array) ($schema['items'] ?? []), $context.'Item', $uses);
 
-            return ['array', sprintf('list<%s>', $item)];
+            return ['array', sprintf('list<%s>', $itemDoc ?? $item)];
         }
         if ('object' === $type) {
             return $this->objectType($schema, $context, $uses);
