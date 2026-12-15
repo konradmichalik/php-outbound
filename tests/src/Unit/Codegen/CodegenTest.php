@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
+use KonradMichalik\Outbound\Mapping\ValinorMapper;
 use KonradMichalik\Outbound\Metadata\Registry;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -39,18 +40,7 @@ final class CodegenTest extends TestCase
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $namespace = 'Generated\\Run'.bin2hex(random_bytes(4));
         $files = (new OpenApiGenerator())->generate($spec, $namespace, 'Petstore');
-        $directory = sys_get_temp_dir().'/outbound-codegen-'.bin2hex(random_bytes(4));
-        foreach ($files as $path => $code) {
-            if (!is_dir(dirname($directory.'/'.$path))) {
-                mkdir(dirname($directory.'/'.$path), 0o777, true);
-            }
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
+        self::load($files, $namespace);
 
         /** @var class-string $petApi */
         $petApi = $namespace.'\\Api\\PetApi';
@@ -65,6 +55,44 @@ final class CodegenTest extends TestCase
         self::assertSame('list<'.$namespace.'\\Dto\\Pet>', $registry->endpoint($petApi, 'findPetsByStatus')->returnType->signature);
         self::assertSame('array<string, int>', $registry->endpoint($storeApi, 'getInventory')->returnType->signature);
         self::assertStringContainsString("new Secret('petstore.apiKey')", $files['Api/PetstoreApi.php']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function responsesWithAndWithoutTheOptionalList(): iterable
+    {
+        yield 'with the key' => [['items' => ['a'], 'tags' => ['b']]];
+        yield 'without the key' => [['items' => ['a']]];
+    }
+
+    /**
+     * @param array<string, mixed> $response
+     */
+    #[Test]
+    #[DataProvider('responsesWithAndWithoutTheOptionalList')]
+    public function aGeneratedDtoWithAnOptionalListMaps(array $response): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Lists', 'version' => '1'],
+            'servers' => [['url' => 'https://lists.example.com']],
+            'paths' => ['/items' => ['get' => ['tags' => ['items'], 'operationId' => 'listItems', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => [
+                'type' => 'object',
+                'required' => ['items'],
+                'properties' => ['items' => ['type' => 'array', 'items' => ['type' => 'string']], 'tags' => ['type' => 'array', 'items' => ['type' => 'string']]],
+            ]]]]]]]],
+        ];
+        $namespace = 'Generated\\Lists'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Lists'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\ItemsApi';
+        $registry = Registry::build([$api]);
+
+        $result = (new ValinorMapper())->map($namespace.'\\Dto\\ListItemsResult', $response, $registry->connection('lists'), null, 'ItemsApi::listItems');
+
+        self::assertIsObject($result);
+        self::assertSame($response['tags'] ?? null, $result->tags ?? null);
     }
 
     #[Test]
@@ -304,12 +332,31 @@ final class CodegenTest extends TestCase
 
         self::assertArrayHasKey('Dto/PetOwner.php', $files);
         self::assertArrayHasKey('Dto/PetGroupsValue.php', $files);
-        self::assertStringContainsString('@param array<string, int> $labels', $files['Dto/Pet.php']);
-        self::assertStringContainsString('@param array<string, PetGroupsValue> $groups', $files['Dto/Pet.php']);
-        self::assertStringContainsString('@param array<string, string> $extra', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, int>|null $labels', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, PetGroupsValue>|null $groups', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, string>|null $extra', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetOwner $owner = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetState $state = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum Level: string\n{\n    case Low = 'low';\n    case High = 'high';\n}", $files['Dto/Level.php']);
+    }
+
+    /**
+     * @param array<string, string> $files
+     */
+    private static function load(array $files, string $namespace): void
+    {
+        $directory = sys_get_temp_dir().'/outbound-codegen-'.bin2hex(random_bytes(4));
+        foreach ($files as $path => $code) {
+            if (!is_dir(dirname($directory.'/'.$path))) {
+                mkdir(dirname($directory.'/'.$path), 0o777, true);
+            }
+            file_put_contents($directory.'/'.$path, $code);
+        }
+        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
+            if (str_starts_with($class, $namespace.'\\')) {
+                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
+            }
+        });
     }
 }
