@@ -65,6 +65,7 @@ final class SpecCheckCommand extends Command
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text, json, github (workflow annotations) or checkstyle (XML)', ReportFormat::Text->value)
             ->addOption('show-ignored', null, InputOption::VALUE_NONE, 'List the ignored findings with their reasons in the text and json formats')
             ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --spec to be downloaded from a private network')
+            ->addOption('resolve-refs', null, InputOption::VALUE_NONE, 'Also read $ref to https URLs of other documents')
             ->addOption('server', null, InputOption::VALUE_REQUIRED, 'Index of the spec server whose path is the base path', '0');
     }
 
@@ -80,7 +81,9 @@ final class SpecCheckCommand extends Command
 
         $connection = OptionText::of($input->getArgument('connection'));
         try {
-            $spec = (new SpecReader())->read((new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($source));
+            $document = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($source, true === $input->getOption('resolve-refs'));
+            UnresolvedRefs::report($output, $document);
+            $spec = (new SpecReader())->read($document);
             $client = (new ClientReader())->read($this->registry, $connection);
             $result = IgnoreFilter::apply((new ContractComparator())->compare($client, $spec, (int) $server), $client->ignores);
             $findings = [...$result['active'], ...$result['stale']];
