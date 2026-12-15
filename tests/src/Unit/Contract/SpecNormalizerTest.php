@@ -40,6 +40,9 @@ final class SpecNormalizerTest extends TestCase
         yield 'integer enum stays an integer' => [['type' => 'integer', 'enum' => [1, 2]], TypeKind::Integer, false];
         yield 'nullable flag' => [['type' => 'string', 'nullable' => true], TypeKind::String, true];
         yield 'type list with null' => [['type' => ['integer', 'null']], TypeKind::Integer, true];
+        yield 'type list with an unquoted yaml null' => [['type' => ['integer', null]], TypeKind::Integer, true];
+        yield 'type list with null first' => [['type' => ['null', 'integer']], TypeKind::Integer, true];
+        yield 'type list of only nulls' => [['type' => ['null', null]], TypeKind::Mixed, true];
         yield 'type list' => [['type' => ['integer', 'string']], TypeKind::Mixed, false];
         yield 'no type' => [[], TypeKind::Mixed, false];
         yield 'composition' => [['oneOf' => [['type' => 'string']]], TypeKind::Mixed, false];
