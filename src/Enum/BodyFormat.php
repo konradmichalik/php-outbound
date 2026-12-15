@@ -24,4 +24,5 @@ enum BodyFormat: string
 {
     case Json = 'json';
     case Form = 'form';
+    case Raw = 'raw';
 }

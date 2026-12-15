@@ -33,5 +33,6 @@ final readonly class ParameterMetadata
         public BodyFormat $bodyFormat = BodyFormat::Json,
         public bool $sensitive = false,
         public bool $omitNull = false,
+        public ?string $bodyContentType = null,
     ) {}
 }

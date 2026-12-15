@@ -173,8 +173,14 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `format` | `BodyFormat` | `BodyFormat::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded` |
+| `format` | `BodyFormat` | `BodyFormat::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded`, `Raw` sends a string as it is |
+| `contentType` | `?string` | `null` | The `Content-Type` header. `Json` defaults to the connection format, `Form` to `application/x-www-form-urlencoded`, `Raw` to `application/octet-stream`. Use it for `application/merge-patch+json` or `application/zip` |
 | `omitNull` | `bool` | `false` | Leaves `null` members out of JSON objects at every level, so a DTO with unset optional properties does not send `"field": null`. A `null` inside a list stays. `Form` bodies ignore it |
+
+```php
+#[Put('/archive')]
+public function upload(#[Body(BodyFormat::Raw, 'application/zip')] string $bytes): void;
+```
 
 `outbound:generate` sets `omitNull: true` when the spec allows `null` nowhere in the request body, `$ref`s included. Without it, `null` members are sent as `null`.
 

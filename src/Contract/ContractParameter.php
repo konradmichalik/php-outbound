@@ -33,5 +33,6 @@ final readonly class ContractParameter
         public bool $required,
         public QueryStyle $style = QueryStyle::Form,
         public BodyFormat $bodyFormat = BodyFormat::Json,
+        public ?string $bodyContentType = null,
     ) {}
 }

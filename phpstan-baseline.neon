@@ -1,7 +1,7 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Class cognitive complexity is 105, keep it under 40$#'
+			message: '#^Class cognitive complexity is 113, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -97,13 +97,13 @@ parameters:
 			path: src/Http/QuerySerializer.php
 
 		-
-			message: '#^Class cognitive complexity is 53, keep it under 40$#'
+			message: '#^Class cognitive complexity is 59, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Http/RequestBuilder.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Http\\RequestBuilder\:\:body\(\)" is 15, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Http\\RequestBuilder\:\:body\(\)" is 21, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Http/RequestBuilder.php

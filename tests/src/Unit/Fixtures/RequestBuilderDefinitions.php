@@ -72,6 +72,24 @@ interface BuilderApi
     #[Post('/upload')]
     public function upload(#[Multipart] array $fields): string;
 
+    #[Post('/archive')]
+    public function archive(#[Body(BodyFormat::Raw, 'application/zip')] string $bytes): string;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[Post('/custom-form')]
+    public function customForm(#[Body(BodyFormat::Form, 'application/vnd.form')] array $data): string;
+
+    #[Post('/plain')]
+    public function plain(#[Body(BodyFormat::Raw)] mixed $bytes): string;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[Post('/merge')]
+    public function merge(#[Body(contentType: 'application/merge-patch+json')] array $data): string;
+
     #[Get('/secret')]
     public function secret(#[Header('X-Api')] #[Sensitive] string $key): string;
 
