@@ -174,6 +174,9 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `format` | `BodyFormat` | `BodyFormat::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded` |
+| `omitNull` | `bool` | `false` | Leaves `null` members out of JSON objects at every level, so a DTO with unset optional properties does not send `"field": null`. A `null` inside a list stays. `Form` bodies ignore it |
+
+`outbound:generate` sets `omitNull: true` when the spec allows `null` nowhere in the request body, `$ref`s included. Without it, `null` members are sent as `null`.
 
 A method has at most one `#[Body]` or `#[Multipart]` parameter.
 

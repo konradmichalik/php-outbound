@@ -157,7 +157,7 @@ final readonly class RequestBuilder
 
                 return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => 'application/x-www-form-urlencoded']];
             }
-            $payload = $normalizer->forBody($value);
+            $payload = $normalizer->forBody($value, $parameter->omitNull);
             if (is_array($payload)) {
                 $payload = $connection->definition->format->encodeBody($payload);
             }

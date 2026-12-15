@@ -58,7 +58,7 @@ final class RequestBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->transport = new MockTransport();
-        foreach (['item', 'file', 'tags', 'day', 'create', 'login', 'upload', 'secret', 'ping'] as $method) {
+        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'secret', 'ping'] as $method) {
             $this->transport->onKey('BuilderApi::'.$method)->respondWith(200, 'ok', ['content-type' => 'text/plain']);
         }
     }
@@ -181,6 +181,22 @@ final class RequestBuilderTest extends TestCase
         self::assertSame('POST', $request->method);
         self::assertSame('{"name":"a/ä","price":1.0,"tags":[]}', $request->body);
         self::assertSame('application/json', $request->headers['Content-Type']);
+    }
+
+    #[Test]
+    public function aBodyCanLeaveOutItsNullMembers(): void
+    {
+        $this->api()->createCompact(['name' => 'a', 'note' => null, 'tags' => [null], 'nested' => ['x' => 1, 'y' => null]]);
+
+        self::assertSame('{"name":"a","tags":[null],"nested":{"x":1}}', $this->request()->body);
+    }
+
+    #[Test]
+    public function aBodyKeepsItsNullMembersByDefault(): void
+    {
+        $this->api()->create(['name' => 'a', 'note' => null]);
+
+        self::assertSame('{"name":"a","note":null}', $this->request()->body);
     }
 
     #[Test]

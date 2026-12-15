@@ -13,7 +13,7 @@ parameters:
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:requestBody\(\)" is 14, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:requestBody\(\)" is 12, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php

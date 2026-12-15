@@ -297,8 +297,85 @@ final class CodegenTest extends TestCase
         self::assertStringContainsString("use KonradMichalik\\Outbound\\Enum\\QueryStyle;\n", $code);
         self::assertStringContainsString("#[Post('/things')]", $code);
         self::assertStringContainsString("#[\\KonradMichalik\\Outbound\\Attribute\\Resource('')]", $code);
-        self::assertStringContainsString('#[\\KonradMichalik\\Outbound\\Attribute\\Body] Body $body', $code);
+        self::assertStringContainsString('#[\\KonradMichalik\\Outbound\\Attribute\\Body(omitNull: true)] Body $body', $code);
         self::assertStringContainsString('#[Query(style: QueryStyle::DeepObject)]', $code);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function bodySchemas(): iterable
+    {
+        $name = ['type' => 'string'];
+        yield 'no null anywhere' => [['type' => 'object', 'properties' => ['name' => $name]], true];
+        yield 'nullable property' => [['type' => 'object', 'properties' => ['name' => ['type' => ['string', 'null']]]], false];
+        yield 'nullable 3.0 property' => [['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'nullable' => true]]], false];
+        yield 'null in an enum' => [['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'enum' => ['a', null]]]], false];
+        yield 'nullable in a list item' => [['type' => 'object', 'properties' => ['l' => ['type' => 'array', 'items' => ['type' => ['string', 'null']]]]], false];
+        yield 'nullable in additional properties' => [['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]], false];
+        yield 'nullable in a composition' => [['allOf' => [['type' => 'object'], ['properties' => ['n' => ['nullable' => true, 'type' => 'string']]]]], false];
+        yield 'reference marked nullable beside it' => [['type' => 'object', 'properties' => ['c' => ['$ref' => '#/components/schemas/Clean', 'nullable' => true]]], false];
+        yield 'additional properties true' => [['type' => 'object', 'additionalProperties' => true], false];
+        yield 'free-form property' => [['type' => 'object', 'properties' => ['meta' => []]], false];
+        yield 'free-form additional properties' => [['type' => 'object', 'additionalProperties' => []], false];
+        yield 'const null' => [['type' => 'object', 'properties' => ['n' => ['const' => null]]], false];
+        yield 'null in prefixItems' => [['type' => 'array', 'prefixItems' => [['type' => 'null']]], false];
+        yield 'null in patternProperties' => [['type' => 'object', 'patternProperties' => ['^x' => ['type' => ['string', 'null']]]], false];
+        yield 'enum without a type' => [['type' => 'object', 'properties' => ['e' => ['enum' => ['a', 'b']]]], true];
+        yield 'nullable in oneOf' => [['oneOf' => [['type' => 'string'], ['type' => 'null']]], false];
+        yield 'nullable in anyOf' => [['anyOf' => [['type' => 'string'], ['type' => 'object', 'properties' => ['n' => ['type' => ['integer', 'null']]]]]], false];
+        yield 'nullable behind a reference' => [['type' => 'object', 'properties' => ['inner' => ['$ref' => '#/components/schemas/Inner']]], false];
+        yield 'reference without a null' => [['type' => 'object', 'properties' => ['clean' => ['$ref' => '#/components/schemas/Clean']]], true];
+        yield 'unresolvable reference' => [['type' => 'object', 'properties' => ['x' => ['$ref' => '#/components/schemas/Missing']]], false];
+        yield 'reference outside the components' => [['type' => 'object', 'properties' => ['x' => ['$ref' => '#/paths/x']]], false];
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     */
+    #[Test]
+    #[DataProvider('bodySchemas')]
+    public function aBodyOmitsNullsOnlyWhereTheSpecAllowsNoneAnywhere(array $schema, bool $omitNull): void
+    {
+        $spec = [
+            'openapi' => '3.1.0',
+            'info' => ['title' => 'Shop', 'version' => '1'],
+            'paths' => ['/things' => ['post' => [
+                'tags' => ['things'],
+                'operationId' => 'createThing',
+                'requestBody' => ['content' => ['application/json' => ['schema' => $schema]]],
+                'responses' => ['204' => ['description' => 'ok']],
+            ]]],
+            'components' => ['schemas' => [
+                'Inner' => ['type' => 'object', 'properties' => ['n' => ['type' => ['integer', 'null']]]],
+                'Clean' => ['type' => 'object', 'properties' => ['n' => ['type' => 'integer'], 'next' => ['$ref' => '#/components/schemas/Clean']]],
+            ]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Nulls', 'Nulls')['Api/ThingsApi.php'];
+
+        self::assertSame($omitNull, str_contains($code, 'Body(omitNull: true)'));
+        self::assertSame(!$omitNull, str_contains($code, '#[Body] '));
+    }
+
+    #[Test]
+    public function aListBodyKeepsItsItemTypeInThePhpDoc(): void
+    {
+        $spec = [
+            'openapi' => '3.1.0',
+            'info' => ['title' => 'Shop', 'version' => '1'],
+            'paths' => ['/things' => ['post' => [
+                'tags' => ['things'],
+                'operationId' => 'createThings',
+                'requestBody' => ['content' => ['application/json' => ['schema' => ['type' => 'array', 'items' => ['type' => 'string']]]]],
+                'responses' => ['204' => ['description' => 'ok']],
+            ]]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Lists', 'Lists')['Api/ThingsApi.php'];
+
+        self::assertStringContainsString('@param list<string> $', $code);
+        self::assertStringContainsString('#[Body(omitNull: true)] array $', $code);
     }
 
     /**

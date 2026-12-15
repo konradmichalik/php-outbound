@@ -32,5 +32,6 @@ final readonly class ParameterMetadata
         public QueryStyle $style = QueryStyle::Form,
         public BodyFormat $bodyFormat = BodyFormat::Json,
         public bool $sensitive = false,
+        public bool $omitNull = false,
     ) {}
 }

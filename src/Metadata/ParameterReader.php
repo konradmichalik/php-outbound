@@ -112,7 +112,7 @@ final class ParameterReader
         return match (true) {
             $role instanceof Path => new ParameterMetadata(...$base, kind: ParameterKind::Path, wireName: $role->name),
             $role instanceof Query => new ParameterMetadata(...$base, kind: ParameterKind::Query, wireName: $role->name ?? $name, style: $role->style),
-            $role instanceof Body => new ParameterMetadata(...$base, kind: ParameterKind::Body, wireName: $name, bodyFormat: $role->format),
+            $role instanceof Body => new ParameterMetadata(...$base, kind: ParameterKind::Body, wireName: $name, bodyFormat: $role->format, omitNull: $role->omitNull),
             $role instanceof Header => new ParameterMetadata(...$base, kind: ParameterKind::Header, wireName: $role->name),
             $role instanceof Multipart => new ParameterMetadata(...$base, kind: ParameterKind::Multipart, wireName: $name),
             in_array($name, $placeholders, true) => new ParameterMetadata(...$base, kind: ParameterKind::Path, wireName: $name),

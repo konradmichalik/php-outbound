@@ -20,7 +20,8 @@ use KonradMichalik\Outbound\Enum\BodyFormat;
  * Body.
  *
  * Sends the argument as request body, normalized and wrapped by the response
- * format of the connection.
+ * format of the connection. With `omitNull`, members that are `null` are
+ * left out of JSON objects at every level, `null` inside lists stays.
  *
  * @api
  *
@@ -31,5 +32,6 @@ final readonly class Body
 {
     public function __construct(
         public BodyFormat $format = BodyFormat::Json,
+        public bool $omitNull = false,
     ) {}
 }
