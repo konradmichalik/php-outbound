@@ -95,6 +95,45 @@ final class CodegenTest extends TestCase
         self::assertSame($response['tags'] ?? null, $result->tags ?? null);
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool, string}>
+     */
+    public static function nullableSchemas(): iterable
+    {
+        yield 'type array with null, required' => [['type' => ['integer', 'null']], true, 'public ?int $p,'];
+        yield 'type array with null, optional' => [['type' => ['integer', 'null']], false, 'public ?int $p = null,'];
+        yield 'number with null' => [['type' => ['number', 'null']], true, 'public ?float $p,'];
+        yield 'boolean with null' => [['type' => ['boolean', 'null']], true, 'public ?bool $p,'];
+        yield 'null listed first' => [['type' => ['null', 'string']], true, 'public ?string $p,'];
+        yield 'date-time with null' => [['type' => ['string', 'null'], 'format' => 'date-time'], true, 'public ?\\DateTimeImmutable $p,'];
+        yield 'nullable of OpenAPI 3.0' => [['type' => 'integer', 'nullable' => true], true, 'public ?int $p,'];
+        yield 'integer enum with null' => [['type' => ['integer', 'null'], 'enum' => [0, 1, 2, null]], true, 'public ?int $p,'];
+        yield 'list with null' => [['type' => ['array', 'null'], 'items' => ['type' => 'string']], true, '@param list<string>|null $p'];
+        yield 'type array without null stays required' => [['type' => ['integer']], true, 'public int $p,'];
+        yield 'nullable with a type array without null' => [['type' => ['integer'], 'nullable' => true], true, 'public ?int $p,'];
+        yield 'several types stay mixed' => [['type' => ['string', 'integer']], true, 'public mixed $p,'];
+        yield 'only null stays mixed' => [['type' => ['null']], true, 'public mixed $p,'];
+    }
+
+    /**
+     * @param array<string, mixed> $property
+     */
+    #[Test]
+    #[DataProvider('nullableSchemas')]
+    public function aNullableTypeBecomesANullableProperty(array $property, bool $required, string $expected): void
+    {
+        $spec = [
+            'openapi' => '3.1.0',
+            'info' => ['title' => 'Nullable', 'version' => '1'],
+            'paths' => [],
+            'components' => ['schemas' => ['Thing' => ['type' => 'object', 'required' => $required ? ['p'] : [], 'properties' => ['p' => $property]]]],
+        ];
+
+        $code = (new OpenApiGenerator())->generate($spec, 'Generated\\Nullable', 'Nullable')['Dto/Thing.php'];
+
+        self::assertStringContainsString($expected, $code);
+    }
+
     #[Test]
     public function awkwardSchemaNamesAndEnumValuesStillCompile(): void
     {

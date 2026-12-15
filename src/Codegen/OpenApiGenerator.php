@@ -342,13 +342,26 @@ final class OpenApiGenerator
      */
     private function phpType(array $schema, string $context, array &$uses): array
     {
+        $type = SchemaType::of($schema);
+        [$php, $doc] = $this->baseType($schema, $type->name, $context, $uses);
+
+        return [$type->nullableType($php), $doc];
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function baseType(array $schema, ?string $type, string $context, array &$uses): array
+    {
         if (is_string($schema['$ref'] ?? null)) {
             $class = Names::className(substr($schema['$ref'], (int) strrpos($schema['$ref'], '/') + 1));
             $uses[] = $this->namespace.'\\Dto\\'.$class;
 
             return [$class, null];
         }
-        $type = $schema['type'] ?? 'string';
         if ('array' === $type) {
             [$item] = $this->phpType((array) ($schema['items'] ?? []), $context.'Item', $uses);
 
@@ -365,6 +378,7 @@ final class OpenApiGenerator
         }
 
         return [match (true) {
+            null === $type => 'mixed',
             'integer' === $type => 'int',
             'number' === $type => 'float',
             'boolean' === $type => 'bool',
