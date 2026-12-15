@@ -20,6 +20,7 @@ use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Metadata\{ConnectionMetadata, EndpointMetadata, ParameterKind};
 use KonradMichalik\Outbound\Value\{Env, FilePart, Secret, Setting};
+use Stringable;
 use Symfony\Component\Mime\Header\HeaderInterface;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
@@ -28,6 +29,7 @@ use function array_key_exists;
 use function http_build_query;
 use function is_array;
 use function is_scalar;
+use function is_string;
 use function json_encode;
 use function rawurlencode;
 use function rtrim;
@@ -155,14 +157,21 @@ final readonly class RequestBuilder
             if (BodyFormat::Form === $parameter->bodyFormat) {
                 $form = $normalizer->forQuery($value);
 
-                return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => 'application/x-www-form-urlencoded']];
+                return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => $parameter->bodyContentType ?? 'application/x-www-form-urlencoded']];
+            }
+            if (BodyFormat::Raw === $parameter->bodyFormat) {
+                if (!is_string($value) && !$value instanceof Stringable) {
+                    throw new BlockedRequest(sprintf('%s: a raw #[Body] argument must be a string.', $endpoint->key), 1794700124, $endpoint->key);
+                }
+
+                return [(string) $value, ['Content-Type' => $parameter->bodyContentType ?? 'application/octet-stream']];
             }
             $payload = $normalizer->forBody($value, $parameter->omitNull);
             if (is_array($payload)) {
                 $payload = $connection->definition->format->encodeBody($payload);
             }
 
-            return [json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION), ['Content-Type' => $connection->definition->format->contentType()]];
+            return [json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION), ['Content-Type' => $parameter->bodyContentType ?? $connection->definition->format->contentType()]];
         }
 
         return [null, []];

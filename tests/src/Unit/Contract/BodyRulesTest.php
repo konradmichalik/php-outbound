@@ -89,6 +89,24 @@ final class BodyRulesTest extends TestCase
     }
 
     #[Test]
+    public function aRawBodyIsMatchedByItsContentTypeOnly(): void
+    {
+        $raw = new ContractParameter('bytes', 'bytes', ParameterKind::Body, new ContractType(TypeKind::String), true, bodyFormat: BodyFormat::Raw, bodyContentType: 'application/zip');
+
+        self::assertSame([], $this->check($raw, new SpecRequestBody(['application/zip' => ['type' => 'string', 'format' => 'binary']], true)));
+        self::assertSame(['body-format'], $this->codes($this->check($raw, new SpecRequestBody(['application/json' => []], true))));
+    }
+
+    #[Test]
+    public function aJsonBodyWithAnotherJsonContentTypeIsMatchedByThatType(): void
+    {
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object), true, bodyContentType: 'application/merge-patch+json');
+
+        self::assertSame(['body-format'], $this->codes($this->check($body, new SpecRequestBody(['application/xml' => []], true))));
+        self::assertSame([], $this->codes($this->check($body, new SpecRequestBody(['application/merge-patch+json' => []], true))));
+    }
+
+    #[Test]
     public function aMultipartBodyIsMatchedByMediaTypeOnly(): void
     {
         $part = new ContractParameter('file', 'file', ParameterKind::Multipart, new ContractType(TypeKind::String), true);

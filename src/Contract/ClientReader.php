@@ -134,6 +134,7 @@ final class ClientReader
             ParameterKind::Path === $metadata->kind || !$parameter->allowsNull(),
             $metadata->style,
             $metadata->bodyFormat,
+            $metadata->bodyContentType,
         );
     }
 

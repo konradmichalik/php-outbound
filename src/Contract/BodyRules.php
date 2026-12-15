@@ -122,9 +122,10 @@ final readonly class BodyRules
             return 'multipart/form-data';
         }
 
-        return match ($body->bodyFormat) {
+        return $body->bodyContentType ?? match ($body->bodyFormat) {
             BodyFormat::Json => 'application/json',
             BodyFormat::Form => 'application/x-www-form-urlencoded',
+            BodyFormat::Raw => 'application/octet-stream',
         };
     }
 

@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
-use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
+use KonradMichalik\Outbound\Enum\BodyFormat;
+use KonradMichalik\Outbound\Spec\{MediaType, SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
 
 use function array_filter;
 use function array_map;
@@ -195,7 +196,7 @@ final class OpenApiGenerator
             $parameters[] = ['code' => $attribute.$typeCode.' $'.$variable.($required ? '' : ' = null'), 'required' => $required];
         }
 
-        $body = $this->requestBody($operation->requestBody, Names::studly($name), $uses);
+        $body = $this->requestBody($operation->requestBody, Names::studly($name), array_map(static fn (SpecParameter $parameter): string => Names::camel($parameter->name), $operation->parameters), $uses);
         if (null !== $body) {
             $parameters[] = ['code' => $body['code'], 'required' => true];
             if (null !== $body['doc']) {
@@ -265,37 +266,70 @@ final class OpenApiGenerator
     /**
      * @param array<mixed> $schema
      */
-    private function bodyOptions(string $style, array $schema): string
+    private function bodyArguments(string $arguments, array $schema): string
     {
-        $options = $style ?: (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
+        $omitNull = str_contains($arguments, 'format:') ? '' : (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
+        $all = array_filter([$arguments, $omitNull], static fn (string $argument): bool => '' !== $argument);
 
-        return '' !== $options ? '('.$options.')' : '';
+        return [] !== $all ? '('.implode(', ', $all).')' : '';
     }
 
     /**
+     * @param list<string> $taken the variable names of the other parameters
      * @param list<string> $uses
      *
      * @return array{code: string, doc: ?string}|null
      */
-    private function requestBody(?SpecRequestBody $body, string $context, array &$uses): ?array
+    private function requestBody(?SpecRequestBody $body, string $context, array $taken, array &$uses): ?array
     {
         if (null === $body) {
             return null;
         }
-        foreach (['application/json' => '', 'application/x-www-form-urlencoded' => 'format: BodyFormat::Form', 'multipart/form-data' => 'multipart'] as $type => $style) {
-            if (!isset($body->schemas[$type])) {
-                continue;
-            }
-            if ('multipart' === $style) {
-                return ['code' => '#[Outbound\\Multipart] array $parts', 'doc' => '     * @param array<string, string|\\KonradMichalik\\Outbound\\Value\\FilePart> $parts'];
-            }
-            [$phpType, $doc] = $this->phpType($body->schemas[$type], $context.'Body', $uses);
-            if ('' !== $style) {
-                $uses[] = \KonradMichalik\Outbound\Enum\BodyFormat::class;
-            }
-            $variable = $this->bodyVariable($body->schemas[$type], $phpType);
+        $media = self::bodyMedia($body);
+        if (null === $media) {
+            return null;
+        }
+        [$type, $schema] = $media;
+        if ('multipart/form-data' === $type) {
+            return ['code' => '#[Outbound\\Multipart] array $parts', 'doc' => '     * @param array<string, string|\\KonradMichalik\\Outbound\\Value\\FilePart> $parts'];
+        }
+        if (!MediaType::isJson($type) && 'application/x-www-form-urlencoded' !== $type) {
+            $uses[] = BodyFormat::class;
 
-            return ['code' => sprintf('#[Outbound\\Body%s] %s $%s', $this->bodyOptions($style, $body->schemas[$type]), $phpType, $variable), 'doc' => null !== $doc ? sprintf('     * @param %s $%s', $doc, $variable) : null];
+            return ['code' => sprintf('#[Outbound\\Body(format: BodyFormat::Raw, contentType: %s)] string $%s', var_export($type, true), self::free('body', $taken)), 'doc' => null];
+        }
+        [$phpType, $doc] = $this->phpType($schema, $context.'Body', $uses);
+        $arguments = match (true) {
+            'application/x-www-form-urlencoded' === $type => 'format: BodyFormat::Form',
+            'application/json' !== $type => sprintf('contentType: %s', var_export($type, true)),
+            default => '',
+        };
+        if ('format: BodyFormat::Form' === $arguments) {
+            $uses[] = BodyFormat::class;
+        }
+        $variable = self::free($this->bodyVariable($schema, $phpType), $taken);
+
+        return ['code' => sprintf('#[Outbound\\Body%s] %s $%s', $this->bodyArguments($arguments, $schema), $phpType, $variable), 'doc' => null !== $doc ? sprintf('     * @param %s $%s', $doc, $variable) : null];
+    }
+
+    /**
+     * The media type the client sends: JSON first, then a JSON variant, a form, multipart, and any other type as raw.
+     *
+     * @return array{0: string, 1: array<string, mixed>}|null the type without parameters and its schema
+     */
+    private static function bodyMedia(SpecRequestBody $body): ?array
+    {
+        $schemas = [];
+        foreach ($body->schemas as $declared => $schema) {
+            $type = MediaType::normalize($declared);
+            $schemas[str_contains($type, '*') ? 'application/octet-stream' : $type] ??= $schema;
+        }
+        foreach ([static fn (string $type): bool => 'application/json' === $type, MediaType::isJson(...), static fn (string $type): bool => 'application/x-www-form-urlencoded' === $type, static fn (string $type): bool => 'multipart/form-data' === $type, static fn (): bool => true] as $matches) {
+            foreach ($schemas as $type => $schema) {
+                if ($matches($type)) {
+                    return [$type, $schema];
+                }
+            }
         }
 
         return null;
@@ -350,6 +384,19 @@ final class OpenApiGenerator
         }
 
         return ['array', 'array<string, string>'];
+    }
+
+    /**
+     * @param list<string> $taken
+     */
+    private static function free(string $name, array $taken): string
+    {
+        $free = $name;
+        for ($suffix = 2; in_array($free, $taken, true); ++$suffix) {
+            $free = $name.$suffix;
+        }
+
+        return $free;
     }
 
     /**

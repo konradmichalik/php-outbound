@@ -58,7 +58,7 @@ final class RequestBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->transport = new MockTransport();
-        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'secret', 'ping'] as $method) {
+        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'customForm', 'plain', 'merge', 'secret', 'ping'] as $method) {
             $this->transport->onKey('BuilderApi::'.$method)->respondWith(200, 'ok', ['content-type' => 'text/plain']);
         }
     }
@@ -209,6 +209,51 @@ final class RequestBuilderTest extends TestCase
         self::assertIsString($request->body);
         parse_str($request->body, $form);
         self::assertSame(['user' => 'a b', 'remember' => 'true'], $form);
+    }
+
+    #[Test]
+    public function aRawBodyIsSentAsItIsWithItsContentType(): void
+    {
+        $this->api()->archive("PK\x03\x04raw");
+
+        $request = $this->request();
+        self::assertSame("PK\x03\x04raw", $request->body);
+        self::assertSame('application/zip', $request->headers['Content-Type']);
+    }
+
+    #[Test]
+    public function aFormBodyCanCarryAnotherContentType(): void
+    {
+        $this->api()->customForm(['a' => 'b']);
+
+        self::assertSame('application/vnd.form', $this->request()->headers['Content-Type']);
+    }
+
+    #[Test]
+    public function aRawBodyWithoutAContentTypeIsOctetStream(): void
+    {
+        $this->api()->plain('abc');
+
+        self::assertSame('application/octet-stream', $this->request()->headers['Content-Type']);
+    }
+
+    #[Test]
+    public function aRawBodyThatIsNoStringIsBlocked(): void
+    {
+        $this->expectException(BlockedRequest::class);
+        $this->expectExceptionCode(1794700124);
+
+        $this->api()->plain(new stdClass());
+    }
+
+    #[Test]
+    public function aJsonBodyCanCarryAnotherJsonContentType(): void
+    {
+        $this->api()->merge(['name' => 'a']);
+
+        $request = $this->request();
+        self::assertSame('{"name":"a"}', $request->body);
+        self::assertSame('application/merge-patch+json', $request->headers['Content-Type']);
     }
 
     #[Test]

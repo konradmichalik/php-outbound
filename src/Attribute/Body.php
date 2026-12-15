@@ -32,6 +32,7 @@ final readonly class Body
 {
     public function __construct(
         public BodyFormat $format = BodyFormat::Json,
+        public ?string $contentType = null,
         public bool $omitNull = false,
     ) {}
 }
