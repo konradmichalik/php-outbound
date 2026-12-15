@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
-use KonradMichalik\Outbound\Mapping\ValinorMapper;
+use KonradMichalik\Outbound\Mapping\{Normalizer, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -93,6 +93,37 @@ final class CodegenTest extends TestCase
 
         self::assertIsObject($result);
         self::assertSame($response['tags'] ?? null, $result->tags ?? null);
+    }
+
+    #[Test]
+    public function keysThatAreNotCamelCaseRoundTripThroughAGeneratedDto(): void
+    {
+        $schema = [
+            'type' => 'object',
+            'required' => ['codice_regione', 'CodiceIstat', 'PROVINCIA'],
+            'properties' => ['codice_regione' => ['type' => 'string'], 'CodiceIstat' => ['type' => 'string'], 'PROVINCIA' => ['type' => 'string']],
+        ];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Comuni', 'version' => '1'],
+            'servers' => [['url' => 'https://comuni.example.com']],
+            'paths' => ['/comuni' => ['post' => ['tags' => ['registry'], 'operationId' => 'saveComune',
+                'requestBody' => ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Comune']]]],
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Comune']]]]],
+            ]]],
+            'components' => ['schemas' => ['Comune' => $schema]],
+        ];
+        $namespace = 'Generated\\Comuni'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Comuni'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\RegistryApi';
+        $registry = Registry::build([$api]);
+        $response = ['codice_regione' => '10', 'CodiceIstat' => '054039', 'PROVINCIA' => 'PG'];
+
+        $comune = (new ValinorMapper())->map($namespace.'\\Dto\\Comune', $response, $registry->connection('comuni'), null, 'ComuniApi::saveComune');
+
+        self::assertIsObject($comune);
+        self::assertSame($response, (new Normalizer())->forBody($comune));
     }
 
     /**

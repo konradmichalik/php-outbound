@@ -414,7 +414,7 @@ final class OpenApiGenerator
                 continue;
             }
             [$type, $doc] = $this->phpType($property, $class.Names::studly((string) $name), $uses);
-            $properties[] = ['name' => Names::property((string) $name, true), 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
+            $properties[] = ['name' => Names::property((string) $name, false), 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
         }
         $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null);
     }
