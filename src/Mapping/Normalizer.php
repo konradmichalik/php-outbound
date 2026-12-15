@@ -17,6 +17,7 @@ use BackedEnum;
 use DateTimeInterface;
 use JsonSerializable;
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
+use stdClass;
 use Stringable;
 use UnitEnum;
 
@@ -45,11 +46,11 @@ final readonly class Normalizer
     ) {}
 
     /**
-     * Normalization for JSON bodies: scalars keep their type, nulls are kept.
+     * Normalization for JSON bodies: scalars keep their type, nulls are kept unless `$omitNull` drops them from objects (lists keep theirs).
      */
-    public function forBody(mixed $value): mixed
+    public function forBody(mixed $value, bool $omitNull = false): mixed
     {
-        return $this->normalize($value, false);
+        return $this->normalize($value, false, $omitNull);
     }
 
     /**
@@ -57,10 +58,10 @@ final readonly class Normalizer
      */
     public function forQuery(mixed $value): mixed
     {
-        return $this->normalize($value, true);
+        return $this->normalize($value, true, false);
     }
 
-    private function normalize(mixed $value, bool $query): mixed
+    private function normalize(mixed $value, bool $query, bool $omitNull): mixed
     {
         return match (true) {
             null === $value => null,
@@ -69,10 +70,10 @@ final readonly class Normalizer
             $value instanceof UnitEnum => $value->name,
             $value instanceof DateTimeInterface => $value->format($this->dateFormat),
             $value instanceof Decimal, $value instanceof Iri => $value->value,
-            $value instanceof JsonSerializable => $this->normalize($value->jsonSerialize(), $query),
+            $value instanceof JsonSerializable => $this->normalize($value->jsonSerialize(), $query, $omitNull),
             $value instanceof Stringable => (string) $value,
-            is_object($value) => $this->members(get_object_vars($value), $query),
-            is_array($value) => $this->members($value, $query),
+            is_object($value) => $this->members(get_object_vars($value), $query, $omitNull),
+            is_array($value) => $this->members($value, $query, $omitNull),
             default => $query && is_scalar($value) ? (string) $value : $value,
         };
     }
@@ -80,20 +81,36 @@ final readonly class Normalizer
     /**
      * @param array<array-key, mixed> $members
      *
+     * @return array<array-key, mixed>|stdClass
+     */
+    private function members(array $members, bool $query, bool $omitNull): array|stdClass
+    {
+        $normalized = $this->filtered($members, $query, $omitNull);
+
+        return $omitNull && [] === $normalized && [] !== $members && !array_is_list($members) ? new stdClass() : $normalized;
+    }
+
+    /**
+     * @param array<array-key, mixed> $members
+     *
      * @return array<array-key, mixed>
      */
-    private function members(array $members, bool $query): array
+    private function filtered(array $members, bool $query, bool $omitNull): array
     {
         $normalized = [];
+        $isList = array_is_list($members);
         foreach ($members as $key => $member) {
-            $value = $this->normalize($member, $query);
+            $value = $this->normalize($member, $query, $omitNull);
             if ($query && (null === $value || [] === $value)) {
+                continue;
+            }
+            if ($omitNull && null === $value && !$isList) {
                 continue;
             }
             $normalized[$key] = $value;
         }
 
-        return $query && array_is_list($members) ? array_values($normalized) : $normalized;
+        return $query && $isList ? array_values($normalized) : $normalized;
     }
 
     private function bool(bool $value): string

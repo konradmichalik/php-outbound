@@ -35,7 +35,7 @@ final readonly class SchemaType
      */
     private function __construct(
         public ?string $name,
-        private bool $nullable,
+        public bool $nullable,
     ) {}
 
     public function nullableType(string $phpType): string
@@ -49,10 +49,8 @@ final readonly class SchemaType
     public static function of(array $schema): self
     {
         $type = $schema['type'] ?? 'string';
+        $type = is_array($type) ? $type : [is_string($type) ? $type : 'string'];
         $nullable = true === ($schema['nullable'] ?? false);
-        if (!is_array($type)) {
-            return new self(is_string($type) ? $type : 'string', $nullable);
-        }
         $names = array_values(array_filter($type, static fn (mixed $name): bool => is_string($name) && 'null' !== $name));
 
         return new self(1 === count($names) ? $names[0] : null, $nullable || count($names) < count($type));

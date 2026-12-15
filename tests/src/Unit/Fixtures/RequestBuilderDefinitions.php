@@ -55,6 +55,12 @@ interface BuilderApi
     public function create(#[Body] array $data): string;
 
     /**
+     * @param array<string, mixed> $data
+     */
+    #[Post('/items/compact')]
+    public function createCompact(#[Body(omitNull: true)] array $data): string;
+
+    /**
      * @param array<string, mixed> $credentials
      */
     #[Post('/login')]

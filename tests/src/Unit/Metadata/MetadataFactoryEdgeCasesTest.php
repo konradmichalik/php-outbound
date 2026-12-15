@@ -16,6 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Metadata;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{MetadataFactory, Registry, ReturnKind, ReturnTypeReader};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{BodyAndMultipartApi, ItemDto, ItemTypesApi, LowestValuesApi, ReturnTypesApi, StrayClosingBraceApi, StrayOpeningBraceApi, TwoBodiesApi, TypeAfterGenericsApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\BuilderApi;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
@@ -39,6 +40,16 @@ final class MetadataFactoryEdgeCasesTest extends TestCase
         self::assertSame(0, $registry->endpoint(LowestValuesApi::class, 'retried')->retry?->maxRetries);
         self::assertSame([100, 599], $registry->endpoint(LowestValuesApi::class, 'retried')->retry->statusCodes);
         self::assertSame(ReturnKind::Iterable, $registry->endpoint(LowestValuesApi::class, 'paged')->returnType->kind);
+    }
+
+    #[Test]
+    public function aBodyOmitsNullsOnlyOnRequest(): void
+    {
+        $registry = Registry::build([BuilderApi::class]);
+
+        self::assertFalse($registry->endpoint(BuilderApi::class, 'create')->parameters[0]->omitNull);
+        self::assertTrue($registry->endpoint(BuilderApi::class, 'createCompact')->parameters[0]->omitNull);
+        self::assertFalse($registry->endpoint(BuilderApi::class, 'item')->parameters[0]->omitNull);
     }
 
     /**

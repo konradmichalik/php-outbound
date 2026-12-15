@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Mapping;
 
 use DateTimeImmutable;
+use JsonSerializable;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Normalizer\{Direction, Filter, Label, Priority, Reference};
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
@@ -70,6 +71,64 @@ final class NormalizerTest extends TestCase
         self::assertSame(['name' => 'pets', 'active' => 'true'], $normalizer->forQuery($filter));
         self::assertNull($normalizer->forBody(null));
         self::assertNull($normalizer->forQuery(null));
+    }
+
+    #[Test]
+    public function omittingNullDropsItFromObjectsAtEveryLevel(): void
+    {
+        $normalizer = new Normalizer();
+
+        self::assertSame(['name' => 'pets', 'active' => true, 'tags' => []], $normalizer->forBody(new Filter('pets', null, true), omitNull: true));
+        self::assertSame(['b' => ['d' => 1]], $normalizer->forBody(['a' => null, 'b' => ['c' => null, 'd' => 1]], omitNull: true));
+    }
+
+    #[Test]
+    public function omittingNullKeepsNullInListsAndAtTheRoot(): void
+    {
+        $normalizer = new Normalizer();
+
+        self::assertSame([1, null, 2], $normalizer->forBody([1, null, 2], omitNull: true));
+        self::assertSame(['l' => [null, ['x' => 1]]], $normalizer->forBody(['l' => [null, ['x' => 1, 'y' => null]]], omitNull: true));
+        self::assertNull($normalizer->forBody(null, omitNull: true));
+    }
+
+    #[Test]
+    public function omittingNullReachesIntoJsonSerializableValues(): void
+    {
+        $serializable = new class implements JsonSerializable {
+            /**
+             * @return array<string, int|null>
+             */
+            public function jsonSerialize(): array
+            {
+                return ['a' => null, 'b' => 1];
+            }
+        };
+
+        self::assertSame(['inner' => ['b' => 1]], (new Normalizer())->forBody(['inner' => $serializable, 'gone' => null], omitNull: true));
+    }
+
+    #[Test]
+    public function valueObjectsBecomeTheirWireValueInBodies(): void
+    {
+        self::assertSame(['d' => '1.50', 'i' => 'https://example.com/a'], (new Normalizer())->forBody(['d' => new Decimal('1.50'), 'i' => new Iri('https://example.com/a')]));
+    }
+
+    #[Test]
+    public function anObjectWhoseMembersAreAllNullStaysAnObject(): void
+    {
+        $normalizer = new Normalizer();
+
+        self::assertSame('{"nested":{},"list":[]}', json_encode($normalizer->forBody(['nested' => ['a' => null], 'list' => []], omitNull: true)));
+        self::assertSame('{}', json_encode($normalizer->forBody((object) ['a' => null], omitNull: true)));
+    }
+
+    #[Test]
+    public function omittingNullKeepsEmptyValuesAndFalse(): void
+    {
+        $normalizer = new Normalizer();
+
+        self::assertSame(['a' => [], 'b' => '', 'c' => false, 'd' => 0], $normalizer->forBody(['a' => [], 'b' => '', 'c' => false, 'd' => 0, 'e' => null], omitNull: true));
     }
 
     #[Test]

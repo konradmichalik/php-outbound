@@ -255,6 +255,16 @@ final class OpenApiGenerator
     }
 
     /**
+     * @param array<mixed> $schema
+     */
+    private function bodyOptions(string $style, array $schema): string
+    {
+        $options = $style ?: (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
+
+        return '' !== $options ? '('.$options.')' : '';
+    }
+
+    /**
      * @param list<string> $uses
      *
      * @return array{code: string, doc: ?string}|null
@@ -277,7 +287,7 @@ final class OpenApiGenerator
             }
             $variable = Names::camel(ltrim(str_replace($this->namespace.'\\Dto\\', '', $phpType), '\\?')) ?: 'body';
 
-            return ['code' => sprintf('#[Outbound\\Body%s] %s $%s', '' !== $style ? '('.$style.')' : '', $phpType, $variable), 'doc' => null !== $doc ? sprintf('     * @param %s $%s', $doc, $variable) : null];
+            return ['code' => sprintf('#[Outbound\\Body%s] %s $%s', $this->bodyOptions($style, $body->schemas[$type]), $phpType, $variable), 'doc' => null !== $doc ? sprintf('     * @param %s $%s', $doc, $variable) : null];
         }
 
         return null;
