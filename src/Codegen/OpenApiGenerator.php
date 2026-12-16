@@ -95,6 +95,12 @@ final class OpenApiGenerator
     private string $connection = '';
     private ParameterEnums $parameterEnums;
 
+    /** @var string where in the spec the type being generated is declared, `` for a component */
+    private string $origin = '';
+
+    /** @var list<string> the property names that lead from there to the type being generated */
+    private array $originPath = [];
+
     /**
      * @param array<string, mixed> $spec
      *
@@ -407,7 +413,7 @@ final class OpenApiGenerator
         $parameters = [];
         $docs = [];
         foreach ($operation->parameters as $parameter) {
-            [$type, $doc] = $this->parameterType($parameter, Names::studly($name), $uses);
+            [$type, $doc] = $this->parameterType($operation, $parameter, Names::studly($name), $uses);
             $variable = Names::camel($parameter->name);
             $required = $parameter->required;
             $attribute = match ($parameter->in) {
@@ -422,6 +428,7 @@ final class OpenApiGenerator
             $parameters[] = ['code' => $attribute.$typeCode.' $'.$variable.($required ? '' : ' = null'), 'required' => $required];
         }
 
+        $this->declaredAt(self::operationLabel($operation).', request body');
         $body = $this->requestBody($operation->requestBody, Names::studly($name), array_map(static fn (SpecParameter $parameter): string => Names::camel($parameter->name), $operation->parameters), $uses);
         if (null !== $body) {
             $parameters[] = ['code' => $body['code'], 'required' => true];
@@ -431,6 +438,7 @@ final class OpenApiGenerator
         }
         usort($parameters, static fn (array $a, array $b): int => (int) $b['required'] <=> (int) $a['required']);
 
+        $this->declaredAt(self::operationLabel($operation).', response');
         [$returnType, $returnDoc] = $this->returnType($operation->successResponse, Names::studly($name), $uses);
         if (null !== $returnDoc) {
             $docs[] = sprintf('     * @return %s', $returnDoc);
@@ -647,7 +655,7 @@ final class OpenApiGenerator
             return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];
         }
         if (is_array($schema['properties'] ?? null)) {
-            $this->schema($context, $schema);
+            $this->schema($context, $schema, $this->origin());
             $uses[] = $this->namespace.'\\Dto\\'.$context;
 
             return [$context, null];
@@ -741,7 +749,11 @@ final class OpenApiGenerator
                 return ['mixed', null];
             }
             $this->aliases[] = $name;
+            // The alias is declared in the components, wherever the operation or property that refers to it is.
+            [$outerOrigin, $outerPath] = [$this->origin, $this->originPath];
+            $this->declaredAt('schema `'.$name.'`');
             $type = $this->phpType($target, Names::className($name), $uses);
+            [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
             array_pop($this->aliases);
 
             return $type;
@@ -797,7 +809,7 @@ final class OpenApiGenerator
             return $this->objectType($schema, $context, $uses);
         }
         if ('string' === $type && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']), self::description($schema));
+            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']), self::description($schema), $this->origin());
             $uses[] = $this->namespace.'\\Dto\\'.$context;
 
             return [$context, null];
@@ -813,14 +825,38 @@ final class OpenApiGenerator
         }, null];
     }
 
+    private function declaredAt(string $origin): void
+    {
+        $this->origin = $origin;
+        $this->originPath = [];
+    }
+
+    private static function operationLabel(SpecOperation $operation): string
+    {
+        return '`'.strtoupper($operation->method).' '.$operation->path.'`';
+    }
+
+    /**
+     * Where in the spec the type being generated is declared, null for a component.
+     */
+    private function origin(): ?string
+    {
+        if ('' === $this->origin) {
+            return null;
+        }
+
+        return [] === $this->originPath ? $this->origin : $this->origin.', property `'.implode('.', $this->originPath).'`';
+    }
+
     /**
      * @param list<string> $uses
      *
      * @return array{0: string, 1: ?string} PHP type and PHPDoc type
      */
-    private function parameterType(SpecParameter $parameter, string $operation, array &$uses): array
+    private function parameterType(SpecOperation $operation, SpecParameter $parameter, string $name, array &$uses): array
     {
-        $context = $this->parameterEnums->context($operation, $parameter);
+        $context = $this->parameterEnums->context($name, $parameter);
+        $this->declaredAt(implode(', ', array_map(static fn (string $declaring): string => '`'.$declaring.'`', $this->parameterEnums->declaredBy($operation, $parameter))).', parameter `'.$parameter->name.'`');
         $schema = $parameter->schema;
         if (!ParameterEnums::isList($schema)) {
             return $this->phpType($schema, $context, $uses);
@@ -834,11 +870,16 @@ final class OpenApiGenerator
     /**
      * @param array<mixed> $schema
      */
-    private function schema(string $class, array $schema): void
+    private function schema(string $class, array $schema, ?string $origin = null): void
     {
         $schema = $this->composition()->flatten($schema);
+        [$outerOrigin, $outerPath] = [$this->origin, $this->originPath];
+        if (null === $origin) {
+            $this->declaredAt('schema `'.$class.'`');
+        }
         if ('string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema));
+            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema), $origin);
+            [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
 
             return;
         }
@@ -850,10 +891,13 @@ final class OpenApiGenerator
             if (!is_array($property)) {
                 continue;
             }
+            $this->originPath[] = (string) $name;
             [$type, $doc] = $this->mapped($this->phpType($property, $class.Names::studly((string) $name), $uses));
+            array_pop($this->originPath);
             $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property)];
         }
-        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: $this->implements[$class] ?? []);
+        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: $this->implements[$class] ?? [], origin: $origin);
+        [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
     }
 
     /**
