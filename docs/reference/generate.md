@@ -70,7 +70,7 @@ A JSON response without a schema is `mixed` too. When a response type or a DTO p
 
 ### Discriminators
 
-With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Infer]`](attributes.md#infer).
+With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Infer]`](attributes-mapping.md#infer).
 
 The property of the discriminator has to be a valid PHP name, otherwise the union stays a plain union. Without a usable discriminator, a response that fits two classes equally well is rejected by the mapper.
 
@@ -101,9 +101,9 @@ A requirement that several operations share and the connection does not send is 
 
 ### DTO properties
 
-Properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`. The generated method carries a [`#[MapKeys]`](attributes.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`).
+Properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`. The generated method carries a [`#[MapKeys]`](attributes-mapping.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`).
 
-A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes.md#body), which sends `$codice_geo` as `codice-geo`.
+A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes-parameters.md#body), which sends `$codice_geo` as `codice-geo`.
 
 <details>
 <summary>Limits of the key mapping</summary>
