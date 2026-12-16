@@ -101,4 +101,21 @@ final class ResponseKeysTest extends TestCase
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['allOf' => [['$ref' => '#/components/schemas/Comune'], ['type' => 'object', 'properties' => ['id' => self::STRING]]]]));
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['oneOf' => [['$ref' => '#/components/schemas/Comune'], self::STRING]]));
     }
+
+    #[Test]
+    public function variantsThatRenameOnePathDifferentlyAreReported(): void
+    {
+        $keys = new ResponseKeys([
+            'Cat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+            'Dog' => ['type' => 'object', 'properties' => ['a_b' => self::STRING, 'a-b' => self::STRING]],
+            'Cow' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+        ]);
+        $either = static fn (string ...$names): array => ['oneOf' => array_map(static fn (string $name): array => ['$ref' => '#/components/schemas/'.$name], $names)];
+
+        self::assertSame(['a-b'], $keys->clashes($either('Cat', 'Dog')));
+        self::assertSame(['*.a-b'], $keys->clashes(['type' => 'array', 'items' => $either('Cat', 'Dog')]));
+        self::assertSame([], $keys->clashes($either('Cat', 'Cow')));
+        self::assertSame([], $keys->clashes(null));
+        self::assertSame([], $keys->clashes(['$ref' => '#/components/schemas/Dog']));
+    }
 }
