@@ -142,4 +142,3 @@ These are reported as `not-checked` or not compared:
 - A client type it cannot see through, such as a plain interface or `mixed`.
 - An `allOf` with a `oneOf` or `anyOf` among its members.
 - A request body, parameter or success response that is a reference to another document, or a reference that points nowhere. The message names the reference.
-
