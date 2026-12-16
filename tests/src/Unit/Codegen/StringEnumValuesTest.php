@@ -17,29 +17,22 @@ use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
 use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Spec\SpecReader;
+use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 use function array_map;
 use function bin2hex;
-use function dirname;
-use function file_put_contents;
-use function is_dir;
-use function mkdir;
 use function random_bytes;
-use function spl_autoload_register;
-use function str_replace;
-use function str_starts_with;
-use function strlen;
-use function substr;
 use function substr_count;
-use function sys_get_temp_dir;
 
 /**
  * A `type: string` schema whose `enum` lists numbers, as some specs write it.
  */
 final class StringEnumValuesTest extends TestCase
 {
+    use LoadsGeneratedCode;
+
     #[Test]
     public function theGeneratorWritesTheValuesAsStrings(): void
     {
@@ -107,24 +100,5 @@ final class StringEnumValuesTest extends TestCase
                 'properties' => ['stato' => ['type' => 'string', 'enum' => $values]],
             ]]],
         ];
-    }
-
-    /**
-     * @param array<string, string> $files
-     */
-    private static function load(array $files, string $namespace): void
-    {
-        $directory = sys_get_temp_dir().'/outbound-string-enum-'.bin2hex(random_bytes(4));
-        foreach ($files as $path => $code) {
-            if (!is_dir(dirname($directory.'/'.$path))) {
-                mkdir(dirname($directory.'/'.$path), 0o777, true);
-            }
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
     }
 }

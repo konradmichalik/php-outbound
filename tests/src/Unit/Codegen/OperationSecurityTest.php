@@ -16,19 +16,12 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, None};
 use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
 use KonradMichalik\Outbound\Metadata\Registry;
+use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function bin2hex;
-use function file_put_contents;
-use function mkdir;
 use function random_bytes;
-use function spl_autoload_register;
-use function str_replace;
-use function str_starts_with;
-use function strlen;
-use function substr;
-use function sys_get_temp_dir;
 
 /**
  * OperationSecurityTest.
@@ -39,6 +32,8 @@ use function sys_get_temp_dir;
  */
 final class OperationSecurityTest extends TestCase
 {
+    use LoadsGeneratedCode;
+
     private const SCHEMES = [
         'key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'],
         'bearer' => ['type' => 'http', 'scheme' => 'bearer'],
@@ -149,16 +144,7 @@ final class OperationSecurityTest extends TestCase
     public function theGeneratedAuthenticationIsReadBackFromTheClient(): void
     {
         $namespace = 'Generated\\Things'.bin2hex(random_bytes(4));
-        $directory = sys_get_temp_dir().'/outbound-security-'.bin2hex(random_bytes(4));
-        mkdir($directory.'/Api', 0o777, true);
-        foreach (self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => [], 'd' => [['key' => []]]], null, [], $namespace) as $path => $code) {
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
+        self::load(self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => [], 'd' => [['key' => []]]], null, [], $namespace), $namespace);
         /** @var class-string $api */
         $api = $namespace.'\\Api\\DefaultApi';
 

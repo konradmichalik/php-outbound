@@ -21,13 +21,13 @@ use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Spec\SpecReader;
 use KonradMichalik\Outbound\Testing\MockTransport;
+use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use KonradMichalik\Outbound\Value\Date;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 use function array_map;
-use function dirname;
 use function is_array;
 use function strlen;
 use function substr;
@@ -40,6 +40,8 @@ use function substr_count;
  */
 final class CodegenTest extends TestCase
 {
+    use LoadsGeneratedCode;
+
     #[Test]
     public function petstoreSpecGeneratesAValidApi(): void
     {
@@ -925,24 +927,5 @@ final class CodegenTest extends TestCase
         $mock->on($api, 'getComune')->respondWithJson($response);
 
         return Outbound::create()->withTransport($mock)->register($api)->invoker()->call($api, 'getComune', []);
-    }
-
-    /**
-     * @param array<string, string> $files
-     */
-    private static function load(array $files, string $namespace): void
-    {
-        $directory = sys_get_temp_dir().'/outbound-codegen-'.bin2hex(random_bytes(4));
-        foreach ($files as $path => $code) {
-            if (!is_dir(dirname($directory.'/'.$path))) {
-                mkdir(dirname($directory.'/'.$path), 0o777, true);
-            }
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
     }
 }
