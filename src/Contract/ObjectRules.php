@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use KonradMichalik\Outbound\Codegen\SchemaType;
 use KonradMichalik\Outbound\Metadata\ParameterKind;
 use KonradMichalik\Outbound\Spec\Pointer;
 
@@ -32,6 +33,7 @@ use function is_string;
 use function json_encode;
 use function sprintf;
 use function str_contains;
+use function strval;
 
 /**
  * ObjectRules.
@@ -271,7 +273,12 @@ final class ObjectRules
 
         // A JSON value keeps its type, so the integer 1 and the string "1" differ there. In a query or path both are the text 1.
         $typed = !str_contains($pointer, '/parameters/');
-        $specValues = self::byJson(array_filter($schema['enum'], is_scalar(...)), $typed);
+        $specValues = array_filter($schema['enum'], is_scalar(...));
+        // A string schema makes its values strings for an enum of strings, as the generator writes them, even where the spec lists numbers.
+        if ('string' === SchemaType::of($schema)->name && is_string($enum->cases[0] ?? null)) {
+            $specValues = array_map(strval(...), $specValues);
+        }
+        $specValues = self::byJson($specValues, $typed);
         $phpValues = self::byJson($enum->cases, $typed);
         $name = ClassName::short($class);
         $onlySpec = array_values(array_diff_key($specValues, $phpValues));

@@ -645,7 +645,7 @@ final class OpenApiGenerator
      */
     private static function enumCases(array $values): array
     {
-        return array_values(array_map(strval(...), array_filter($values, is_scalar(...))));
+        return array_values(array_unique(array_map(strval(...), array_filter($values, is_scalar(...)))));
     }
 
     /**
