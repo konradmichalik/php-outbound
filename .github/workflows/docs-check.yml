@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   docs:
-    uses: konradmichalik/reusable-github-actions/.github/workflows/docs.yml@edcd4869a1e0a6656f491eb322f36a6fddddb61a # 1.2.0
+    uses: konradmichalik/reusable-github-actions/.github/workflows/docs.yml@03163e7a73b475df0ec158c825bcc0432587d621 # main after 1.2.1, third docs level
     permissions:
       contents: read
     with:
