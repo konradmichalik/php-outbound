@@ -109,7 +109,7 @@ parameters:
 			path: src/Http/QuerySerializer.php
 
 		-
-			message: '#^Class cognitive complexity is 58, keep it under 40$#'
+			message: '#^Class cognitive complexity is 61, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Http/RequestBuilder.php

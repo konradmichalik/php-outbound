@@ -25,8 +25,11 @@ use Symfony\Component\Mime\Header\HeaderInterface;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 
+use function array_filter;
 use function array_key_exists;
+use function explode;
 use function http_build_query;
+use function implode;
 use function is_array;
 use function is_scalar;
 use function is_string;
@@ -36,6 +39,7 @@ use function rtrim;
 use function sprintf;
 use function str_contains;
 use function str_replace;
+use function urldecode;
 
 use const JSON_PRESERVE_ZERO_FRACTION;
 use const JSON_THROW_ON_ERROR;
@@ -82,7 +86,7 @@ final readonly class RequestBuilder
             $queryString = QuerySerializer::build($query);
             $url = self::withQuery($baseUri.$this->path($endpoint, $arguments, $normalizer), $queryString);
         } else {
-            $url = self::withQuery($url, http_build_query($credentials->query));
+            $url = self::withCredentials($url, $credentials->query);
         }
         HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowPrivateNetwork, $endpoint->key);
 
@@ -114,6 +118,27 @@ final readonly class RequestBuilder
             $body,
             [...$credentials->sensitiveKeys, ...$secretHeaders, ...$this->sensitiveNames($endpoint)],
         );
+    }
+
+    /**
+     * The configured credentials replace those a next-page link echoes, so a refreshed key is sent.
+     * The fragment goes, as no client sends it and the query would land inside it.
+     *
+     * @param array<array-key, string> $credentials
+     */
+    private static function withCredentials(string $url, array $credentials): string
+    {
+        if ([] === $credentials) {
+            return $url;
+        }
+        [$base, $query] = explode('?', explode('#', $url)[0], 2) + ['', ''];
+        $pairs = array_filter(explode('&', $query), static fn (string $pair): bool => '' !== $pair && !array_key_exists(urldecode(explode('=', $pair)[0]), $credentials));
+        $added = [];
+        foreach ($credentials as $name => $value) {
+            $added[] = [(string) $name, $value, QueryStyle::Form];
+        }
+
+        return $base.'?'.implode('&', [...$pairs, QuerySerializer::build($added)]);
     }
 
     /**

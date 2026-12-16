@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Pagination;
 
-use KonradMichalik\Outbound\Attribute\{Connection, Get, Paginate};
-use KonradMichalik\Outbound\Enum\PaginationStyle;
+use KonradMichalik\Outbound\Attribute\{Auth, Connection, Get, Paginate};
+use KonradMichalik\Outbound\Enum\{ApiKeyLocation, PaginationStyle};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ItemDto;
 
 require_once __DIR__.'/Definitions.php';
@@ -54,4 +54,16 @@ interface PagesApi
     #[Get('/linked')]
     #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
     public function linked(): iterable;
+
+    /** @return iterable<int, ItemDto> */
+    #[Get('/keyed')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    #[Auth\ApiKey(name: 'api_key', value: 'a b', in: ApiKeyLocation::Query)]
+    public function keyed(): iterable;
+
+    /** @return iterable<int, ItemDto> */
+    #[Get('/spaced')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    #[Auth\ApiKey(name: 'api key', value: 'k', in: ApiKeyLocation::Query)]
+    public function spaced(): iterable;
 }
