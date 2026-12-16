@@ -27,6 +27,7 @@ use function in_array;
 use function is_callable;
 use function is_string;
 use function sprintf;
+use function str_ends_with;
 
 /**
  * MetadataFactory.
@@ -150,10 +151,12 @@ final readonly class MetadataFactory
 
     public static function joinPath(string $prefix, string $path): string
     {
-        $joined = trim($prefix, '/').'/'.trim($path, '/');
-        $joined = trim($joined, '/');
+        $relative = trim($path, '/');
+        $joined = trim(trim($prefix, '/').'/'.$relative, '/');
+        // Servers tell `/items/` from `/items`; a path of only a slash stays the resource itself.
+        $slash = '' !== $relative && str_ends_with($path, '/') ? '/' : '';
 
-        return '' === $joined ? '' : '/'.$joined;
+        return '' === $joined ? '' : '/'.$joined.$slash;
     }
 
     /**

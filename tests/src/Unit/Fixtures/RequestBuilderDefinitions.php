@@ -39,6 +39,9 @@ interface BuilderApi
     #[Get('/files/{name}')]
     public function file(string $name): string;
 
+    #[Post('/corrispettivi/')]
+    public function corrispettivi(): string;
+
     /**
      * @param list<string> $tags
      */

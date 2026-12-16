@@ -176,6 +176,16 @@ final class RequestBuilderTest extends TestCase
     }
 
     #[Test]
+    public function aTrailingSlashOfThePathIsRequested(): void
+    {
+        $this->transport->onKey('BuilderApi::corrispettivi')->respondWith(200, 'ok', ['content-type' => 'text/plain']);
+
+        $this->api()->corrispettivi();
+
+        self::assertSame('https://api.example.com/v1/corrispettivi/', $this->request()->url);
+    }
+
+    #[Test]
     public function emptyHeaderParametersAreNotSent(): void
     {
         $this->api()->item(1, trace: '');
