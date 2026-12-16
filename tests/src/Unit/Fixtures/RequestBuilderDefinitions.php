@@ -81,6 +81,18 @@ interface BuilderApi
     #[Post('/custom-form')]
     public function customForm(#[Body(BodyFormat::Form, 'application/vnd.form')] array $data): string;
 
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[Post('/keys')]
+    public function keys(#[Body(keys: ['code_geo' => 'code-geo', 'items.*.sub_id' => 'sub-id'])] array $data): string;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[Post('/form-keys')]
+    public function formKeys(#[Body(BodyFormat::Form, keys: ['code_geo' => 'code-geo'])] array $data): string;
+
     #[Post('/plain')]
     public function plain(#[Body(BodyFormat::Raw)] mixed $bytes): string;
 

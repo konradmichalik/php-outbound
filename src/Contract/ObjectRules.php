@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use KonradMichalik\Outbound\Metadata\ParameterKind;
 use KonradMichalik\Outbound\Spec\Pointer;
 
 use function array_diff_key;
 use function array_filter;
 use function array_keys;
 use function array_map;
+use function array_pop;
 use function array_values;
 use function count;
 use function explode;
@@ -106,10 +108,11 @@ final class ObjectRules
     {
         $object = $this->client->objects[$class] ?? null;
         $shape = $this->normalizer->properties($schema, Direction::Request === $direction ? 'readOnly' : 'writeOnly');
-        // Only a response is mapped through #[MapKeys], so only there the place in the response matters.
+        // A response is mapped through #[MapKeys] and a request through the keys of its #[Body], so the place in the document matters there.
         $key = sprintf('%s|%s|%s', $direction->name, $class, $pointer);
-        if (Direction::Response === $direction && [] !== $operation->mapKeys) {
-            $key .= sprintf('|%s|%s', json_encode($operation->mapKeys), implode('.', $path));
+        $mapped = self::mapped($direction, $operation);
+        if ([] !== $mapped) {
+            $key .= sprintf('|%s|%s', json_encode($mapped), implode('.', $path));
         }
         $cycle = sprintf('%s|%s|%s', $direction->name, $class, $pointer);
         if (null === $object || null === $shape || isset($this->seen[$key]) || isset($this->active[$cycle])) {
@@ -170,7 +173,7 @@ final class ObjectRules
             $findings[] = $this->finding($object, $severity, 'property-nullable', sprintf('%s is %s', $symbol, $nullability), $location, $symbol);
         }
 
-        $nested = $this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $wireKey]);
+        $nested = $this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $property->name]);
 
         return [...$findings, ...array_map(fn (Finding $finding): Finding => $this->ownedBy($finding, $operation, $object, $symbol), $nested)];
     }
@@ -290,7 +293,7 @@ final class ObjectRules
     private function propertyName(Direction $direction, ContractOperation $operation, array $path, string $key): string
     {
         if (Direction::Request === $direction) {
-            return $key;
+            return self::propertyOf($operation, $path, $key);
         }
         $source = $this->sourceKey($key);
         $segments = [...$path, $source];
@@ -301,6 +304,41 @@ final class ObjectRules
         }
 
         return $source;
+    }
+
+    /**
+     * The property that is sent under the key: the one a #[Body] key names for this place, else the key itself.
+     *
+     * @param list<string> $path
+     */
+    private static function propertyOf(ContractOperation $operation, array $path, string $key): string
+    {
+        foreach (self::mapped(Direction::Request, $operation) as $pattern => $sent) {
+            $segments = explode('.', (string) $pattern);
+            $property = array_pop($segments);
+            if ($sent === $key && self::matches($segments, $path)) {
+                return $property;
+            }
+        }
+
+        return $key;
+    }
+
+    /**
+     * @return array<array-key, string> the map of the operation that renames keys in this direction
+     */
+    private static function mapped(Direction $direction, ContractOperation $operation): array
+    {
+        if (Direction::Response === $direction) {
+            return $operation->mapKeys;
+        }
+        foreach ($operation->parameters as $parameter) {
+            if (ParameterKind::Body === $parameter->kind) {
+                return $parameter->bodyKeys;
+            }
+        }
+
+        return [];
     }
 
     private function sourceKey(string $key): string

@@ -24,6 +24,9 @@ use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
  */
 final readonly class ParameterMetadata
 {
+    /**
+     * @param array<string, string> $bodyKeys property path => key to send
+     */
     public function __construct(
         public string $name,
         public int $position,
@@ -34,5 +37,6 @@ final readonly class ParameterMetadata
         public bool $sensitive = false,
         public bool $omitNull = false,
         public ?string $bodyContentType = null,
+        public array $bodyKeys = [],
     ) {}
 }
