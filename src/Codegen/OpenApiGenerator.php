@@ -418,6 +418,14 @@ final class OpenApiGenerator
         );
     }
 
+    /**
+     * @param array<mixed> $schema
+     */
+    private static function description(array $schema): ?string
+    {
+        return is_string($schema['description'] ?? null) ? $schema['description'] : null;
+    }
+
     private static function lead(SpecOperation $operation): ?string
     {
         $summary = null === $operation->summary ? '' : ClassFile::docLine($operation->summary);
@@ -752,7 +760,7 @@ final class OpenApiGenerator
             return $this->objectType($schema, $context, $uses);
         }
         if ('string' === $type && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']));
+            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']), self::description($schema));
             $uses[] = $this->namespace.'\\Dto\\'.$context;
 
             return [$context, null];
@@ -793,7 +801,7 @@ final class OpenApiGenerator
     {
         $schema = $this->composition()->flatten($schema);
         if ('string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']));
+            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema));
 
             return;
         }
@@ -806,9 +814,9 @@ final class OpenApiGenerator
                 continue;
             }
             [$type, $doc] = $this->mapped($this->phpType($property, $class.Names::studly((string) $name), $uses));
-            $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
+            $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property)];
         }
-        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null, implements: $this->implements[$class] ?? []);
+        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: $this->implements[$class] ?? []);
     }
 
     /**

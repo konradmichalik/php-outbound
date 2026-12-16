@@ -89,6 +89,33 @@ final class ReadableOutputTest extends TestCase
     }
 
     #[Test]
+    public function propertiesAndEnumsCarryTheDescriptionsOfTheSpec(): void
+    {
+        $spec = self::spec(['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Thing']]]]]]]);
+        $spec['components'] = ['schemas' => [
+            'Thing' => ['type' => 'object', 'required' => ['name'], 'properties' => [
+                'name' => ['type' => 'string', 'description' => "Display name of the thing.\n\nMore on names."],
+                'status' => ['type' => 'string', 'enum' => ['open', 'closed'], 'description' => 'Lifecycle state.'],
+                'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Free labels.'],
+                'plain' => ['type' => 'string'],
+            ]],
+            'Kind' => ['type' => 'string', 'enum' => ['big', 'small'], 'description' => 'Kinds of things.'],
+            'Mode' => ['type' => 'string', 'enum' => ['on', 'off']],
+        ]];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Readable', 'Things');
+
+        self::assertStringContainsString("     * @param string \$name Display name of the thing.\n", $files['Dto/Thing.php']);
+        self::assertStringContainsString("     * @param ThingStatus|null \$status Lifecycle state.\n", $files['Dto/Thing.php']);
+        self::assertStringContainsString("     * @param list<string>|null \$tags Free labels.\n", $files['Dto/Thing.php']);
+        self::assertStringNotContainsString('$plain Dis', $files['Dto/Thing.php']);
+        self::assertStringNotContainsString('@param string|null $plain', $files['Dto/Thing.php']);
+        self::assertStringContainsString("/**\n * Lifecycle state.\n */\nenum ThingStatus", $files['Dto/ThingStatus.php']);
+        self::assertStringContainsString("/**\n * Kinds of things.\n */\nenum Kind", $files['Dto/Kind.php']);
+        self::assertStringNotContainsString('*/', substr($files['Dto/Mode.php'], (int) strpos($files['Dto/Mode.php'], 'namespace')));
+    }
+
+    #[Test]
     public function aBlankSummaryFallsBackToTheDescription(): void
     {
         $api = self::generate(['get' => ['summary' => '  ', 'description' => 'Fetches things.', 'responses' => ['200' => ['description' => 'ok']]]])['Api/ThingsResourceApi.php'];

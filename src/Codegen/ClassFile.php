@@ -21,11 +21,13 @@ use function array_unique;
 use function array_values;
 use function implode;
 use function in_array;
+use function ltrim;
 use function mb_scrub;
 use function preg_match;
 use function preg_match_all;
 use function preg_replace;
 use function preg_split;
+use function rtrim;
 use function sort;
 use function sprintf;
 use function str_contains;
@@ -84,8 +86,8 @@ final class ClassFile
     }
 
     /**
-     * @param list<array{name: string, type: string, doc: ?string, optional: bool}> $properties
-     * @param list<string>                                                          $implements
+     * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string}> $properties
+     * @param list<string>                                                                                 $implements
      */
     public static function dto(string $namespace, string $class, array $properties, ?string $description = null, array $implements = []): string
     {
@@ -94,10 +96,11 @@ final class ClassFile
         $parameters = [];
         foreach ($properties as $property) {
             $type = self::parameterType($property['type'], $property['optional']);
-            if (null !== $property['doc']) {
+            $text = self::firstParagraph($property['description'] ?? null);
+            if (null !== $property['doc'] || null !== $text) {
                 // Valinor maps by the PHPDoc type, which has to admit the null of a nullable parameter.
-                $doc = self::docType($property['doc'], $type);
-                $docs[] = sprintf('     * @param %s $%s', $doc, $property['name']);
+                $doc = self::docType($property['doc'] ?? ltrim($property['type'], '?'), $type);
+                $docs[] = rtrim(sprintf('     * @param %s $%s %s', $doc, $property['name'], $text ?? ''));
             }
             $parameters[] = sprintf('        public %s $%s%s,', $type, $property['name'], $property['optional'] ? ' = null' : '');
         }
@@ -143,14 +146,16 @@ final class ClassFile
     /**
      * @param list<string> $values
      */
-    public static function enum(string $namespace, string $class, array $values): string
+    public static function enum(string $namespace, string $class, array $values, ?string $description = null): string
     {
         $cases = [];
         foreach (Names::enumCases($values) as $index => $case) {
             $cases[] = sprintf('    case %s = %s;', $case, var_export($values[$index], true));
         }
 
-        return self::file($namespace, sprintf("enum %s: string\n{\n%s\n}\n", $class, implode("\n", $cases)));
+        $text = self::firstParagraph($description);
+
+        return self::file($namespace, sprintf("%senum %s: string\n{\n%s\n}\n", null === $text ? '' : "/**\n * ".$text."\n */\n", $class, implode("\n", $cases)));
     }
 
     /**
