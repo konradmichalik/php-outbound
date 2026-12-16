@@ -1,0 +1,143 @@
+[Docs](../README.md) › [Reference](../reference.md) › [Attributes](attributes.md) › Behaviour
+
+# Behaviour
+
+Timeouts, retries, caching, limits and pagination. `#[Timeout]`, `#[Retry]` and `#[Cache]` on a connection or resource interface apply to its endpoints, and the same attribute on a method overrides them.
+
+## `#[Timeout]`
+
+Total duration of a single attempt in seconds (Symfony `max_duration`), never more than the remaining time budget of the request. Allowed on: class, method.
+
+```php
+#[Get('/{id}')]
+#[Timeout(1.5)]
+public function find(int $id): ContactDto;
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `seconds` | `float` | required | Seconds per attempt. Must be positive |
+
+See also: [Timeouts and retries](../usage/features.md#timeouts-and-retries)
+
+## `#[Retry]`
+
+Retries with exponential backoff and jitter; a `Retry-After` within the cap (1 s web, 60 s CLI, at most the remaining budget) is honoured, a longer one gives up. Allowed on: class, method.
+
+```php
+#[Resource('/contacts')]
+#[Retry(maxRetries: 2)]
+interface ContactsApi extends CrmApi {}
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `maxRetries` | `int` | `3` | Retries after the first attempt. 0 or more |
+| `statusCodes` | `list<int>` | `[429, 502, 503, 504]` | Status codes that trigger a retry. Each between 100 and 599 |
+| `delayMs` | `int` | `200` | Base delay of the first retry in milliseconds, before jitter. 0 or more |
+| `multiplier` | `float` | `2.0` | Factor applied to the delay per retry. At least 1 |
+| `maxDelayMs` | `int` | `2000` | Upper bound of the delay in milliseconds. 0 or more |
+| `force` | `bool` | `false` | Retry non-idempotent endpoints too, which are never retried otherwise |
+
+See also: [Timeouts and retries](../usage/features.md#timeouts-and-retries)
+
+## `#[Cache]`
+
+Caches the decoded response. Allowed on: class, method.
+
+```php
+#[Get('/{id}')]
+#[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+public function find(int $id): ContactDto;
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `lifetime` | `int` | required | Seconds. At least 1, because a cache backend may treat 0 as "never expires" |
+| `tags` | `list<string>` | `[]` | Cache tags; `{name}` placeholders take the argument of a non-nullable int, string or backed enum parameter. Besides placeholders only letters, digits, `_`, `-`, `%` and `&` |
+| `staleOnError` | `int` | `0` | Seconds an expired entry is still served while the API fails. 0 or more |
+
+On a method the endpoint must be idempotent; on a class it applies to the reading endpoints (GET and QUERY) only.
+
+See also: [Caching](../usage/features.md#caching)
+
+## `#[InvalidatesCache]`
+
+Flushes the given tags after a 2xx response of a write endpoint, never after errors. Allowed on: method.
+
+```php
+#[Put('/{id}')]
+#[InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
+public function update(int $id, #[Body] ContactDto $contact): ContactDto;
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `tags` | `list<string>` | required | Tags to flush, placeholders and allowed characters as in `#[Cache]` |
+
+With a `Deferred` return type the flush happens when `get()` is called.
+
+See also: [Caching](../usage/features.md#caching)
+
+## `#[RateLimit]`
+
+Outgoing limit for the whole connection, shared by all its resources. Allowed on: the connection interface; ignored on resource interfaces.
+
+```php
+#[Connection(baseUri: 'https://crm.example.com/api')]
+#[RateLimit(100, per: '1 minute')]
+interface CrmApi {}
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `limit` | `int` | required | Requests per interval. Must be positive |
+| `per` | `string` | `'1 minute'` | Interval. Must be a positive duration |
+
+In a web request an exhausted limit fails immediately; in CLI the call waits.
+
+See also: [Rate limits and circuit breaker](../usage/features.md#rate-limits-and-circuit-breaker)
+
+## `#[CircuitBreaker]`
+
+Opens after `failureThreshold` consecutive failures of the connection; calls then fail immediately until `cooldown` seconds have passed. Allowed on: the connection interface; ignored on resource interfaces.
+
+```php
+#[Connection(baseUri: 'https://crm.example.com/api')]
+#[CircuitBreaker(failureThreshold: 5, cooldown: 30)]
+interface CrmApi {}
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `failureThreshold` | `int` | `5` | Consecutive failures that open the breaker. At least 1 |
+| `cooldown` | `int` | `30` | Seconds the breaker stays open. At least 1 |
+
+See also: [Rate limits and circuit breaker](../usage/features.md#rate-limits-and-circuit-breaker)
+
+## `#[Paginate]`
+
+The method returns an iterable that loads page after page lazily. Allowed on: method.
+
+```php
+/** @return iterable<ContactDto> */
+#[Get('')]
+#[Paginate(style: PaginationStyle::Page, size: 100, maxPages: 50)]
+public function all(): iterable;
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `style` | `PaginationStyle` | `PaginationStyle::Page` | `Page`: page number and size. `Offset`: `pageParam` carries the offset (from 0) and `sizeParam` the limit. `Cursor`: cursor from the body. `LinkHeader`: `rel="next"` from the `Link` header. `Format`: next link of the response format |
+| `size` | `int` | `50` | Items per page. At least 1 |
+| `maxPages` | `int` | `20` | Upper bound of requests. At least 1 |
+| `pageParam` | `string` | `'page'` | Query parameter of the page, or of the offset with `Offset`, e.g. `'offset'` |
+| `sizeParam` | `string` | `'size'` | Query parameter of the page size, or of the limit with `Offset`, e.g. `'limit'` |
+| `firstPage` | `int` | `1` | Number of the first page, only for `Page` |
+| `itemsPath` | `?string` | `null` | Dot path of the items, relative to the payload after `unwrap`; `null` uses the format's collection |
+| `cursorPath` | `?string` | `null` | Dot path of the next cursor, relative to the full response document. Required for `Cursor` |
+| `cursorParam` | `string` | `'cursor'` | Query parameter of the cursor |
+
+`#[Paginate]` and an `iterable` return type belong together; one without the other fails the build.
+
+See also: [Pagination](../usage/features.md#pagination)
