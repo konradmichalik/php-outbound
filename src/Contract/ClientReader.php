@@ -119,6 +119,8 @@ final class ClientReader
             $endpoint->mapKeys->map ?? [],
             $envelopeFormat || null !== $endpoint->verb->unwrap,
             $endpoint->interface,
+            null !== $endpoint->auth,
+            ClientAuth::of($endpoint->auth),
         );
     }
 

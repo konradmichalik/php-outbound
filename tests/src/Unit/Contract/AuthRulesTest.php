@@ -151,6 +151,51 @@ final class AuthRulesTest extends TestCase
         self::assertStringEndsWith('4 operations, such as PetApi::a, PetApi::b, PetApi::c', $findings[0]->message);
     }
 
+    #[Test]
+    public function aMethodWithItsOwnAuthenticationIsCheckedAgainstThatOne(): void
+    {
+        $key = new SpecSecurityScheme('apiKey', 'header', 'X-Key', null, null);
+        $bearer = new SpecSecurityScheme('http', null, null, 'bearer', null);
+        $spec = $this->spec(['key' => $key, 'bearer' => $bearer]);
+        $client = $this->client(new ClientAuth(ClientAuth::BEARER));
+        $open = new ContractOperation('PetApi::open', 'PetApi.php', 10, 'GET', '/open', [], ReturnKind::Void, null, [], false, 'App\\PetApi', true, null);
+        $keyed = new ContractOperation('PetApi::keyed', 'PetApi.php', 11, 'GET', '/keyed', [], ReturnKind::Void, null, [], false, 'App\\PetApi', true, new ClientAuth(ClientAuth::API_KEY, 'header', 'X-Key'));
+        $wrong = new ContractOperation('PetApi::wrong', 'PetApi.php', 12, 'GET', '/wrong', [], ReturnKind::Void, null, [], false, 'App\\PetApi', true, new ClientAuth(ClientAuth::BASIC));
+
+        $findings = (new AuthRules($client, $spec))->check([
+            [$open, $this->specOperation([])],
+            [$keyed, $this->specOperation([['key']])],
+            [$wrong, $this->specOperation([['key']])],
+            [$this->operation('PetApi::inherits'), $this->specOperation([['bearer']])],
+        ]);
+
+        self::assertSame(['auth-mismatch'], $this->codes($findings));
+        self::assertSame('the method authenticates with basic, which the spec does not accept: 1 operations, such as PetApi::wrong', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aMethodWithoutAuthenticationOfAProtectedOperationIsMissingIt(): void
+    {
+        $open = new ContractOperation('PetApi::open', 'PetApi.php', 10, 'GET', '/open', [], ReturnKind::Void, null, [], false, 'App\\PetApi', true, null);
+        $scheme = new SpecSecurityScheme('http', null, null, 'bearer', null);
+
+        $findings = (new AuthRules($this->client(new ClientAuth(ClientAuth::BEARER)), $this->spec(['bearer' => $scheme])))->check([[$open, $this->specOperation([['bearer']])]]);
+
+        self::assertSame(['auth-missing'], $this->codes($findings));
+        self::assertSame('the spec requires authentication, the method has none: 1 operations, such as PetApi::open', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aMethodThatAuthenticatesWhereTheSpecAsksForNothingIsUnused(): void
+    {
+        $own = new ContractOperation('PetApi::own', 'PetApi.php', 10, 'GET', '/own', [], ReturnKind::Void, null, [], false, 'App\\PetApi', true, new ClientAuth(ClientAuth::BASIC));
+
+        $findings = (new AuthRules($this->client(null), $this->spec([])))->check([[$own, $this->specOperation([])]]);
+
+        self::assertSame(['auth-unused'], $this->codes($findings));
+        self::assertSame('the method authenticates, the spec does not require authentication: 1 operations, such as PetApi::own', $findings[0]->message);
+    }
+
     /**
      * @param list<list<string>>                $security
      * @param array<string, SpecSecurityScheme> $schemes

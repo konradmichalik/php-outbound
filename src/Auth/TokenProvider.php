@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Auth;
 
-use KonradMichalik\Outbound\Attribute\Auth\{OAuth2ClientCredentials, TokenLogin};
+use KonradMichalik\Outbound\Attribute\Auth\{Authentication, OAuth2ClientCredentials, TokenLogin};
 use KonradMichalik\Outbound\Context\{CallContext, ValueResolver};
 use KonradMichalik\Outbound\Exception\{ApiTransportFailed, ApiUnauthorized};
 use KonradMichalik\Outbound\Http\{HostGuard, RequestSpec};
@@ -101,9 +101,9 @@ final class TokenProvider
     /**
      * @return bool whether the connection uses a token that could be discarded
      */
-    public function invalidate(ConnectionMetadata $connection): bool
+    public function invalidate(ConnectionMetadata $connection, ?Authentication $override = null): bool
     {
-        $auth = $connection->auth;
+        $auth = $override ?? $connection->auth;
         if (!$auth instanceof OAuth2ClientCredentials && !$auth instanceof TokenLogin) {
             return false;
         }
@@ -121,7 +121,7 @@ final class TokenProvider
     public function principal(OAuth2ClientCredentials|TokenLogin $auth): string
     {
         if ($auth instanceof OAuth2ClientCredentials) {
-            return 'oauth:'.$this->values->resolve($auth->clientId);
+            return 'oauth:'.$this->values->resolve($auth->clientId).(null === $auth->scope ? '' : '|'.$auth->scope);
         }
 
         return 'login:'.hash('sha256', serialize(array_map($this->values->resolve(...), $auth->body)));

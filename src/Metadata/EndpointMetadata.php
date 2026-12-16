@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Metadata;
 
+use KonradMichalik\Outbound\Attribute\Auth\Authentication;
 use KonradMichalik\Outbound\Attribute\{Cache, Endpoint, InvalidatesCache, MapKeys, OnStatus, Paginate, Retry, Timeout};
 
 use function array_filter;
@@ -57,6 +58,7 @@ final readonly class EndpointMetadata
         public array $origins = [],
         public ?InvalidatesCache $invalidates = null,
         public array $infers = [],
+        public ?Authentication $auth = null,
     ) {}
 
     /**

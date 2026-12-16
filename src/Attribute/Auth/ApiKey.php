@@ -24,7 +24,7 @@ use KonradMichalik\Outbound\Value\ValueSource;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Attribute(Attribute::TARGET_CLASS)]
+#[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD)]
 final readonly class ApiKey implements Authentication
 {
     public function __construct(

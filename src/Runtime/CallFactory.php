@@ -70,7 +70,7 @@ final readonly class CallFactory
         }
 
         $build = function () use ($endpoint, $connection, $arguments, $extraQuery, $url, $options, &$extraHeaders): array {
-            $credentials = $this->authenticator->credentials($connection, $options);
+            $credentials = $this->authenticator->credentials($connection, $options, $endpoint->auth);
             $request = $this->builder->build($endpoint, $connection, $arguments, $credentials, $extraQuery, $url);
             if ($endpoint->verb->ifMatch) {
                 $etag = $this->store->get(EtagMemory::key($connection->name, $request->url))['etag'] ?? null;

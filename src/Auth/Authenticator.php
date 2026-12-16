@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Auth;
 
-use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
 use KonradMichalik\Outbound\Context\{CallContext, ValueResolver};
 use KonradMichalik\Outbound\Enum\ApiKeyLocation;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
@@ -38,9 +38,12 @@ final readonly class Authenticator
         private CallContext $context,
     ) {}
 
-    public function credentials(ConnectionMetadata $connection, TransportOptions $options): Credentials
+    /**
+     * @param ?Authentication $override the authentication of an endpoint, which replaces the one of the connection
+     */
+    public function credentials(ConnectionMetadata $connection, TransportOptions $options, ?Authentication $override = null): Credentials
     {
-        $auth = $connection->auth;
+        $auth = $override ?? $connection->auth;
         $scope = $this->context->scope() ?? 'none';
 
         return match (true) {
@@ -52,9 +55,9 @@ final readonly class Authenticator
         };
     }
 
-    public function invalidate(ConnectionMetadata $connection): bool
+    public function invalidate(ConnectionMetadata $connection, ?Authentication $override = null): bool
     {
-        return $this->tokens->invalidate($connection);
+        return $this->tokens->invalidate($connection, $override);
     }
 
     private function bearer(string $token, string $scope, ?string $principal = null): Credentials

@@ -23,16 +23,16 @@ use function array_slice;
 use function count;
 use function implode;
 use function in_array;
+use function json_encode;
 use function sprintf;
 use function strcasecmp;
 
 /**
  * AuthRules.
  *
- * Checks the authentication of a connection against the `security` of the matched
- * operations. It reports once per connection and finding, not per operation, since
- * the authentication belongs to the connection. Authentication it cannot compare is
- * skipped.
+ * Checks the authentication of the matched operations against their `security`. It reports once per
+ * finding and way of authenticating, not per operation: the connection authenticates all methods
+ * alike except those with an authentication of their own. Authentication it cannot compare is skipped.
  *
  * @internal
  *
@@ -54,23 +54,44 @@ final readonly class AuthRules
      */
     public function check(array $pairs): array
     {
-        if (ClientAuth::OTHER === $this->client->auth?->kind) {
+        $groups = [];
+        foreach ($pairs as $pair) {
+            $groups[json_encode([$pair[0]->ownAuth, $pair[0]->auth])][] = $pair;
+        }
+        $findings = [];
+        foreach ($groups as $group) {
+            $first = $group[0][0];
+            [$auth, $subject] = $first->ownAuth ? [$first->auth, 'the method'] : [$this->client->auth, 'the connection'];
+            $findings = [...$findings, ...$this->checkGroup($auth, $subject, $group)];
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @param list<array{ContractOperation, SpecOperation}> $pairs the methods that authenticate the same way
+     *
+     * @return list<Finding>
+     */
+    private function checkGroup(?ClientAuth $auth, string $subject, array $pairs): array
+    {
+        if (ClientAuth::OTHER === $auth?->kind) {
             return [];
         }
         $required = array_filter($pairs, static fn (array $pair): bool => [] !== $pair[1]->security);
-        if (null === $this->client->auth) {
-            return [] === $required ? [] : [$this->finding(Severity::Breaking, 'auth-missing', 'the spec requires authentication, the connection has none', $required)];
+        if (null === $auth) {
+            return [] === $required ? [] : [$this->finding(Severity::Breaking, 'auth-missing', sprintf('the spec requires authentication, %s has none', $subject), $required)];
         }
-        $mismatched = array_filter($required, fn (array $pair): bool => !$this->satisfied($pair[1]));
+        $mismatched = array_filter($required, fn (array $pair): bool => !$this->satisfied($auth, $pair[1]));
         if ([] !== $mismatched) {
-            return [$this->finding(Severity::Breaking, 'auth-mismatch', sprintf('the connection authenticates with %s, which the spec does not accept', $this->describe($this->client->auth)), $mismatched)];
+            return [$this->finding(Severity::Breaking, 'auth-mismatch', sprintf('%s authenticates with %s, which the spec does not accept', $subject, $this->describe($auth)), $mismatched)];
         }
 
         if ([] === $required) {
-            return [] === $pairs ? [] : [$this->finding(Severity::Info, 'auth-unused', 'the connection authenticates, the spec does not require authentication', $pairs)];
+            return [$this->finding(Severity::Info, 'auth-unused', sprintf('%s authenticates, the spec does not require authentication', $subject), $pairs)];
         }
 
-        return $this->tokenUrl($required);
+        return $this->tokenUrl($auth, $required);
     }
 
     /**
@@ -80,9 +101,9 @@ final readonly class AuthRules
      *
      * @return list<Finding>
      */
-    private function tokenUrl(array $required): array
+    private function tokenUrl(ClientAuth $auth, array $required): array
     {
-        $url = $this->client->auth?->tokenUrl;
+        $url = $auth->tokenUrl;
         if (null === $url) {
             return [];
         }
@@ -120,12 +141,12 @@ final readonly class AuthRules
      * Schemes a requirement names together may be sent with an explicit header, so one that fits is enough.
      * A scheme the spec reader could not read, such as a `$ref`, is not held against the client.
      */
-    private function satisfied(SpecOperation $operation): bool
+    private function satisfied(ClientAuth $auth, SpecOperation $operation): bool
     {
         foreach ($operation->security as $alternative) {
             foreach ($alternative as $name) {
                 $scheme = $this->spec->securitySchemes[$name] ?? null;
-                if (null !== $scheme && ('unknown' === $scheme->type || $this->matches($scheme))) {
+                if (null !== $scheme && ('unknown' === $scheme->type || $this->matches($auth, $scheme))) {
                     return true;
                 }
             }
@@ -134,12 +155,11 @@ final readonly class AuthRules
         return false;
     }
 
-    private function matches(SpecSecurityScheme $scheme): bool
+    private function matches(ClientAuth $auth, SpecSecurityScheme $scheme): bool
     {
-        $auth = $this->client->auth;
         $httpScheme = 'http' === $scheme->type ? $scheme->scheme : null;
 
-        return match ($auth?->kind) {
+        return match ($auth->kind) {
             ClientAuth::BEARER, ClientAuth::TOKEN_LOGIN => 0 === strcasecmp((string) $httpScheme, 'bearer') || in_array($scheme->type, ['oauth2', 'openIdConnect'], true),
             ClientAuth::BASIC => 0 === strcasecmp((string) $httpScheme, 'basic'),
             ClientAuth::OAUTH2 => 'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl,
