@@ -66,6 +66,20 @@ final class PetResolver
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+final class TwinResolver
+{
+    /**
+     * @return class-string<Cat>|class-string<Cat>
+     */
+    public static function resolve(string $petType): string
+    {
+        return Cat::class;
+    }
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 interface Toy {}
 
 /**

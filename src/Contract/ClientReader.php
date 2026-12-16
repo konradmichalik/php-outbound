@@ -57,6 +57,9 @@ final class ClientReader
     /** @var array<class-string, ContractEnum> */
     private array $enums = [];
 
+    /** @var array<class-string, array{class-string, string}> the `#[Infer]` callbacks of the operation being read */
+    private array $infers = [];
+
     public function __construct(
         private readonly TypeParser $types = new TypeParser(),
         private readonly TypeResolver $resolver = new TypeResolver(),
@@ -101,6 +104,7 @@ final class ClientReader
     private function operation(EndpointMetadata $endpoint, bool $envelopeFormat): ContractOperation
     {
         $method = new ReflectionMethod($endpoint->interface, $endpoint->method);
+        $this->infers = $endpoint->infers;
         $parameters = array_map(fn (ParameterMetadata $parameter): ContractParameter => $this->parameter($parameter, $method), $endpoint->parameters);
 
         return new ContractOperation(
@@ -146,7 +150,7 @@ final class ClientReader
             return null;
         }
 
-        $type = $this->types->parse($return->signature);
+        $type = $this->types->parse($return->signature, $this->infers);
 
         return $this->register($type->withNullable($return->nullable || $type->nullable));
     }
@@ -157,7 +161,7 @@ final class ClientReader
     private function type(?ReflectionType $native, ?string $doc, ReflectionClass $declaring): ContractType
     {
         $signature = null !== $doc ? $this->resolver->resolve($doc, $declaring) : ($native instanceof ReflectionType ? (string) $native : 'mixed');
-        $type = $this->types->parse($signature);
+        $type = $this->types->parse($signature, $this->infers);
         if ($native instanceof ReflectionType && $native->allowsNull()) {
             $type = $type->withNullable(true);
         }
@@ -172,6 +176,9 @@ final class ClientReader
     {
         if (null !== $type->items) {
             $this->register($type->items);
+        }
+        foreach ($type->members as $member) {
+            $this->register($member);
         }
         $class = $type->class;
         if (null === $class) {

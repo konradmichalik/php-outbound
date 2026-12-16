@@ -61,19 +61,19 @@ parameters:
 			path: src/Context/ValueResolver.php
 
 		-
-			message: '#^Class cognitive complexity is 44, keep it under 40$#'
+			message: '#^Class cognitive complexity is 45, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/ClientReader.php
 
 		-
-			message: '#^Class cognitive complexity is 73, keep it under 40$#'
+			message: '#^Class cognitive complexity is 76, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/ObjectRules.php
 
 		-
-			message: '#^Class cognitive complexity is 59, keep it under 40$#'
+			message: '#^Class cognitive complexity is 61, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/SpecNormalizer.php

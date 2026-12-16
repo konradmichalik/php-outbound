@@ -37,6 +37,10 @@ final class TypeCompatibilityTest extends TestCase
         $mixed = new ContractType(TypeKind::Mixed);
         $array = new ContractType(TypeKind::Array);
 
+        $union = new ContractType(TypeKind::Union, members: [$integer, $string]);
+
+        yield 'union on the client' => [$union, $string, true];
+        yield 'union in the spec' => [$integer, $union, true];
         yield 'same kind' => [$integer, $integer, true];
         yield 'integer against number' => [$integer, $number, true];
         yield 'number against integer' => [$number, $integer, false];

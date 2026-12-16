@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Contract\{ContractType, SpecNormalizer, TypeKind};
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecReader};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+
+use function array_map;
 
 /**
  * SpecNormalizerTest.
@@ -45,7 +47,11 @@ final class SpecNormalizerTest extends TestCase
         yield 'type list of only nulls' => [['type' => ['null', null]], TypeKind::Mixed, true];
         yield 'type list' => [['type' => ['integer', 'string']], TypeKind::Mixed, false];
         yield 'no type' => [[], TypeKind::Mixed, false];
-        yield 'composition' => [['oneOf' => [['type' => 'string']]], TypeKind::Mixed, false];
+        yield 'composition of one member' => [['oneOf' => [['type' => 'string']]], TypeKind::String, false];
+        yield 'composition of several' => [['anyOf' => [['type' => 'string'], ['type' => 'integer']]], TypeKind::Union, false];
+        yield 'composition with null' => [['oneOf' => [['type' => 'string'], ['type' => 'null']]], TypeKind::String, true];
+        yield 'composition with a nullable member' => [['oneOf' => [['type' => 'string', 'nullable' => true], ['type' => 'integer']]], TypeKind::Union, true];
+        yield 'composition with a member of no type' => [['oneOf' => [['type' => 'string'], []]], TypeKind::Mixed, false];
         yield 'properties win over additionalProperties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'additionalProperties' => ['type' => 'string']], TypeKind::Object, false];
         yield 'empty properties do not win over additionalProperties' => [['type' => 'object', 'properties' => [], 'additionalProperties' => ['type' => 'string']], TypeKind::Map, false];
         yield 'empty properties alone are an object' => [['type' => 'object', 'properties' => []], TypeKind::Object, false];
@@ -150,12 +156,11 @@ final class SpecNormalizerTest extends TestCase
     public function detectsCompositionBehindAReference(): void
     {
         $normalizer = $this->normalizer([
-            'Either' => ['oneOf' => [['type' => 'string'], ['type' => 'integer']]],
+            'Either' => ['allOf' => [['$ref' => '#/components/schemas/Gone'], ['type' => 'string']]],
             'Alias' => ['$ref' => '#/components/schemas/Either'],
         ]);
 
         self::assertTrue($normalizer->isComposed(['allOf' => []]));
-        self::assertTrue($normalizer->isComposed(['anyOf' => []]));
         self::assertTrue($normalizer->isComposed(['$ref' => '#/components/schemas/Alias']));
         self::assertFalse($normalizer->isComposed(['type' => 'string']));
     }
@@ -318,6 +323,39 @@ final class SpecNormalizerTest extends TestCase
 
         self::assertSame(TypeKind::Object, $type->kind);
         self::assertSame('#/components/schemas/meta', $type->ref);
+    }
+
+    #[Test]
+    public function theMembersOfAnAnyOfAreAListWithoutWhatIsNoSchema(): void
+    {
+        $normalizer = $this->normalizer([]);
+
+        self::assertSame([['type' => 'string']], $normalizer->unionMembers(['anyOf' => ['junk', ['type' => 'string']]]));
+        self::assertSame([['type' => 'integer']], $normalizer->unionMembers(['oneOf' => [['type' => 'integer']], 'anyOf' => [['type' => 'string']]]));
+    }
+
+    #[Test]
+    public function aNullMemberLeavesTheOthersAUnion(): void
+    {
+        $type = $this->normalizer([])->type(['oneOf' => [['type' => 'null'], ['type' => 'string'], ['type' => 'integer']]]);
+
+        self::assertSame(TypeKind::Union, $type->kind);
+        self::assertTrue($type->nullable);
+        self::assertSame([TypeKind::String, TypeKind::Integer], array_map(static fn (ContractType $member): TypeKind => $member->kind, $type->members));
+    }
+
+    #[Test]
+    public function aUnionKnowsItsMembersAndWhereTheyAre(): void
+    {
+        $normalizer = $this->normalizer(['Cat' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string']]]]);
+        $type = $normalizer->type(['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['type' => 'string']]]);
+
+        self::assertSame([TypeKind::Object, TypeKind::String], array_map(static fn (ContractType $member): TypeKind => $member->kind, $type->members));
+        self::assertSame('#/components/schemas/Cat', $type->members[0]->ref);
+        self::assertSame([['$ref' => '#/components/schemas/Cat'], ['type' => 'string']], $normalizer->unionMembers(['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['type' => 'string']]]));
+        self::assertNull($normalizer->unionMembers(['type' => 'string']));
+        self::assertFalse($normalizer->isComposed(['oneOf' => [['type' => 'string']]]));
+        self::assertTrue($normalizer->isComposed(['allOf' => [['type' => 'string']], 'oneOf' => [['type' => 'string']]]));
     }
 
     /**
