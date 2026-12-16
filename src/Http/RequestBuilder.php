@@ -98,6 +98,7 @@ final readonly class RequestBuilder
                 $secretHeaders[] = $name;
             }
         }
+        $headers['Accept'] = $endpoint->verb->accept ?? $headers['Accept'];
         if (null !== ($language = $connection->sentLanguage($this->context->language()))) {
             $headers['Accept-Language'] = $language;
         }

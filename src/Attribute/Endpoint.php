@@ -30,6 +30,7 @@ abstract readonly class Endpoint
      * @param bool|null   $idempotent     Overrides the idempotency derived from the HTTP method
      * @param bool        $idempotencyKey Send an Idempotency-Key header, reused across retries
      * @param bool        $ifMatch        Send the last known ETag of this resource as If-Match
+     * @param string|null $accept         Accept header of this endpoint, e.g. "application/xml"; the connection format's when null
      */
     public function __construct(
         public string $path = '',
@@ -37,6 +38,7 @@ abstract readonly class Endpoint
         public ?bool $idempotent = null,
         public bool $idempotencyKey = false,
         public bool $ifMatch = false,
+        public ?string $accept = null,
     ) {}
 
     abstract public function method(): string;

@@ -118,6 +118,19 @@ interface BuilderApi
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+#[Connection(baseUri: 'https://feeds.example.com', headers: ['Accept' => 'application/vnd.feed+json'])]
+interface FeedApi
+{
+    #[Get('/feed', accept: 'application/xml')]
+    public function feed(#[Header('Accept')] ?string $accept = null): string;
+
+    #[Get('/json')]
+    public function json(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 #[Connection(baseUri: 'https://limited.example.com', maxResponseBytes: 5, verifyTls: false)]
 interface LimitedApi
 {

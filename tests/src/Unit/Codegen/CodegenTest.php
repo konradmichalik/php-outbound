@@ -153,6 +153,47 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function anOperationWithoutJsonResponseAcceptsItsMediaTypes(): void
+    {
+        $content = static fn (string ...$types): array => ['200' => ['description' => 'ok', 'content' => array_fill_keys($types, ['schema' => ['type' => 'string']])]];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Data', 'version' => '1'],
+            'servers' => [['url' => 'https://data.example.com']],
+            'paths' => [
+                '/xml' => ['get' => ['tags' => ['data'], 'operationId' => 'getXml', 'responses' => $content('application/xml')]],
+                '/table' => ['get' => ['tags' => ['data'], 'operationId' => 'getTable', 'responses' => $content('text/csv', 'application/xml')]],
+                '/json' => ['get' => ['tags' => ['data'], 'operationId' => 'getJson', 'responses' => $content('application/xml', 'application/json')]],
+                '/any' => ['get' => ['tags' => ['data'], 'operationId' => 'getAny', 'responses' => $content('*/*')]],
+                '/odd' => ['get' => ['tags' => ['data'], 'operationId' => 'getOdd', 'responses' => $content('', "text/xml\r\nX-Evil: 1", 'text/csv')]],
+            ],
+        ];
+        $namespace = 'Generated\\Data'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Data'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DataResourceApi';
+        $mock = new MockTransport();
+        $mock->on($api, 'getXml')->respondWith(200, '<data/>', ['Content-Type' => 'application/xml']);
+        $mock->on($api, 'getTable')->respondWith(200, 'a,b', ['Content-Type' => 'text/csv']);
+        $mock->on($api, 'getJson')->respondWithJson('data');
+        $mock->on($api, 'getAny')->respondWithJson('data');
+        $mock->on($api, 'getOdd')->respondWith(200, 'a,b', ['Content-Type' => 'text/csv']);
+        $invoker = Outbound::create()->withTransport($mock)->register($api)->invoker();
+
+        self::assertSame('<data/>', $invoker->call($api, 'getXml', []));
+        $invoker->call($api, 'getTable', []);
+        $invoker->call($api, 'getJson', []);
+        $invoker->call($api, 'getAny', []);
+        $invoker->call($api, 'getOdd', []);
+
+        self::assertSame('application/xml', $mock->calls($api, 'getXml')[0]->request->headers['Accept']);
+        self::assertSame('text/csv, application/xml', $mock->calls($api, 'getTable')[0]->request->headers['Accept']);
+        self::assertSame('application/json, application/problem+json;q=0.9', $mock->calls($api, 'getJson')[0]->request->headers['Accept']);
+        self::assertSame('application/json, application/problem+json;q=0.9', $mock->calls($api, 'getAny')[0]->request->headers['Accept']);
+        self::assertSame('text/csv', $mock->calls($api, 'getOdd')[0]->request->headers['Accept']);
+    }
+
+    #[Test]
     public function keysThatCannotBePropertyNamesAreMappedOnTheResponse(): void
     {
         $result = self::callGenerated(
