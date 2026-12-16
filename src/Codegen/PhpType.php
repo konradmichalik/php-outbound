@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use KonradMichalik\Outbound\Value\Date;
+
+use function array_diff_key;
 use function array_map;
 use function explode;
 use function implode;
@@ -62,6 +65,7 @@ final class PhpType
             $docPart = ltrim($doc ?? $type, '?');
             $docs[$docPart] = $docPart;
         }
+        [$types, $docs] = [self::broadest($types), self::broadest($docs)];
         $nullable = $nullable || isset($types['null']);
         unset($types['null']);
         if ([] === $types || isset($types['mixed'])) {
@@ -71,5 +75,17 @@ final class PhpType
         $doc = implode('|', array_map(static fn (string $d): string => (string) preg_replace('/\|null$/', '', $d), $docs));
 
         return [$nullable ? self::nullable($php) : $php, $doc === $php ? null : ($nullable ? $doc.'|null' : $doc)];
+    }
+
+    /**
+     * A day is a date-time too, so the broader type stands for both; the mapper could not choose between the two for a string.
+     *
+     * @param array<string, string> $parts
+     *
+     * @return array<string, string>
+     */
+    private static function broadest(array $parts): array
+    {
+        return isset($parts['\\DateTimeImmutable']) ? array_diff_key($parts, ['\\'.Date::class => true]) : $parts;
     }
 }

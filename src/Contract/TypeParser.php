@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Contract;
 
 use DateTimeInterface;
 use KonradMichalik\Outbound\Metadata\{ReturnTypeReader, TypeResolver};
-use KonradMichalik\Outbound\Value\{Decimal, Iri};
+use KonradMichalik\Outbound\Value\{Date, Decimal, Iri};
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -127,7 +127,7 @@ final class TypeParser
         }
 
         return match (true) {
-            is_subclass_of($name, DateTimeInterface::class) || DateTimeInterface::class === $name => new ContractType(TypeKind::DateTime),
+            is_subclass_of($name, DateTimeInterface::class) || DateTimeInterface::class === $name || Date::class === $name => new ContractType(TypeKind::DateTime),
             enum_exists($name) => new ContractType(TypeKind::Enum, class: $name),
             Iri::class === $name || Decimal::class === $name => new ContractType(TypeKind::String),
             class_exists($name) && !(new ReflectionClass($name))->isInternal() => new ContractType(TypeKind::Object, class: $name),

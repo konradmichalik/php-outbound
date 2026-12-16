@@ -54,7 +54,7 @@ interface CrmApi {}
 | `allowedHosts` | `list<string>` | `[]` | Hosts the base URI and next-page links may point to; empty means the host of the base URI |
 | `allowPrivateNetwork` | `bool` | `false` | Opt-out of the private network block, for intranet APIs; also permits plain `http` |
 | `sendLanguage` | `bool` | `true` | Send the language of the current context as `Accept-Language` |
-| `dateFormat` | `string` | `DateTimeInterface::ATOM` | Format of dates in requests, and the first format tried when mapping response dates |
+| `dateFormat` | `string` | `DateTimeInterface::ATOM` | Format of dates in requests, and the first format tried when mapping response dates. A `Value\Date` is always sent as `Y-m-d` |
 | `booleansAsStrings` | `bool` | `true` | Booleans in query parameters and form bodies as `true`/`false`; `false` sends `1`/`0` |
 | `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit from [`Runtime\Settings`](../extending.md#replaceable-seams) |
 | `verifyTls` | `bool` | `true` | Only effective in the Development context |
