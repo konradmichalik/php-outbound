@@ -46,6 +46,10 @@ final class SpecNormalizerTest extends TestCase
         yield 'type list' => [['type' => ['integer', 'string']], TypeKind::Mixed, false];
         yield 'no type' => [[], TypeKind::Mixed, false];
         yield 'composition' => [['oneOf' => [['type' => 'string']]], TypeKind::Mixed, false];
+        yield 'properties win over additionalProperties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'additionalProperties' => ['type' => 'string']], TypeKind::Object, false];
+        yield 'empty properties do not win over additionalProperties' => [['type' => 'object', 'properties' => [], 'additionalProperties' => ['type' => 'string']], TypeKind::Map, false];
+        yield 'empty properties alone are an object' => [['type' => 'object', 'properties' => []], TypeKind::Object, false];
+        yield 'additionalProperties alone is a map' => [['type' => 'object', 'additionalProperties' => ['type' => 'string']], TypeKind::Map, false];
         yield 'untyped object' => [['type' => 'object'], TypeKind::Array, false];
         yield 'object with properties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']]], TypeKind::Object, false];
         yield 'unknown type' => [['type' => 'banana'], TypeKind::Mixed, false];
@@ -170,6 +174,48 @@ final class SpecNormalizerTest extends TestCase
     }
 
     #[Test]
+    public function aMergedAllOfKnowsWhereEachPropertyIsDeclared(): void
+    {
+        $normalizer = $this->normalizer([
+            'Base' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
+            'Mid' => ['allOf' => [['type' => 'object', 'properties' => ['deep' => ['type' => 'string']]]]],
+        ]);
+        $schema = ['allOf' => [
+            ['$ref' => '#/components/schemas/Base'],
+            ['type' => 'object', 'properties' => ['name' => ['type' => 'string'], 'inline' => ['type' => 'string']]],
+            ['$ref' => '#/components/schemas/Mid'],
+        ], 'properties' => ['own' => ['type' => 'string']]];
+
+        [$located, $pointer] = $normalizer->locate($schema, '#/s');
+        $shape = $normalizer->properties($located);
+
+        self::assertSame('#/s', $pointer);
+        self::assertSame([
+            'id' => '#/components/schemas/Base/properties/id',
+            'name' => '#/s/allOf/1/properties/name',
+            'inline' => '#/s/allOf/1/properties/inline',
+            'deep' => '#/components/schemas/Mid/allOf/0/properties/deep',
+            'own' => '#/s/properties/own',
+        ], $shape['origins'] ?? null);
+    }
+
+    #[Test]
+    public function aPlainObjectHasNoOrigins(): void
+    {
+        $shape = $this->normalizer([])->properties(['type' => 'object', 'properties' => ['a' => ['type' => 'string']]]);
+
+        self::assertSame([], $shape['origins'] ?? null);
+    }
+
+    #[Test]
+    public function anAllOfWithAMapMemberAndPropertiesIsAnObject(): void
+    {
+        $normalizer = $this->normalizer(['Bag' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]);
+
+        self::assertSame(TypeKind::Object, $normalizer->type(['allOf' => [['$ref' => '#/components/schemas/Bag'], ['type' => 'object', 'properties' => ['a' => ['type' => 'string']]]]])->kind);
+    }
+
+    #[Test]
     public function anAllOfWithAScalarMemberHasThatType(): void
     {
         self::assertSame(TypeKind::String, $this->normalizer([])->type(['allOf' => [['type' => 'string'], ['maxLength' => 3]]])->kind);
@@ -252,10 +298,10 @@ final class SpecNormalizerTest extends TestCase
         $normalizer = $this->normalizer([]);
 
         self::assertSame(
-            ['properties' => ['id' => ['type' => 'integer'], 'odd' => []], 'required' => ['id']],
+            ['properties' => ['id' => ['type' => 'integer'], 'odd' => []], 'required' => ['id'], 'origins' => []],
             $normalizer->properties(['properties' => ['id' => ['type' => 'integer'], 'odd' => 'x'], 'required' => ['id', 3]]),
         );
-        self::assertSame(['properties' => [], 'required' => []], $normalizer->properties(['properties' => []]));
+        self::assertSame(['properties' => [], 'required' => [], 'origins' => []], $normalizer->properties(['properties' => []]));
         self::assertNull($normalizer->properties(['type' => 'object']));
     }
 

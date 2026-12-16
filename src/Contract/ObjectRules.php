@@ -141,8 +141,8 @@ final class ObjectRules
     }
 
     /**
-     * @param array{properties: array<array-key, array<mixed>>, required: list<string>} $shape
-     * @param array{string, string, list<string>}                                       $where the wire key, the pointer of the object schema and the path to it
+     * @param array{properties: array<array-key, array<mixed>>, required: list<string>, origins: array<string, string>} $shape
+     * @param array{string, string, list<string>}                                                                       $where the wire key, the pointer of the object schema and the path to it
      *
      * @return list<Finding>
      */
@@ -150,7 +150,7 @@ final class ObjectRules
     {
         [$wireKey, $pointer, $path] = $where;
         $schema = $shape['properties'][$wireKey];
-        $location = sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
+        $location = self::locationOf($shape, $pointer, $wireKey);
         $symbol = self::symbol($object, $property);
         $findings = [];
         if (Direction::Response === $direction && $property->required && !in_array($wireKey, $shape['required'], true)) {
@@ -228,8 +228,8 @@ final class ObjectRules
     }
 
     /**
-     * @param array{properties: array<array-key, array<mixed>>, required: list<string>} $shape
-     * @param list<string>                                                              $wireKeys
+     * @param array{properties: array<array-key, array<mixed>>, required: list<string>, origins: array<string, string>} $shape
+     * @param list<string>                                                                                              $wireKeys
      *
      * @return list<Finding>
      */
@@ -237,7 +237,7 @@ final class ObjectRules
     {
         $findings = [];
         foreach ($wireKeys as $wireKey) {
-            $location = sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
+            $location = self::locationOf($shape, $pointer, $wireKey);
             $required = Direction::Request === $direction && in_array($wireKey, $shape['required'], true);
             $findings[] = $required
                 ? $this->finding($object, Severity::Breaking, 'required-property-missing', sprintf('%s has no property for required "%s"', ClassName::short($object->class), $wireKey), $location)
@@ -245,6 +245,14 @@ final class ObjectRules
         }
 
         return $findings;
+    }
+
+    /**
+     * @param array{properties: array<array-key, array<mixed>>, required: list<string>, origins: array<string, string>} $shape
+     */
+    private static function locationOf(array $shape, string $pointer, string $wireKey): string
+    {
+        return $shape['origins'][$wireKey] ?? sprintf('%s/properties/%s', $pointer, Pointer::escape($wireKey));
     }
 
     /**
