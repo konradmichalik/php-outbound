@@ -114,7 +114,7 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `path` | `string` | `''` | Path below the resource prefix, placeholders as `{name}` (letters, digits, underscores). Other braces fail the build |
+| `path` | `string` | `''` | Path below the resource prefix, placeholders as `{name}`, any name without a slash, brace, `?` or `#` (`{sp-entityid}`, `{a.b}`; bind those with `#[Path]`). Other braces fail the build |
 | `unwrap` | `?string` | `null` | Dot path of the payload inside an envelope, e.g. `'data'` |
 | `idempotent` | `?bool` | `null` | Overrides the idempotency derived from the HTTP method. GET, PUT, DELETE and QUERY count as idempotent |
 | `idempotencyKey` | `bool` | `false` | Send an `Idempotency-Key` header, reused across retries; header name per `idempotencyHeader` on the connection. Also makes the endpoint idempotent unless `idempotent` is set |

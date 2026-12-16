@@ -58,7 +58,7 @@ final class RequestBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->transport = new MockTransport();
-        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'keys', 'formKeys', 'customForm', 'plain', 'merge', 'secret', 'ping'] as $method) {
+        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'keys', 'formKeys', 'customForm', 'plain', 'merge', 'secret', 'ping', 'entity'] as $method) {
             $this->transport->onKey('BuilderApi::'.$method)->respondWith(200, 'ok', ['content-type' => 'text/plain']);
         }
     }
@@ -70,6 +70,14 @@ final class RequestBuilderTest extends TestCase
 
         self::assertSame('GET', $this->request()->method);
         self::assertSame('https://api.example.com/v1/ping', $this->request()->url);
+    }
+
+    #[Test]
+    public function aPlaceholderNameMayHoldHyphensAndDots(): void
+    {
+        $this->api()->entity('https://sp.example.org', '1.0');
+
+        self::assertSame('https://api.example.com/v1/entities/https%3A%2F%2Fsp.example.org/1.0', $this->request()->url);
     }
 
     #[Test]

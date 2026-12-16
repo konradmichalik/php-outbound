@@ -165,7 +165,27 @@ interface CursorWithoutPathApi extends ValuesBaseApi
 #[Resource]
 interface BracedPathApi extends ValuesBaseApi
 {
-    #[Get('/a/{pet-id}')]
+    #[Get('/a/{}')]
+    public function a(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface SlashedPlaceholderApi extends ValuesBaseApi
+{
+    #[Get('/a/{b/c}')]
+    public function a(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface QueryInPlaceholderApi extends ValuesBaseApi
+{
+    #[Get('/a/{b?c}')]
     public function a(): string;
 }
 

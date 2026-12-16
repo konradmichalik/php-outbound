@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder;
 
 use DateTimeImmutable;
-use KonradMichalik\Outbound\Attribute\{Body, Connection, Get, Header, Multipart, Post, Query, Sensitive};
+use KonradMichalik\Outbound\Attribute\{Body, Connection, Get, Header, Multipart, Path, Post, Query, Sensitive};
 use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
 use KonradMichalik\Outbound\Value\Env;
 
@@ -107,6 +107,9 @@ interface BuilderApi
 
     #[Get('/ping')]
     public function ping(): string;
+
+    #[Get('/entities/{sp-entityid}/{a.b}')]
+    public function entity(#[Path('sp-entityid')] string $entityId, #[Path('a.b')] string $version): string;
 }
 
 /**

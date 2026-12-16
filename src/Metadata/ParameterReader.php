@@ -48,11 +48,11 @@ final class ParameterReader
      */
     public static function read(ReflectionMethod $method, string $key, string $path, string $httpMethod): array
     {
-        preg_match_all('/\{([A-Za-z_]\w*)\}/', $path, $matches);
+        preg_match_all('/\{([^{}\/?#]+)\}/', $path, $matches);
         $placeholders = $matches[1];
-        $rest = (string) preg_replace('/\{[A-Za-z_]\w*\}/', '', $path);
+        $rest = (string) preg_replace('/\{[^{}\/?#]+\}/', '', $path);
         if (str_contains($rest, '{') || str_contains($rest, '}')) {
-            throw new InvalidDefinition(sprintf('%s: "%s" contains a brace that is not a {name} placeholder. Names consist of letters, digits and underscores.', $key, $path), 1794700235);
+            throw new InvalidDefinition(sprintf('%s: "%s" contains a brace that is not a {name} placeholder. A name is not empty and holds no slash, brace, ? or #.', $key, $path), 1794700235);
         }
         $parameters = [];
         $bound = [];
