@@ -799,6 +799,38 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aSpecWithAnHttpServerGeneratesAConnectionThatAllowsHttp(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Open', 'version' => '1'],
+            'servers' => [['url' => 'http://open.example.com']],
+            'paths' => ['/data' => ['get' => ['tags' => ['data'], 'operationId' => 'getData',
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string']]]]],
+            ]]],
+        ];
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Open', 'Open');
+
+        self::assertStringContainsString("#[Connection(baseUri: 'http://open.example.com', allowHttp: true)]", $files['Api/OpenApi.php']);
+        self::assertStringContainsString('no https server', $files['Api/OpenApi.php']);
+    }
+
+    #[Test]
+    public function anHttpsServerIsPreferredOverAnHttpServer(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Open', 'version' => '1'],
+            'servers' => [['url' => 'http://open.example.com'], ['url' => 'https://open.example.com']],
+            'paths' => [],
+        ];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Open', 'Open');
+
+        self::assertStringContainsString("#[Connection(baseUri: 'https://open.example.com')]", $files['Api/OpenApi.php']);
+    }
+
+    #[Test]
     public function specCheckAcceptsAGeneratedDate(): void
     {
         $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));

@@ -27,7 +27,7 @@ use function strtolower;
  * HostGuard.
  *
  * Every URL a connection calls, including next-page links taken from responses,
- * must use https (unless the connection allows the private network) and point
+ * must use https (unless the connection allows http or the private network) and point
  * to an allowed host. Without an explicit list, the host of the base URI is the
  * only allowed one.
  *

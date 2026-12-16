@@ -96,8 +96,8 @@ final readonly class MetadataFactory
         if (!Naming::isValidConnectionName($name)) {
             throw new InvalidDefinition(sprintf('Connection name "%s" of %s must match [a-z][a-z0-9_]*.', $name, $base->getName()), 1794700006);
         }
-        if (is_string($definition->baseUri) && !str_starts_with($definition->baseUri, 'https://') && !$definition->allowPrivateNetwork) {
-            throw new InvalidDefinition(sprintf('Connection %s: the base URI must use https. Plain http is only accepted together with allowPrivateNetwork.', $name), 1794700007);
+        if (is_string($definition->baseUri) && !str_starts_with($definition->baseUri, 'https://') && !$definition->allowsHttp()) {
+            throw new InvalidDefinition(sprintf('Connection %s: the base URI must use https. Plain http needs allowHttp: true.', $name), 1794700007);
         }
 
         if ($definition->baseUri instanceof Setting && [] === $definition->allowedHosts) {

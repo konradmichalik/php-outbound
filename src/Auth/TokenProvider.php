@@ -202,7 +202,7 @@ final class TokenProvider
         $allowedHosts = $auth instanceof TokenLogin || $auth->tokenUrl instanceof Setting ? $definition->allowedHosts : [];
         // A relative login URL is resolved against the base URI, so that one decides whether its port is trusted.
         $source = $url === $hostReference ? ($auth instanceof TokenLogin ? $auth->url : $auth->tokenUrl) : $definition->baseUri;
-        HostGuard::check($url, $source instanceof Setting ? null : $hostReference, $allowedHosts, $definition->allowPrivateNetwork, $connection->name.' token');
+        HostGuard::check($url, $source instanceof Setting ? null : $hostReference, $allowedHosts, $definition->allowsHttp(), $connection->name.' token');
     }
 
     /**

@@ -68,6 +68,8 @@ Such a schema is read by what it declares:
 
 A JSON response without a schema is `mixed` too. When a response type or a DTO property holds `mixed`, the connection gets `permissiveTypes: true`.
 
+The base URI is the first `https` server of the spec, otherwise its first server. A plain `http` server gets `allowHttp: true` and a note in the docblock of the connection interface. When the chosen server is not the first one, run `outbound:spec:check` with `--server` set to its index.
+
 ### Discriminators
 
 With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Infer]`](attributes/mapping.md#infer).

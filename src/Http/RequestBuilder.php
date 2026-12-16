@@ -88,7 +88,7 @@ final readonly class RequestBuilder
         } else {
             $url = self::withCredentials($url, $credentials->query);
         }
-        HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowPrivateNetwork, $endpoint->key);
+        HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowsHttp(), $endpoint->key);
 
         $headers = ['Accept' => $definition->format->accept()];
         $secretHeaders = [];
