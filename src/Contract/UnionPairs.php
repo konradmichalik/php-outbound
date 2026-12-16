@@ -107,7 +107,7 @@ final class UnionPairs
             return null;
         }
 
-        return ($client->kind === $member->kind && $close() ? 0 : 2) + ($taken ? 1 : 0);
+        return (TypeCompatibility::sameKind($client, $member) && $close() ? 0 : 2) + ($taken ? 1 : 0);
     }
 
     /**

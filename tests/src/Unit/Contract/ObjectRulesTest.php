@@ -19,7 +19,7 @@ use KonradMichalik\Outbound\Contract\{ClientContract, ContractEnum, ContractObje
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\SpecContract;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\{NodeDto, OwnerDto, PetDto, StatusEnum};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\{LevelEnum, NodeDto, OwnerDto, PetDto, StatusEnum};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -250,9 +250,9 @@ final class ObjectRulesTest extends TestCase
     public function anIntegerBackedEnumPropertyFitsAnIntegerSchemaAndItsValuesAreCompared(): void
     {
         $schema = ['type' => 'object', 'properties' => ['level' => ['type' => 'integer', 'enum' => [1, 2, 3]]]];
-        $enumType = new ContractType(TypeKind::Enum, class: StatusEnum::class);
+        $enumType = new ContractType(TypeKind::Enum, class: LevelEnum::class);
         $dto = self::dto([new ContractProperty('level', $enumType, false)]);
-        $client = new ClientContract('test', null, KeyCase::None, [], [PetDto::class => $dto], [StatusEnum::class => new ContractEnum(StatusEnum::class, [1, 2], 'Status.php', 4)]);
+        $client = new ClientContract('test', null, KeyCase::None, [], [PetDto::class => $dto], [LevelEnum::class => new ContractEnum(LevelEnum::class, [1, 2], 'Level.php', 4)]);
         $rules = new ObjectRules($client, new SpecNormalizer(new SpecContract(null, [], [], [], [])));
 
         $findings = $rules->check(Direction::Response, $this->operation(), new ContractType(TypeKind::Object, class: PetDto::class), $schema, '#/s');

@@ -70,7 +70,8 @@ final readonly class UnionRules
 
     /**
      * An enum of the client fits an enum of the spec closely when it covers the values in the direction of the transfer:
-     * it only sends values the spec accepts, or it has a case for every value the spec responds with. Types without values always do.
+     * it only sends values the spec accepts, or it has a case for every value the spec responds with. A member without values
+     * fits it loosely, other types always closely.
      *
      * @param array<mixed> $schema
      */
@@ -78,8 +79,11 @@ final readonly class UnionRules
     {
         $enum = $this->enums[$client->class ?? ''] ?? null;
         $values = $this->normalizer->locate($schema, '')[0]['enum'] ?? null;
-        if (null === $enum || !is_array($values)) {
+        if (null === $enum) {
             return true;
+        }
+        if (!is_array($values)) {
+            return false;
         }
         $values = array_filter($values, is_scalar(...));
 

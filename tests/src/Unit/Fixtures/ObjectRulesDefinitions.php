@@ -35,3 +35,12 @@ enum StatusEnum: string
 {
     case Active = 'a';
 }
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+enum LevelEnum: int
+{
+    case One = 1;
+    case Two = 2;
+}
