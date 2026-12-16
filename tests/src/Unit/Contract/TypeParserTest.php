@@ -14,10 +14,16 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use DateTimeImmutable;
+use KonradMichalik\Outbound\Contract\ContractType;
 use KonradMichalik\Outbound\Contract\{TypeKind, TypeParser};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\{Cat, Dog, Pet, PetResolver, TwinResolver};
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+
+use function array_map;
+
+require_once __DIR__.'/../Fixtures/InferDefinitions.php';
 
 /**
  * TypeParserTest.
@@ -43,7 +49,9 @@ final class TypeParserTest extends TestCase
         yield 'nullable prefix' => ['?int', TypeKind::Integer, true];
         yield 'null union' => ['string|null', TypeKind::String, true];
         yield 'null first' => ['null|string', TypeKind::String, true];
-        yield 'real union' => ['int|string', TypeKind::Mixed, false];
+        yield 'real union' => ['int|string', TypeKind::Union, false];
+        yield 'nullable union' => ['int|string|null', TypeKind::Union, true];
+        yield 'union with a member nobody knows' => ['int|Does\\Not\\Exist', TypeKind::Mixed, false];
         yield 'plain array' => ['array', TypeKind::Array, false];
         yield 'array shape' => ['array{a: int}', TypeKind::Array, false];
         yield 'date' => [DateTimeImmutable::class, TypeKind::DateTime, false];
@@ -60,6 +68,52 @@ final class TypeParserTest extends TestCase
 
         self::assertSame($kind, $type->kind);
         self::assertSame($nullable, $type->nullable);
+    }
+
+    #[Test]
+    public function aUnionKeepsItsMembers(): void
+    {
+        $type = (new TypeParser())->parse(PetDto::class.'|list<string>|null');
+
+        self::assertSame([TypeKind::Object, TypeKind::List], array_map(static fn (ContractType $member): TypeKind => $member->kind, $type->members));
+        self::assertSame(PetDto::class, $type->members[0]->class);
+        self::assertSame('?object PetDto|list<string>', $type->label());
+    }
+
+    #[Test]
+    public function anInterfaceWithAnInferCallbackIsTheUnionOfTheClassesTheCallbackNames(): void
+    {
+        $method = 'resolve';
+        /** @var array{class-string, string} $callback */
+        $callback = [PetResolver::class, $method];
+        $infers = [Pet::class => $callback];
+        $type = (new TypeParser())->parse(Pet::class, $infers);
+
+        self::assertSame(TypeKind::Union, $type->kind);
+        self::assertSame([Cat::class, Dog::class], array_map(static fn (ContractType $member): ?string => $member->class, $type->members));
+        self::assertSame(TypeKind::Mixed, (new TypeParser())->parse(Pet::class)->kind);
+    }
+
+    #[Test]
+    public function aCallbackThatNamesOneClassTwiceIsThatClass(): void
+    {
+        $method = 'resolve';
+        /** @var array{class-string, string} $callback */
+        $callback = [TwinResolver::class, $method];
+        $infers = [Pet::class => $callback];
+        $type = (new TypeParser())->parse(Pet::class, $infers);
+
+        self::assertSame(TypeKind::Object, $type->kind);
+        self::assertSame(Cat::class, $type->class);
+    }
+
+    #[Test]
+    public function spacesAroundTheNullAreIgnored(): void
+    {
+        $type = (new TypeParser())->parse('int | null');
+
+        self::assertSame(TypeKind::Integer, $type->kind);
+        self::assertTrue($type->nullable);
     }
 
     #[Test]

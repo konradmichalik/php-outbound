@@ -135,7 +135,7 @@ final class ParameterRulesTest extends TestCase
     {
         $findings = $this->check(
             [self::client('filter', ParameterKind::Query, TypeKind::String, true)],
-            [self::spec('filter', 'query', ['oneOf' => [['type' => 'integer'], ['type' => 'boolean']]], true)],
+            [self::spec('filter', 'query', ['allOf' => [['$ref' => '#/components/schemas/Gone'], ['type' => 'string']]], true)],
         );
 
         self::assertSame(['not-checked'], $this->codes($findings));

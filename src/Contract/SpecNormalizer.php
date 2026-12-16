@@ -36,7 +36,6 @@ use function is_string;
  */
 final readonly class SpecNormalizer
 {
-    private const COMPOSITION = ['oneOf', 'anyOf', 'allOf'];
     private const MAX_DEPTH = 8;
 
     public function __construct(
@@ -61,24 +60,35 @@ final readonly class SpecNormalizer
             $type = 1 === count($names) ? $names[0] : null;
         }
 
-        return $this->ofType($schema, is_string($type) ? $type : null, $depth)->withNullable($nullable);
+        $members = $this->unionMembers($schema);
+        $result = null !== $members ? $this->union($members, $depth) : $this->ofType($schema, is_string($type) ? $type : null, $depth);
+
+        return $result->withNullable($nullable || $result->nullable);
     }
 
     /**
-     * Whether `oneOf`, `anyOf` or `allOf` hides the real type, directly or behind a reference.
+     * Whether an `allOf` that could not be merged hides the real type, directly or behind a reference.
      *
      * @param array<mixed> $schema
      */
     public function isComposed(array $schema): bool
     {
-        $target = $this->target($schema);
-        foreach (self::COMPOSITION as $keyword) {
-            if (isset($target[$keyword])) {
-                return true;
-            }
-        }
+        return isset($this->target($schema)['allOf']);
+    }
 
-        return false;
+    /**
+     * The members of a `oneOf` or `anyOf`, `null` for any other schema.
+     *
+     * @param array<mixed> $schema
+     *
+     * @return list<array<mixed>>|null
+     */
+    public function unionMembers(array $schema): ?array
+    {
+        $target = $this->target($schema);
+        $members = isset($target['allOf']) ? null : ($target['oneOf'] ?? $target['anyOf'] ?? null);
+
+        return is_array($members) ? array_values(array_filter($members, is_array(...))) : null;
     }
 
     /**
@@ -162,6 +172,18 @@ final readonly class SpecNormalizer
             'object' => $this->object($schema, $depth),
             default => new ContractType(TypeKind::Mixed),
         };
+    }
+
+    /**
+     * One type for the members of a `oneOf` or `anyOf`: a `null` member makes it nullable, a single member is that member, and a member of no known type leaves the union unknown.
+     *
+     * @param list<array<mixed>> $members
+     */
+    private function union(array $members, int $depth): ContractType
+    {
+        $specific = array_values(array_filter($members, static fn (array $member): bool => 'null' !== ($member['type'] ?? null)));
+
+        return ContractType::union(array_map(fn (array $member): ContractType => $this->type($member, $depth + 1), $specific), count($specific) < count($members));
     }
 
     /**

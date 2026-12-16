@@ -107,7 +107,7 @@ final class ResponseRulesTest extends TestCase
     #[Test]
     public function aComposedResponseIsReportedAsNotChecked(): void
     {
-        $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), new SpecResponse(['anyOf' => [['type' => 'string']]], true, '#/r'));
+        $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), new SpecResponse(['allOf' => [['$ref' => '#/components/schemas/Gone'], ['type' => 'string']]], true, '#/r'));
 
         self::assertSame(['not-checked'], $this->codes($findings));
         self::assertSame('Info', $findings[0]->severity->name);

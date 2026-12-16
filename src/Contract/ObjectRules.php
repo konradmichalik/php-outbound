@@ -67,8 +67,12 @@ final class ObjectRules
     public function check(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path = []): array
     {
         [$target, $location] = $this->normalizer->locate($schema, $pointer);
-        if ($this->normalizer->isComposed($target)) {
+        if ($this->normalizer->isComposed($target) || TypeKind::Mixed === $type->kind) {
             return [];
+        }
+        $members = $this->normalizer->unionMembers($target);
+        if (null !== $members || TypeKind::Union === $type->kind) {
+            return (new UnionRules($this->normalizer))->check($direction, $operation, $type, [$members, $target], $location, fn (ContractType $member, array $schema, string $pointer): array => $this->check($direction, $operation, $member, $schema, $pointer, $path));
         }
 
         return match (true) {

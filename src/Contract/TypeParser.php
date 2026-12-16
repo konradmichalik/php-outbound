@@ -14,18 +14,24 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Contract;
 
 use DateTimeInterface;
+use KonradMichalik\Outbound\Metadata\{ReturnTypeReader, TypeResolver};
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
 use ReflectionClass;
+use ReflectionMethod;
 
 use function array_filter;
+use function array_map;
+use function array_unique;
 use function array_values;
 use function class_exists;
 use function count;
 use function enum_exists;
+use function implode;
 use function in_array;
 use function is_subclass_of;
 use function ltrim;
 use function preg_match;
+use function preg_match_all;
 use function str_contains;
 use function str_starts_with;
 use function strlen;
@@ -50,7 +56,10 @@ final class TypeParser
     private const STRINGS = ['string', 'non-empty-string', 'numeric-string', 'lowercase-string', 'class-string'];
     private const BOOLEANS = ['bool', 'boolean', 'true', 'false'];
 
-    public function parse(string $signature): ContractType
+    /**
+     * @param array<class-string, array{class-string, string}> $infers the callbacks of `#[Infer]`, by the interface they resolve
+     */
+    public function parse(string $signature, array $infers = []): ContractType
     {
         $signature = trim($signature);
         $nullable = str_starts_with($signature, '?');
@@ -60,16 +69,28 @@ final class TypeParser
         $withoutNull = array_values(array_filter($parts, static fn (string $part): bool => 'null' !== trim($part)));
         $nullable = $nullable || count($withoutNull) < count($parts);
         if (1 !== count($withoutNull)) {
-            return new ContractType(TypeKind::Mixed, $nullable);
+            return $this->union($withoutNull, $nullable, $infers);
         }
 
-        return $this->atom(trim($withoutNull[0]))->withNullable($nullable);
+        return $this->atom(trim($withoutNull[0]), $infers)->withNullable($nullable);
     }
 
-    private function atom(string $atom): ContractType
+    /**
+     * @param list<string>                                     $parts
+     * @param array<class-string, array{class-string, string}> $infers
+     */
+    private function union(array $parts, bool $nullable, array $infers): ContractType
+    {
+        return ContractType::union(array_map(fn (string $part): ContractType => $this->parse($part, $infers), $parts), $nullable);
+    }
+
+    /**
+     * @param array<class-string, array{class-string, string}> $infers
+     */
+    private function atom(string $atom, array $infers): ContractType
     {
         if (1 === preg_match('/^(?:non-empty-)?(?:list|array|iterable)<(.+)>$/s', $atom, $match)) {
-            return $this->collection($this->split($match[1], ','));
+            return $this->collection($this->split($match[1], ','), $infers);
         }
 
         return match (true) {
@@ -79,24 +100,31 @@ final class TypeParser
             in_array($atom, self::NUMBERS, true) => new ContractType(TypeKind::Number),
             in_array($atom, self::STRINGS, true) => new ContractType(TypeKind::String),
             in_array($atom, self::BOOLEANS, true) => new ContractType(TypeKind::Boolean),
-            default => $this->named($atom),
+            default => $this->named($atom, $infers),
         };
     }
 
     /**
-     * @param list<string> $arguments
+     * @param list<string>                                     $arguments
+     * @param array<class-string, array{class-string, string}> $infers
      */
-    private function collection(array $arguments): ContractType
+    private function collection(array $arguments, array $infers): ContractType
     {
-        $value = $this->parse($arguments[count($arguments) - 1]);
+        $value = $this->parse($arguments[count($arguments) - 1], $infers);
         $isMap = 2 === count($arguments) && TypeKind::Integer !== $this->parse($arguments[0])->kind;
 
         return new ContractType($isMap ? TypeKind::Map : TypeKind::List, items: $value);
     }
 
-    private function named(string $name): ContractType
+    /**
+     * @param array<class-string, array{class-string, string}> $infers
+     */
+    private function named(string $name, array $infers): ContractType
     {
         $name = ltrim($name, '\\');
+        if (isset($infers[$name])) {
+            return $this->inferred($infers[$name]);
+        }
 
         return match (true) {
             is_subclass_of($name, DateTimeInterface::class) || DateTimeInterface::class === $name => new ContractType(TypeKind::DateTime),
@@ -105,6 +133,21 @@ final class TypeParser
             class_exists($name) && !(new ReflectionClass($name))->isInternal() => new ContractType(TypeKind::Object, class: $name),
             default => new ContractType(TypeKind::Mixed),
         };
+    }
+
+    /**
+     * The classes the callback of an `#[Infer]` names in its `@return class-string<A>|class-string<B>`, as one type.
+     *
+     * @param array{class-string, string} $callback
+     */
+    private function inferred(array $callback): ContractType
+    {
+        $method = new ReflectionMethod($callback[0], $callback[1]);
+        $doc = ReturnTypeReader::docType((string) $method->getDocComment(), 'return');
+        preg_match_all('/class-string<\\\\?([\\w\\\\]+)>/', null === $doc ? '' : (new TypeResolver())->resolve($doc, $method->getDeclaringClass()), $matches);
+        $classes = array_unique($matches[1]);
+
+        return [] === $classes ? new ContractType(TypeKind::Mixed) : $this->parse(implode('|', $classes));
     }
 
     /**

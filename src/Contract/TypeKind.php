@@ -43,6 +43,9 @@ enum TypeKind: string
     /** An enum, described by a ContractEnum. */
     case Enum = 'enum';
 
-    /** Anything the contract does not model, such as unions. */
+    /** One of several types; they are the `members`. */
+    case Union = 'union';
+
+    /** Anything the contract does not model. */
     case Mixed = 'mixed';
 }

@@ -267,7 +267,7 @@ final class ObjectRulesTest extends TestCase
         $list = new ContractProperty('tags', new ContractType(TypeKind::List, items: new ContractType(TypeKind::String, true)), false);
 
         self::assertSame([], $this->check(Direction::Request, self::dto([$nullable]), ['type' => 'object', 'properties' => ['note' => ['description' => 'free']]]));
-        self::assertSame([], $this->check(Direction::Request, self::dto([$list]), ['type' => 'object', 'properties' => ['tags' => ['type' => 'array', 'items' => ['oneOf' => [['type' => 'string']]]]]]));
+        self::assertSame([], $this->check(Direction::Request, self::dto([$list]), ['type' => 'object', 'properties' => ['tags' => ['type' => 'array', 'items' => ['allOf' => [['$ref' => '#/components/schemas/Gone'], ['type' => 'string']]]]]]));
     }
 
     #[Test]
@@ -408,9 +408,60 @@ final class ObjectRulesTest extends TestCase
     }
 
     #[Test]
+    public function aRequestThatMaySendAVariantTheSpecDoesNotAcceptIsBreaking(): void
+    {
+        $client = new ContractType(TypeKind::Union, members: [new ContractType(TypeKind::String), new ContractType(TypeKind::Integer)]);
+        $rules = new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), new SpecNormalizer(new SpecContract(null, [], [], [], [])));
+
+        $findings = $rules->check(Direction::Request, $this->operation(), $client, ['oneOf' => [['type' => 'string']]], '#/s');
+        $missing = $rules->check(Direction::Request, $this->operation(), new ContractType(TypeKind::String), ['oneOf' => [['type' => 'string'], ['type' => 'integer']]], '#/s');
+
+        self::assertSame(['union-member-unknown'], $this->codes($findings));
+        self::assertSame('Breaking', $findings[0]->severity->name);
+        self::assertSame(['union-member-missing'], $this->codes($missing));
+        self::assertSame('Info', $missing[0]->severity->name);
+        self::assertSame('#/s', $missing[0]->specPointer);
+    }
+
+    #[Test]
+    public function theMembersOfAUnionAreFollowedAtTheirOwnPointer(): void
+    {
+        $dto = self::dto([self::property('id', TypeKind::String, true), self::property('name', TypeKind::String, false)]);
+        $client = new ContractType(TypeKind::Union, members: [new ContractType(TypeKind::Object, class: $dto->class), new ContractType(TypeKind::Integer)]);
+        $schema = ['anyOf' => [['type' => 'integer'], ['$ref' => '#/components/schemas/PetDto']]];
+
+        $findings = $this->rules(['PetDto' => self::PET], KeyCase::None, [$dto])->check(Direction::Response, $this->operation(), $client, $schema, '#/s');
+
+        self::assertSame(['property-type'], $this->codes($findings));
+        self::assertSame('#/components/schemas/PetDto/properties/id', $findings[0]->specPointer);
+    }
+
+    #[Test]
+    public function aNullMemberOnlyMakesTheUnionNullable(): void
+    {
+        $dto = self::dto([self::property('id', TypeKind::String, true), self::property('name', TypeKind::String, false)]);
+        $client = new ContractType(TypeKind::Union, members: [new ContractType(TypeKind::Object, class: $dto->class), new ContractType(TypeKind::Integer)]);
+        $schema = ['oneOf' => [['type' => 'null'], ['type' => 'integer'], ['$ref' => '#/components/schemas/PetDto']]];
+
+        $findings = $this->rules(['PetDto' => self::PET], KeyCase::None, [$dto])->check(Direction::Response, $this->operation(), $client, $schema, '#/s');
+
+        self::assertSame(['property-type'], $this->codes($findings));
+        self::assertSame('#/components/schemas/PetDto/properties/id', $findings[0]->specPointer);
+    }
+
+    #[Test]
+    public function aUnionOfTypesTheSpecDoesNotKnowIsNotFollowed(): void
+    {
+        $client = new ContractType(TypeKind::Union, members: [new ContractType(TypeKind::String), new ContractType(TypeKind::Integer)]);
+        $rules = new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), new SpecNormalizer(new SpecContract(null, [], [], [], [])));
+
+        self::assertSame([], $rules->check(Direction::Response, $this->operation(), $client, ['oneOf' => [['type' => 'string'], []]], '#/s'));
+    }
+
+    #[Test]
     public function aComposedSchemaIsNotFollowed(): void
     {
-        self::assertSame([], $this->check(Direction::Response, self::dto([self::property('x', TypeKind::String, true)]), ['oneOf' => [self::PET]]));
+        self::assertSame([], $this->check(Direction::Response, self::dto([self::property('x', TypeKind::String, true)]), ['allOf' => [['$ref' => '#/components/schemas/Gone'], self::PET]]));
     }
 
     #[Test]

@@ -24,7 +24,7 @@ use function in_array;
  * enums and dates travel as strings. The sender decides the direction: an
  * integer fits a number but a float does not fit an integer. A request is sent by the client (`matches`), a response by
  * the spec (`accepts`). Objects fit each other here, their properties are
- * compared with the DTO rules.
+ * compared with the DTO rules, and so are the members of a union.
  *
  * @internal
  *
@@ -56,7 +56,7 @@ final class TypeCompatibility
         $b = $received->kind;
 
         return match (true) {
-            TypeKind::Mixed === $a, TypeKind::Mixed === $b => true,
+            TypeKind::Mixed === $a, TypeKind::Mixed === $b, TypeKind::Union === $a, TypeKind::Union === $b => true,
             in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received),
             $a === $b => true,
             TypeKind::Integer === $a && TypeKind::Number === $b => true,

@@ -161,7 +161,7 @@ final class BodyRulesTest extends TestCase
     #[Test]
     public function aComposedBodySchemaIsReportedAsNotChecked(): void
     {
-        $findings = $this->check(self::json(TypeKind::Object), new SpecRequestBody(['application/json' => ['oneOf' => [['type' => 'string']]]], true));
+        $findings = $this->check(self::json(TypeKind::Object), new SpecRequestBody(['application/json' => ['allOf' => [['$ref' => '#/components/schemas/Gone'], ['type' => 'string']]]], true));
 
         self::assertSame(['not-checked'], $this->codes($findings));
         self::assertSame('Info', $findings[0]->severity->name);
