@@ -53,8 +53,7 @@ final class TypeCompatibility
      */
     public static function accepts(ContractType $client, ContractType $spec): bool
     {
-        // A timestamp reads a day, while a day would drop the time of a timestamp.
-        return (TypeKind::DateTime === $client->kind && TypeKind::Date === $spec->kind) || self::fits($spec, $client);
+        return self::fits($spec, $client, true);
     }
 
     /**
@@ -65,14 +64,16 @@ final class TypeCompatibility
         return $client->kind === $spec->kind || self::integerEnum($client, $spec);
     }
 
-    private static function fits(ContractType $sent, ContractType $received): bool
+    private static function fits(ContractType $sent, ContractType $received, bool $response = false): bool
     {
         $a = $sent->kind;
         $b = $received->kind;
 
         return match (true) {
+            // A timestamp the client reads takes a day, while a day would drop the time of a timestamp.
+            $response && TypeKind::Date === $a && TypeKind::DateTime === $b => true,
             TypeKind::Mixed === $a, TypeKind::Mixed === $b, TypeKind::Union === $a, TypeKind::Union === $b => true,
-            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received),
+            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received, $response),
             $a === $b => true,
             TypeKind::Integer === $a && TypeKind::Number === $b => true,
             TypeKind::Array === $a && TypeKind::Object === $b, TypeKind::Object === $a && TypeKind::Array === $b => true,
@@ -91,7 +92,7 @@ final class TypeCompatibility
             && 'int' === (string) (new ReflectionEnum($enum->class))->getBackingType();
     }
 
-    private static function collections(ContractType $sent, ContractType $received): bool
+    private static function collections(ContractType $sent, ContractType $received, bool $response): bool
     {
         if (TypeKind::Array === $sent->kind || TypeKind::Array === $received->kind) {
             return true;
@@ -100,6 +101,6 @@ final class TypeCompatibility
             return false;
         }
 
-        return null === $sent->items || null === $received->items || self::fits($sent->items, $received->items);
+        return null === $sent->items || null === $received->items || self::fits($sent->items, $received->items, $response);
     }
 }

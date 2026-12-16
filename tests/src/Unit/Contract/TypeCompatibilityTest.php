@@ -66,6 +66,7 @@ final class TypeCompatibilityTest extends TestCase
         yield 'list items match' => [new ContractType(TypeKind::List, items: $enum), new ContractType(TypeKind::List, items: $string), true];
         yield 'list without items' => [new ContractType(TypeKind::List), new ContractType(TypeKind::List, items: $string), true];
         yield 'objects pair later' => [new ContractType(TypeKind::Object, class: self::class), new ContractType(TypeKind::Object, ref: '#/x'), true];
+        yield 'untyped array against string' => [$array, $string, false];
         yield 'object against string' => [new ContractType(TypeKind::Object, class: self::class), $string, false];
     }
 
@@ -80,6 +81,9 @@ final class TypeCompatibilityTest extends TestCase
         self::assertTrue(TypeCompatibility::accepts(new ContractType(TypeKind::DateTime), new ContractType(TypeKind::Date)));
         self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::Date), new ContractType(TypeKind::DateTime)));
         self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::DateTime), new ContractType(TypeKind::Integer)));
+        self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::Integer), new ContractType(TypeKind::Date)));
+        self::assertTrue(TypeCompatibility::accepts(new ContractType(TypeKind::List, items: new ContractType(TypeKind::DateTime)), new ContractType(TypeKind::List, items: new ContractType(TypeKind::Date))));
+        self::assertFalse(TypeCompatibility::matches(new ContractType(TypeKind::List, items: new ContractType(TypeKind::DateTime)), new ContractType(TypeKind::List, items: new ContractType(TypeKind::Date))));
         self::assertTrue(TypeCompatibility::accepts($number, $integer));
         self::assertFalse(TypeCompatibility::accepts($integer, $number));
         self::assertTrue(TypeCompatibility::accepts($array, $object));
