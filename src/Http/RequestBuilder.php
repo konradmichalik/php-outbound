@@ -155,7 +155,7 @@ final readonly class RequestBuilder
                 continue;
             }
             if (BodyFormat::Form === $parameter->bodyFormat) {
-                $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->bodyKeys);
+                $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->bodyKeys, $endpoint->key);
 
                 return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => $parameter->bodyContentType ?? 'application/x-www-form-urlencoded']];
             }
@@ -166,7 +166,7 @@ final readonly class RequestBuilder
 
                 return [(string) $value, ['Content-Type' => $parameter->bodyContentType ?? 'application/octet-stream']];
             }
-            $payload = BodyKeys::apply($normalizer->forBody($value, $parameter->omitNull), $parameter->bodyKeys);
+            $payload = BodyKeys::apply($normalizer->forBody($value, $parameter->omitNull), $parameter->bodyKeys, $endpoint->key);
             if (is_array($payload)) {
                 $payload = $connection->definition->format->encodeBody($payload);
             }

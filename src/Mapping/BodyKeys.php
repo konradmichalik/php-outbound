@@ -13,13 +13,17 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Mapping;
 
+use KonradMichalik\Outbound\Exception\BlockedRequest;
+
 use function array_is_list;
+use function array_key_exists;
 use function array_map;
 use function count;
 use function explode;
 use function implode;
 use function is_array;
 use function is_int;
+use function sprintf;
 
 /**
  * BodyKeys.
@@ -35,15 +39,18 @@ use function is_int;
 final class BodyKeys
 {
     /**
-     * @param array<string, string> $map property path => key to send
+     * @param array<string, string> $map      property path => key to send
+     * @param string                $endpoint the method, named when two members end up under one key
+     *
+     * @throws BlockedRequest
      */
-    public static function apply(mixed $payload, array $map): mixed
+    public static function apply(mixed $payload, array $map, string $endpoint): mixed
     {
         if ([] === $map) {
             return $payload;
         }
 
-        return self::walk($payload, array_map(static fn (string $path): array => explode('.', $path), array_keys($map)), $map, []);
+        return self::walk($payload, array_map(static fn (string $path): array => explode('.', $path), array_keys($map)), $map, [], $endpoint);
     }
 
     /**
@@ -51,7 +58,7 @@ final class BodyKeys
      * @param array<string, string> $map
      * @param list<string>          $path
      */
-    private static function walk(mixed $node, array $patterns, array $map, array $path): mixed
+    private static function walk(mixed $node, array $patterns, array $map, array $path, string $endpoint): mixed
     {
         if (!is_array($node)) {
             return $node;
@@ -60,7 +67,10 @@ final class BodyKeys
         foreach ($node as $key => $value) {
             $segments = [...$path, (string) $key];
             $name = is_int($key) ? $key : self::sentAs($segments, $patterns, $map) ?? $key;
-            $renamed[$name] = self::walk($value, $patterns, $map, $segments);
+            if (array_key_exists($name, $renamed)) {
+                throw new BlockedRequest(sprintf('%s: #[Body] keys send two members as "%s".', $endpoint, $name), 1794700256, $endpoint);
+            }
+            $renamed[$name] = self::walk($value, $patterns, $map, $segments, $endpoint);
         }
 
         // A key such as "0" turns into an integer key, which would encode an object as a list.

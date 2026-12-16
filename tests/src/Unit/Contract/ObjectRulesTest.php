@@ -125,6 +125,21 @@ final class ObjectRulesTest extends TestCase
     }
 
     #[Test]
+    public function aPropertyThatTheBodyKeysSendUnderAnotherKeyIsNotPairedWithTheOldOne(): void
+    {
+        $dto = self::dto([self::property('foo', TypeKind::String, true)]);
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, bodyKeys: ['foo' => 'bar']);
+        $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', [$body], ReturnKind::Mapped, null);
+        $rules = $this->rules([], KeyCase::None, [$dto]);
+
+        $required = ['type' => 'object', 'required' => ['foo'], 'properties' => ['foo' => ['type' => 'string']]];
+        $renamed = ['type' => 'object', 'required' => ['bar'], 'properties' => ['bar' => ['type' => 'string']]];
+
+        self::assertSame(['property-missing-in-spec', 'required-property-missing'], $this->codes($rules->check(Direction::Request, $operation, $body->type, $required, '#/s')));
+        self::assertSame([], $rules->check(Direction::Request, $operation, $body->type, $renamed, '#/s'));
+    }
+
+    #[Test]
     public function theKeyCaseIsAppliedBeforeMapKeysLikeTheRuntimeDoes(): void
     {
         $schema = ['type' => 'object', 'required' => ['pet_id'], 'properties' => ['pet_id' => ['type' => 'integer']]];
