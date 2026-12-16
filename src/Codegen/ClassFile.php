@@ -15,12 +15,14 @@ namespace KonradMichalik\Outbound\Codegen;
 
 use KonradMichalik\Outbound\Enum\QueryStyle;
 
+use function array_filter;
 use function array_map;
 use function array_unique;
 use function array_values;
 use function implode;
 use function in_array;
 use function mb_scrub;
+use function preg_match;
 use function preg_match_all;
 use function preg_replace;
 use function preg_split;
@@ -159,6 +161,7 @@ final class ClassFile
      */
     public static function withAttributes(string $namespace, string $body, array $uses, string ...$declared): string
     {
+        $uses = array_values(array_filter($uses, static fn (string $use): bool => 1 === preg_match('/\b'.substr($use, (int) strrpos('\\'.$use, '\\')).'\b/', $body)));
         $taken = array_map(strtolower(...), [...$declared, ...array_map(static fn (string $use): string => substr($use, (int) strrpos('\\'.$use, '\\')), $uses)]);
         preg_match_all('/#\[Outbound\\\\(\w+)/', $body, $matches);
         foreach (array_unique($matches[1]) as $name) {

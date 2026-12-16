@@ -68,6 +68,27 @@ final class ReadableOutputTest extends TestCase
     }
 
     #[Test]
+    public function theConnectionImportsNothingItDoesNotUse(): void
+    {
+        $base = self::generate(['get' => ['responses' => ['200' => ['description' => 'ok']]]])['Api/ThingsApi.php'];
+
+        self::assertStringNotContainsString('ApiKeyLocation', $base);
+        self::assertStringNotContainsString('Secret', $base);
+    }
+
+    #[Test]
+    public function theConnectionKeepsTheImportsItUses(): void
+    {
+        $ok = ['responses' => ['200' => ['description' => 'ok']]];
+        $header = self::generate(['get' => ['security' => [['key' => []]], ...$ok]], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key']])['Api/ThingsApi.php'];
+        $query = self::generate(['get' => ['security' => [['key' => []]], ...$ok]], ['key' => ['type' => 'apiKey', 'in' => 'query', 'name' => 'key']])['Api/ThingsApi.php'];
+
+        self::assertStringContainsString('use KonradMichalik\\Outbound\\Value\\Secret;', $header);
+        self::assertStringNotContainsString('ApiKeyLocation', $header);
+        self::assertStringContainsString('use KonradMichalik\\Outbound\\Enum\\ApiKeyLocation;', $query);
+    }
+
+    #[Test]
     public function aBlankSummaryFallsBackToTheDescription(): void
     {
         $api = self::generate(['get' => ['summary' => '  ', 'description' => 'Fetches things.', 'responses' => ['200' => ['description' => 'ok']]]])['Api/ThingsResourceApi.php'];
