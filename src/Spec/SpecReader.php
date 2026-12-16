@@ -286,7 +286,7 @@ final class SpecReader
             $json = $this->jsonSchema($content);
             $location = sprintf('%s/responses/%s', $pointer, $status);
 
-            return new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : sprintf('%s/content/%s/schema', $location, Pointer::escape($json[1])));
+            return new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : $location.'/content/'.$json[1]);
         }
 
         return null;
@@ -295,10 +295,12 @@ final class SpecReader
     /**
      * @param array<mixed> $content
      *
-     * @return array{array<string, mixed>, string}|null the schema and the media type it was declared for
+     * @return array{array<string, mixed>, string}|null the schema and its pointer below `content`. JSON without a schema
+     *                                                  is any JSON value, an empty schema
      */
     private function jsonSchema(array $content): ?array
     {
+        $schemaless = null;
         foreach ($content as $mediaType => $media) {
             if (!MediaType::isJson((string) $mediaType) || !is_array($media)) {
                 continue;
@@ -306,11 +308,14 @@ final class SpecReader
             /** @var array<string, mixed>|null $schema */
             $schema = is_array($media['schema'] ?? null) ? $this->schema($media['schema']) : null;
             if (null !== $schema) {
-                return [$schema, (string) $mediaType];
+                return [$schema, Pointer::escape((string) $mediaType).'/schema'];
+            }
+            if (!isset($media['schema'])) {
+                $schemaless ??= [[], Pointer::escape((string) $mediaType)];
             }
         }
 
-        return null;
+        return $schemaless;
     }
 
     /**
