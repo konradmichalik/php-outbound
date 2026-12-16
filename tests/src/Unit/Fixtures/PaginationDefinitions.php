@@ -60,4 +60,10 @@ interface PagesApi
     #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
     #[Auth\ApiKey(name: 'api_key', value: 'a b', in: ApiKeyLocation::Query)]
     public function keyed(): iterable;
+
+    /** @return iterable<int, ItemDto> */
+    #[Get('/spaced')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    #[Auth\ApiKey(name: 'api key', value: 'k', in: ApiKeyLocation::Query)]
+    public function spaced(): iterable;
 }

@@ -34,12 +34,12 @@ use function is_array;
 use function is_scalar;
 use function is_string;
 use function json_encode;
-use function rawurldecode;
 use function rawurlencode;
 use function rtrim;
 use function sprintf;
 use function str_contains;
 use function str_replace;
+use function urldecode;
 
 use const JSON_PRESERVE_ZERO_FRACTION;
 use const JSON_THROW_ON_ERROR;
@@ -122,6 +122,7 @@ final readonly class RequestBuilder
 
     /**
      * The configured credentials replace those a next-page link echoes, so a refreshed key is sent.
+     * The fragment goes, as no client sends it and the query would land inside it.
      *
      * @param array<array-key, string> $credentials
      */
@@ -130,8 +131,8 @@ final readonly class RequestBuilder
         if ([] === $credentials) {
             return $url;
         }
-        [$base, $query] = explode('?', $url, 2) + ['', ''];
-        $pairs = array_filter(explode('&', $query), static fn (string $pair): bool => '' !== $pair && !array_key_exists(rawurldecode(explode('=', $pair)[0]), $credentials));
+        [$base, $query] = explode('?', explode('#', $url)[0], 2) + ['', ''];
+        $pairs = array_filter(explode('&', $query), static fn (string $pair): bool => '' !== $pair && !array_key_exists(urldecode(explode('=', $pair)[0]), $credentials));
         $added = [];
         foreach ($credentials as $name => $value) {
             $added[] = [(string) $name, $value, QueryStyle::Form];

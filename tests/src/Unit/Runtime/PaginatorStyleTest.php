@@ -155,6 +155,30 @@ final class PaginatorStyleTest extends TestCase
     }
 
     #[Test]
+    public function theFragmentOfANextLinkIsDroppedBeforeTheQueryKeyIsAdded(): void
+    {
+        $this->transport->on(PagesApi::class, 'keyed')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/keyed?after=1#top&size=9>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->keyed());
+
+        self::assertSame('https://pages.example.com/keyed?after=1&api_key=a%20b', $this->transport->calls(PagesApi::class, 'keyed')[1]->request->url);
+    }
+
+    #[Test]
+    public function aFormEncodedQueryKeyNameInTheNextLinkIsRecognised(): void
+    {
+        $this->transport->on(PagesApi::class, 'spaced')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/spaced?api+key=old&after=1>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->spaced());
+
+        self::assertSame('https://pages.example.com/spaced?after=1&api%20key=k', $this->transport->calls(PagesApi::class, 'spaced')[1]->request->url);
+    }
+
+    #[Test]
     public function anErrorOnTheFirstPageSurfacesWithoutYieldingAnything(): void
     {
         $this->transport->on(PagesApi::class, 'offset')->respondWith(404);
