@@ -17,6 +17,7 @@ use KonradMichalik\Outbound\Enum\BodyFormat;
 use KonradMichalik\Outbound\Spec\{MediaType, SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
 
 use function array_filter;
+use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_pop;
@@ -37,6 +38,7 @@ use function str_starts_with;
 use function strlen;
 use function strrpos;
 use function strtolower;
+use function strval;
 use function substr;
 use function trim;
 use function usort;
@@ -70,6 +72,15 @@ final class OpenApiGenerator
     /** @var bool whether the operations name the security they need */
     private bool $operationsAsk = false;
 
+    /** @var array<string, array{property: string, variants: array<string, string>}> the discriminated unions by component name */
+    private array $unions = [];
+
+    /** @var array<string, string> the resolver class by component name of a union */
+    private array $resolvers = [];
+
+    /** @var array<string, list<string>> the interfaces a variant implements by component name */
+    private array $implements = [];
+
     private string $namespace = '';
     private string $connection = '';
 
@@ -87,8 +98,9 @@ final class OpenApiGenerator
         $base = Names::studly($baseName).'Api';
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
+        $this->discriminate($contract);
         foreach ($contract->schemas as $name => $schema) {
-            if (!$this->isAlias($schema)) {
+            if (!isset($this->unions[$name]) && !$this->isAlias($schema)) {
                 $this->schema(Names::className((string) $name), $schema);
             }
         }
@@ -101,6 +113,63 @@ final class OpenApiGenerator
         }
 
         return $this->files;
+    }
+
+    /**
+     * The interface and the resolver of every discriminated union, and which interfaces a variant implements.
+     */
+    private function discriminate(SpecContract $contract): void
+    {
+        $this->unions = (new DiscriminatedUnion($contract->schemas))->all();
+        $this->implements = [];
+        $this->resolvers = [];
+        $taken = [];
+        foreach (array_keys($contract->schemas) as $name) {
+            $taken[] = Names::className("{$name}");
+        }
+        $namespace = $this->namespace.'\\Dto';
+        foreach ($this->unions as $name => $union) {
+            $class = Names::className("{$name}");
+            $resolver = $this->resolvers[$name] = self::freeName($class.'Resolver', $taken);
+            $variants = array_map(Names::className(...), $union['variants']);
+            foreach (array_unique($variants) as $variant) {
+                $this->implements[$variant][] = $class;
+            }
+            $this->files['Dto/'.$class.'.php'] = ClassFile::contract($namespace, $class);
+            $this->files['Dto/'.$resolver.'.php'] = ClassFile::resolver($namespace, $resolver, $class, $union['property'], $variants);
+        }
+    }
+
+    /**
+     * @param list<string> $taken
+     */
+    private static function freeName(string $name, array &$taken): string
+    {
+        $free = $name;
+        for ($number = 2; in_array($free, $taken, true); ++$number) {
+            $free = $name.$number;
+        }
+        $taken[] = $free;
+
+        return $free;
+    }
+
+    /**
+     * @param array<mixed>|null $schema
+     * @param list<string>      $uses
+     */
+    private function inferences(?array $schema, array &$uses): string
+    {
+        $lines = '';
+        foreach ((new UnionReach($this->contract()->schemas, $this->unions))->of($schema) as $name) {
+            $class = Names::className($name);
+            $resolver = $this->resolvers[$name];
+            $uses[] = $this->namespace.'\\Dto\\'.$class;
+            $uses[] = $this->namespace.'\\Dto\\'.$resolver;
+            $lines .= sprintf("    #[Outbound\\Infer(%s::class, [%s::class, 'resolve'])]\n", $class, $resolver);
+        }
+
+        return $lines;
     }
 
     /**
@@ -293,9 +362,10 @@ final class OpenApiGenerator
         $verb = Names::studly($operation->method);
 
         return sprintf(
-            "%s%s    #[Outbound\\%s%s]\n    public function %s(%s): %s;\n",
+            "%s%s%s    #[Outbound\\%s%s]\n    public function %s(%s): %s;\n",
             $docBlock,
             $keys->attribute($schema),
+            $this->inferences($schema, $uses),
             $verb,
             '' === $path ? '' : '('.var_export($path, true).')',
             $name,
@@ -546,7 +616,7 @@ final class OpenApiGenerator
     {
         $name = self::referenceName($reference);
         $target = $this->contract()->schemas[$name] ?? null;
-        if (null !== $target && $this->isAlias($target)) {
+        if (null !== $target && !isset($this->unions[$name]) && $this->isAlias($target)) {
             if (in_array($name, $this->aliases, true)) {
                 return ['mixed', null];
             }
@@ -644,7 +714,7 @@ final class OpenApiGenerator
             [$type, $doc] = $this->phpType($property, $class.Names::studly((string) $name), $uses);
             $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
         }
-        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null);
+        $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null, implements: $this->implements[$class] ?? []);
     }
 
     /**

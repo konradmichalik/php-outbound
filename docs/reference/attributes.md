@@ -18,6 +18,7 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[Sensitive]`](#sensitive) | parameter | Redact in logs and debug output |
 | [`#[OnStatus]`](#onstatus) | method | Turn a status code into a return value |
 | [`#[MapKeys]`](#mapkeys) | method | Map response keys onto DTO properties |
+| [`#[Infer]`](#infer) | method | Pick the class of an interface from the response |
 | [`#[Timeout]`](#timeout) | class, method | Duration of a single attempt |
 | [`#[Retry]`](#retry) | class, method | Exponential backoff |
 | [`#[Cache]`](#cache) | class, method | Cache the decoded response |
@@ -266,6 +267,23 @@ public function regions(): RegionDto;
 | `map` | `array<string, string>` | required | Response key or dot path (with `*` for list items) to DTO property |
 
 See also: [DTOs](../usage/endpoints.md#dtos)
+
+## `#[Infer]`
+
+Maps an interface or abstract class in the return type to a class chosen from the response data. Allowed on: method, repeatable. `outbound:generate` writes it for a `oneOf` with a `discriminator`.
+
+```php
+#[Get('/pet')]
+#[Infer(Pet::class, [PetResolver::class, 'resolve'])]
+public function pet(): Pet;
+```
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `name` | `class-string` | required | The interface or abstract class to resolve |
+| `callback` | `array{class-string, string}` | required | A public static method. Its parameters are filled from the response keys of the same name, its `@return class-string<A>\|class-string<B>` lists the classes it may return, and all of them implement `name` |
+
+A callback that is not a public static method fails the container build with `InvalidDefinition`. Without `#[Infer]`, an interface in a return type cannot be mapped.
 
 Behaviour: timeouts, retries, caching, limits and pagination. `#[Timeout]`, `#[Retry]` and `#[Cache]` on a connection or resource interface apply to its endpoints, and the same attribute on a method overrides them.
 
