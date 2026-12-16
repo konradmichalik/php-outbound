@@ -220,7 +220,20 @@ final readonly class MetadataFactory
             origins: $origins,
             invalidates: $invalidates,
             infers: $this->infers($method, $key),
+            auth: $this->auth($method, $key, $connection),
         );
+    }
+
+    private function auth(ReflectionMethod $method, string $key, ConnectionMetadata $connection): ?Authentication
+    {
+        $attributes = $method->getAttributes(Authentication::class, ReflectionAttribute::IS_INSTANCEOF);
+        if (count($attributes) > 1) {
+            throw new InvalidDefinition(sprintf('%s declares more than one authentication.', $key), 1794700258);
+        }
+        $authentication = isset($attributes[0]) ? $attributes[0]->newInstance() : null;
+        ValueValidator::authentication($key, $authentication, $connection->definition);
+
+        return $authentication;
     }
 
     /**

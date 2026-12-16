@@ -45,6 +45,7 @@ final readonly class ConnectionMetadata
         public ?RateLimit $rateLimit = null,
         public ?CircuitBreaker $circuitBreaker = null,
         public bool $tracksEtags = false,
+        public bool $methodAuthVaries = false,
     ) {}
 
     /**
@@ -67,21 +68,38 @@ final readonly class ConnectionMetadata
     }
 
     /**
-     * Set when an endpoint of the connection uses `ifMatch`, so ETags of its GET responses are remembered.
+     * Set from the endpoints of the connection: one that uses `ifMatch` makes it remember the ETags of its GET responses,
+     * and one whose own authentication takes a value from a setting or secret makes its state vary per scope.
      */
-    public function withEtagTracking(): self
+    public function withEndpointUse(bool $tracksEtags, bool $methodAuthVaries): self
     {
-        return new self($this->name, $this->interface, $this->definition, $this->auth, $this->retry, $this->timeout, $this->cache, $this->rateLimit, $this->circuitBreaker, true);
+        return new self($this->name, $this->interface, $this->definition, $this->auth, $this->retry, $this->timeout, $this->cache, $this->rateLimit, $this->circuitBreaker, $tracksEtags, $methodAuthVaries);
     }
 
-    private function variesPerScope(): bool
+    /**
+     * Whether the authentication takes a value from a setting or a secret, which can differ per scope.
+     */
+    public static function authVaries(?Authentication $auth): bool
     {
-        $values = [$this->definition->baseUri, ...array_values($this->definition->headers)];
-        foreach (null !== $this->auth ? get_object_vars($this->auth) : [] as $value) {
+        $values = [];
+        foreach (null !== $auth ? get_object_vars($auth) : [] as $value) {
             // The TokenLogin body is an array of values.
             $values = [...$values, ...(is_array($value) ? array_values($value) : [$value])];
         }
 
+        return self::hasScopedValue($values);
+    }
+
+    private function variesPerScope(): bool
+    {
+        return $this->methodAuthVaries || self::authVaries($this->auth) || self::hasScopedValue([$this->definition->baseUri, ...array_values($this->definition->headers)]);
+    }
+
+    /**
+     * @param list<mixed> $values
+     */
+    private static function hasScopedValue(array $values): bool
+    {
         return [] !== array_filter($values, static fn (mixed $value): bool => $value instanceof Setting || $value instanceof Secret);
     }
 }

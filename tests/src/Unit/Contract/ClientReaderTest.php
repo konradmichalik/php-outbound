@@ -21,6 +21,7 @@ use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\{Circle, EnvelopeItemsApi, JsonApiItemsApi, Mood, PingApi, Promoted, ShapesApi, TownsApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\MethodAuth\MethodAuthApi;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\{IgnoresApi, LevelEnum, ThingApi, ThingDto};
 use KonradMichalik\Outbound\Value\Setting;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi, UserApi};
@@ -34,6 +35,7 @@ use function array_slice;
 
 require_once __DIR__.'/../Fixtures/ClientContractBase.php';
 require_once __DIR__.'/../Fixtures/ClientContractDefinitions.php';
+require_once __DIR__.'/../Fixtures/MethodAuthDefinitions.php';
 require_once __DIR__.'/../Fixtures/SpecIgnoreDefinitions.php';
 
 /**
@@ -338,6 +340,22 @@ final class ClientReaderTest extends TestCase
         self::assertEquals(new ClientAuth(ClientAuth::TOKEN_LOGIN), ClientAuth::of(new TokenLogin('https://x.test/login', ['user' => 'api'])));
         self::assertEquals(new ClientAuth(ClientAuth::OTHER), ClientAuth::of(new class implements Authentication {}));
         self::assertNull(ClientAuth::of(null));
+    }
+
+    #[Test]
+    public function aMethodKnowsWhetherItAuthenticatesOnItsOwn(): void
+    {
+        $operations = [];
+        foreach ((new ClientReader())->read(Registry::build([MethodAuthApi::class]), 'method_auth')->operations as $operation) {
+            $operations[$operation->symbol] = $operation;
+        }
+
+        self::assertFalse($operations['MethodAuthApi::inherits']->ownAuth);
+        self::assertNull($operations['MethodAuthApi::inherits']->auth);
+        self::assertTrue($operations['MethodAuthApi::open']->ownAuth);
+        self::assertNull($operations['MethodAuthApi::open']->auth);
+        self::assertTrue($operations['MethodAuthApi::keyed']->ownAuth);
+        self::assertEquals(new ClientAuth(ClientAuth::API_KEY, 'header', 'X-Key'), $operations['MethodAuthApi::keyed']->auth);
     }
 
     private function shapes(): ClientContract

@@ -87,7 +87,7 @@ final readonly class Dispatcher
             $this->observer->observe($execution, $headers);
 
             // Checked first: a second 401 must not discard the token that was just fetched.
-            if (401 === $status && $execution->canRefreshCredentials() && $this->authenticator->invalidate($execution->connection) && $this->mayResend($execution) && $execution->refreshCredentials()) {
+            if (401 === $status && $execution->canRefreshCredentials() && $this->authenticator->invalidate($execution->connection, $execution->endpoint->auth) && $this->mayResend($execution) && $execution->refreshCredentials()) {
                 $response->cancel();
                 $response = $this->send($execution);
                 continue;

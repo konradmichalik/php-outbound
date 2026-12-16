@@ -2,7 +2,7 @@
 
 # Authentication
 
-The authentication attributes in `KonradMichalik\Outbound\Attribute\Auth`, placed on the connection interface next to `#[Connection]`.
+The authentication attributes in `KonradMichalik\Outbound\Attribute\Auth`, placed on the connection interface next to `#[Connection]`, or on a method that authenticates differently.
 
 | Attribute | Sends |
 | --- | --- |
@@ -11,8 +11,9 @@ The authentication attributes in `KonradMichalik\Outbound\Attribute\Auth`, place
 | [`#[Auth\ApiKey]`](#authapikey) | A key as header or query parameter |
 | [`#[Auth\OAuth2ClientCredentials]`](#authoauth2clientcredentials) | A bearer token from the client credentials grant |
 | [`#[Auth\TokenLogin]`](#authtokenlogin) | A bearer token from a login endpoint |
+| [`#[Auth\None]`](#authnone) | No credentials |
 
-All of them are allowed on: class. A connection carries at most one; a second fails the container build with `InvalidDefinition`. Credentials are a string or a `ValueSource` from `KonradMichalik\Outbound\Value` (`Env`, `Secret`, `Setting`).
+All of them are allowed on: class, method. A connection and a method carry at most one each; a second fails the container build with `InvalidDefinition`. An attribute on a method replaces the authentication of the connection for that endpoint, the other methods keep it. Resources have none of their own. Credentials are a string or a `ValueSource` from `KonradMichalik\Outbound\Value` (`Env`, `Secret`, `Setting`).
 
 ## `#[Auth\Bearer]`
 
@@ -112,5 +113,17 @@ interface CrmApi {}
 | `ttl` | `int` | `3600` | Seconds the token is used. Above 30, because the token is renewed 30 seconds before it expires |
 
 A 401 discards the token, and the call is repeated once after a new login.
+
+## `#[Auth\None]`
+
+Sends no credentials. On a method it lifts the authentication of the connection for an endpoint that is public.
+
+```php
+#[Get('/status')]
+#[Auth\None]
+public function status(): StatusDto;
+```
+
+`outbound:generate` writes it for an operation with an empty `security`, and the attribute of the scheme for an operation that asks for one other scheme the generator can write. `outbound:spec:check` compares each method with its own authentication.
 
 See also: [Connection and resources](../usage/endpoints.md#connection-and-resources)

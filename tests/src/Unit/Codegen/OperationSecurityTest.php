@@ -13,9 +13,22 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, None};
 use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Metadata\Registry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+
+use function bin2hex;
+use function file_put_contents;
+use function mkdir;
+use function random_bytes;
+use function spl_autoload_register;
+use function str_replace;
+use function str_starts_with;
+use function strlen;
+use function substr;
+use function sys_get_temp_dir;
 
 /**
  * OperationSecurityTest.
@@ -65,6 +78,7 @@ final class OperationSecurityTest extends TestCase
 
         self::assertStringContainsString('Auth\ApiKey', $files['Api/ThingsApi.php']);
         self::assertStringNotContainsString('authentication', $files['Api/DefaultApi.php']);
+        self::assertStringNotContainsString('Auth', $files['Api/DefaultApi.php']);
     }
 
     #[Test]
@@ -73,7 +87,8 @@ final class OperationSecurityTest extends TestCase
         $files = self::generate(['a' => null, 'b' => null, 'c' => [['key' => []]]], [['bearer' => []]]);
 
         self::assertStringContainsString('Auth\Bearer', $files['Api/ThingsApi.php']);
-        self::assertStringContainsString('Requires the authentication key', $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("#[Auth\ApiKey(name: 'X-Key', value: new \KonradMichalik\Outbound\Value\Secret('things.key'))]\n    #[Get('/c')]", $files['Api/DefaultApi.php']);
+        self::assertStringNotContainsString('use KonradMichalik\Outbound\Value\Secret;', $files['Api/DefaultApi.php']);
     }
 
     #[Test]
@@ -88,11 +103,29 @@ final class OperationSecurityTest extends TestCase
     }
 
     #[Test]
-    public function anOperationWithoutSecurityIsSaidToNeedNone(): void
+    public function anOperationWithoutSecurityLiftsTheAuthentication(): void
     {
         $files = self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => []]);
 
-        self::assertStringContainsString("Requires no authentication, the connection sends bearer anyway.\n     */\n    #[Get('/c')]", $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("    #[Auth\None]\n    #[Get('/c')]", $files['Api/DefaultApi.php']);
+        self::assertStringContainsString('use KonradMichalik\Outbound\Attribute\Auth;', $files['Api/DefaultApi.php']);
+        self::assertStringNotContainsString('Requires', $files['Api/DefaultApi.php']);
+    }
+
+    #[Test]
+    public function theClassesOfAGeneratedAttributeAreFullyQualified(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Things', 'version' => '1'],
+            'servers' => [['url' => 'https://things.example.com']],
+            'paths' => ['/a' => ['get' => ['operationId' => 'getA', 'security' => [['bearer' => []]], 'responses' => ['204' => ['description' => 'ok']]]], '/b' => ['get' => ['operationId' => 'getB', 'security' => [['bearer' => []]], 'responses' => ['204' => ['description' => 'ok']]]], '/c' => ['get' => ['operationId' => 'getC', 'security' => [['q' => []]], 'responses' => ['204' => ['description' => 'ok']]]]],
+            'components' => ['securitySchemes' => ['bearer' => ['type' => 'http', 'scheme' => 'bearer'], 'q' => ['type' => 'apiKey', 'in' => 'query', 'name' => 'k']]],
+        ];
+
+        $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things')['Api/DefaultApi.php'];
+
+        self::assertStringContainsString("#[Auth\ApiKey(name: 'k', value: new \KonradMichalik\Outbound\Value\Secret('things.q'), in: \KonradMichalik\Outbound\Enum\ApiKeyLocation::Query)]", $api);
     }
 
     #[Test]
@@ -101,24 +134,50 @@ final class OperationSecurityTest extends TestCase
         $files = self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => [[], ['key' => []]]]);
 
         self::assertStringNotContainsString('Requires', $files['Api/DefaultApi.php']);
+        self::assertStringNotContainsString('Auth', $files['Api/DefaultApi.php']);
     }
 
     #[Test]
     public function theNoteStandsAfterTheSummaryAndBeforeTheTags(): void
     {
-        $files = self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => []], null, ['c' => ['summary' => 'List c.', 'parameters' => [['name' => 'x', 'in' => 'query', 'schema' => ['type' => 'array', 'items' => ['type' => 'string']]]]]]);
+        $files = self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => [['key' => []], ['basic' => []]]], null, ['c' => ['summary' => 'List c.', 'parameters' => [['name' => 'x', 'in' => 'query', 'schema' => ['type' => 'array', 'items' => ['type' => 'string']]]]]]);
 
-        self::assertStringContainsString("     * List c.\n     *\n     * Requires no authentication, the connection sends bearer anyway.\n     *\n     * @param list<string> \$x", $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("     * List c.\n     *\n     * Requires the authentication key or basic, the connection sends bearer.\n     *\n     * @param list<string> \$x", $files['Api/DefaultApi.php']);
+    }
+
+    #[Test]
+    public function theGeneratedAuthenticationIsReadBackFromTheClient(): void
+    {
+        $namespace = 'Generated\\Things'.bin2hex(random_bytes(4));
+        $directory = sys_get_temp_dir().'/outbound-security-'.bin2hex(random_bytes(4));
+        mkdir($directory.'/Api', 0o777, true);
+        foreach (self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => [], 'd' => [['key' => []]]], null, [], $namespace) as $path => $code) {
+            file_put_contents($directory.'/'.$path, $code);
+        }
+        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
+            if (str_starts_with($class, $namespace.'\\')) {
+                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
+            }
+        });
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DefaultApi';
+
+        $registry = Registry::build([$api]);
+
+        self::assertInstanceOf(None::class, $registry->endpoint($api, 'getc')->auth);
+        self::assertInstanceOf(ApiKey::class, $registry->endpoint($api, 'getd')->auth);
+        self::assertNull($registry->endpoint($api, 'geta')->auth);
     }
 
     /**
      * @param array<string, list<array<string, list<string>>>|null> $operations the `security` of each operation by path name, `null` for none given
      * @param list<array<string, list<string>>>|null                $global     the `security` of the spec
      * @param array<string, array<string, mixed>>                   $extra      more keys of an operation by path name
+     * @param string                                                $namespace  the namespace of the generated classes
      *
      * @return array<string, string>
      */
-    private static function generate(array $operations, ?array $global = null, array $extra = []): array
+    private static function generate(array $operations, ?array $global = null, array $extra = [], string $namespace = 'Generated\\Things'): array
     {
         $paths = [];
         foreach ($operations as $name => $security) {
@@ -132,6 +191,6 @@ final class OperationSecurityTest extends TestCase
             'components' => ['securitySchemes' => self::SCHEMES],
         ] + (null === $global ? [] : ['security' => $global]);
 
-        return (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things');
+        return (new OpenApiGenerator())->generate($spec, $namespace, 'Things');
     }
 }

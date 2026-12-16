@@ -114,12 +114,15 @@ final class Registry
         $connectionChunks = [];
         foreach ($connections as $connection) {
             $tracksEtags = false;
+            $methodAuthVaries = false;
             foreach ($endpoints as $list) {
                 foreach ($list as $endpoint) {
-                    $tracksEtags = $tracksEtags || ($endpoint->connection === $connection->name && $endpoint->verb->ifMatch);
+                    $own = $endpoint->connection === $connection->name;
+                    $tracksEtags = $tracksEtags || ($own && $endpoint->verb->ifMatch);
+                    $methodAuthVaries = $methodAuthVaries || ($own && ConnectionMetadata::authVaries($endpoint->auth));
                 }
             }
-            $connectionChunks[$connection->name] = serialize($tracksEtags ? $connection->withEtagTracking() : $connection);
+            $connectionChunks[$connection->name] = serialize($connection->withEndpointUse($tracksEtags, $methodAuthVaries));
         }
         $endpointChunks = [];
         foreach ($endpoints as $interfaceName => $list) {

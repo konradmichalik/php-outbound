@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
+use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, None, OAuth2ClientCredentials, TokenLogin};
 
 use function is_string;
 
@@ -52,7 +52,7 @@ final readonly class ClientAuth
     public static function of(?Authentication $auth): ?self
     {
         return match (true) {
-            null === $auth => null,
+            null === $auth, $auth instanceof None => null,
             $auth instanceof Bearer => new self(self::BEARER),
             $auth instanceof Basic => new self(self::BASIC),
             $auth instanceof ApiKey => new self(self::API_KEY, $auth->in->value, $auth->name),
