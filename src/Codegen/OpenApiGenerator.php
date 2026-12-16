@@ -464,7 +464,7 @@ final class OpenApiGenerator
             "%s    #[Outbound\\%s%s]\n%s%s%s    public function %s(%s): %s;\n",
             $docBlock,
             $verb,
-            '' === $path ? '' : '('.var_export($path, true).')',
+            self::verbArguments($path, $operation->successResponse),
             $keys->attribute($schema),
             $this->inferences($schema, $uses),
             $this->authLine($operation),
@@ -472,6 +472,31 @@ final class OpenApiGenerator
             self::signature(array_map(static fn (array $parameter): string => trim($parameter['code']), $parameters)),
             $returnType,
         );
+    }
+
+    /**
+     * The path, and the `accept` of a response that is no JSON.
+     */
+    private static function verbArguments(string $path, ?SpecResponse $response): string
+    {
+        $accept = self::accept($response->mediaTypes ?? []);
+        $arguments = array_filter(['' === $path ? null : var_export($path, true), null === $accept ? null : 'accept: '.var_export($accept, true)], is_string(...));
+
+        return [] === $arguments ? '' : '('.implode(', ', $arguments).')';
+    }
+
+    /**
+     * The media types a response that is no JSON asks for, as a server would otherwise answer JSON or 406.
+     * One that may be JSON, a wildcard too, keeps the connection's; one that is empty or could break the header is left out.
+     *
+     * @param list<string> $mediaTypes
+     */
+    private static function accept(array $mediaTypes): ?string
+    {
+        $json = array_filter($mediaTypes, static fn (string $type): bool => MediaType::isJson($type) || MediaType::covers($type, 'application/json'));
+        $types = array_filter($mediaTypes, static fn (string $type): bool => 1 === preg_match('/^[^\x00-\x1f\x7f]+$/', $type));
+
+        return [] !== $json || [] === $types ? null : implode(', ', $types);
     }
 
     /**

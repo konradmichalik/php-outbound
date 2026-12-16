@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\BuilderApi;
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder\{BuilderApi, FeedApi};
 use KonradMichalik\Outbound\Transport\{Call, Transport};
 use KonradMichalik\Outbound\Value\FilePart;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
@@ -157,6 +157,22 @@ final class RequestBuilderTest extends TestCase
         self::assertSame('default-token', $headers['X-Token']);
         self::assertSame('abc', $headers['X-Trace']);
         self::assertArrayNotHasKey('Content-Type', $headers);
+    }
+
+    #[Test]
+    public function theAcceptOfTheMethodWinsOverTheConnectionAndLosesToAHeaderParameter(): void
+    {
+        $this->transport->onKey('FeedApi::feed')->respondWith(200, '<feed/>', ['content-type' => 'application/xml']);
+        $this->transport->onKey('FeedApi::json')->respondWith(200, 'ok', ['content-type' => 'text/plain']);
+        $feeds = Outbound::create()->register(FeedApi::class)->withTransport($this->transport)->api(FeedApi::class);
+
+        $feeds->feed();
+        $feeds->feed('text/csv');
+        $feeds->json();
+
+        self::assertSame('application/xml', $this->request(0)->headers['Accept']);
+        self::assertSame('text/csv', $this->request(1)->headers['Accept']);
+        self::assertSame('application/vnd.feed+json', $this->request(2)->headers['Accept']);
     }
 
     #[Test]

@@ -184,6 +184,8 @@ A DTO or enum that the generator names itself, because the spec declares it inli
 
 The location is a parameter, the `request body`, the `response`, or a property of a schema (``schema `Pet`, property `owner.home` ``). One shared by several operations names them all, a component has no such line.
 
+An operation whose success response has no JSON media type returns `string` and asks for the media types the spec lists (`#[Get('/data', accept: 'application/xml')]`); one that has a JSON media type, or a wildcard such as `*/*`, keeps the `Accept` of the connection.
+
 A type declared inline never takes the name of a component: where a schema has the name an inline enum or object would get, the inline type is numbered (`PetState2`), whatever the order in the spec.
 
 An enum declared inline on a parameter is named after the parameter (`Detail`, and for a list of values `list<Status>`), and operations that declare the same values share it. Where the same parameter name stands for different values, or another generated type already has that name, the operation stays in the name (`GetAStatus`). The one enum among the members of a `oneOf` or `anyOf` is named like the parameter or property too (`Version`, not `…Variant2`); with two enums the members keep their numbers.

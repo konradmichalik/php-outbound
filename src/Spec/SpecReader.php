@@ -304,7 +304,7 @@ final class SpecReader
             $json = $this->jsonSchema($content);
             $location = sprintf('%s/responses/%s', $pointer, $status);
 
-            return new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : $location.'/content/'.$json[1]);
+            return new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : $location.'/content/'.$json[1], mediaTypes: array_map(strval(...), array_keys($content)));
         }
 
         return null;

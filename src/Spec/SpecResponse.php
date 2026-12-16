@@ -26,6 +26,7 @@ final readonly class SpecResponse
 {
     /**
      * @param array<string, mixed>|null $jsonSchema
+     * @param list<string>              $mediaTypes the media types of the content
      */
     public function __construct(
         public ?array $jsonSchema,
@@ -33,5 +34,6 @@ final readonly class SpecResponse
         public string $pointer = '',
         public string $schemaPointer = '',
         public ?string $reference = null,
+        public array $mediaTypes = [],
     ) {}
 }
