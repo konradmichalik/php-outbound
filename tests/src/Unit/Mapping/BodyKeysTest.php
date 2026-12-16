@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Mapping;
 
+use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Mapping\BodyKeys;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -53,6 +54,33 @@ final class BodyKeysTest extends TestCase
     #[DataProvider('bodies')]
     public function aKeyIsSentUnderTheNameOfTheMap(mixed $payload, array $map, mixed $expected): void
     {
-        self::assertEquals($expected, BodyKeys::apply($payload, $map));
+        self::assertEquals($expected, BodyKeys::apply($payload, $map, 'Api::send'));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, string>}>
+     */
+    public static function collisions(): iterable
+    {
+        yield 'a renamed member meets a sibling' => [['a_b' => 1, 'a-b' => 2], ['a_b' => 'a-b']];
+        yield 'two members get one key' => [['a' => 1, 'b' => 2], ['a' => 'x', 'b' => 'x']];
+        yield 'in a list item' => [['items' => [['a' => 1, 'b' => 2]]], ['items.*.a' => 'b']];
+    }
+
+    /**
+     * @param array<string, mixed>  $payload
+     * @param array<string, string> $map
+     */
+    #[Test]
+    #[DataProvider('collisions')]
+    public function twoMembersUnderOneKeyAreRefusedInsteadOfDroppingOne(array $payload, array $map): void
+    {
+        try {
+            BodyKeys::apply($payload, $map, 'Api::send');
+            self::fail('A collision was expected.');
+        } catch (BlockedRequest $exception) {
+            self::assertSame(1794700256, $exception->getCode());
+            self::assertStringStartsWith('Api::send: ', $exception->getMessage());
+        }
     }
 }

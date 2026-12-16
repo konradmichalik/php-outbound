@@ -308,20 +308,26 @@ final class ObjectRules
 
     /**
      * The property that is sent under the key: the one a #[Body] key names for this place, else the key itself.
+     * A property the keys send under another name is not sent as `$key`, so nothing pairs with it.
      *
      * @param list<string> $path
      */
     private static function propertyOf(ContractOperation $operation, array $path, string $key): string
     {
+        $renamedAway = false;
         foreach (self::mapped(Direction::Request, $operation) as $pattern => $sent) {
             $segments = explode('.', (string) $pattern);
             $property = array_pop($segments);
-            if ($sent === $key && self::matches($segments, $path)) {
+            if (!self::matches($segments, $path)) {
+                continue;
+            }
+            if ($sent === $key) {
                 return $property;
             }
+            $renamedAway = $renamedAway || $property === $key;
         }
 
-        return $key;
+        return $renamedAway ? "<{$key}>" : $key;
     }
 
     /**
