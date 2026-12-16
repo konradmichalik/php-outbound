@@ -104,9 +104,10 @@ final class Names
 
     public static function property(string $key, bool $camel): string
     {
-        $name = $camel ? self::camel($key) : (string) preg_replace('/\W/', '_', $key);
+        $name = $camel ? self::camel($key) : (string) preg_replace('/[^A-Za-z0-9_]/u', '_', $key);
 
-        return '' === $name || is_numeric($name[0]) ? 'field'.ucfirst($name) : $name;
+        // `$this` is no name a property or a parameter may have.
+        return '' === $name || 'this' === $name || is_numeric($name[0]) ? 'field'.ucfirst($name) : $name;
     }
 
     public static function singular(string $value): string

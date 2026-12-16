@@ -90,6 +90,11 @@ final readonly class ResponseKeys
      */
     private function renamed(array $schema, string $prefix, array $seen, bool $inline): array
     {
+        $schema = $this->flattened($schema);
+        $variants = $schema['oneOf'] ?? $schema['anyOf'] ?? null;
+        if (is_array($variants)) {
+            return $this->variants($variants, $prefix, $seen);
+        }
         if (is_string($schema['$ref'] ?? null)) {
             $name = substr($schema['$ref'], (int) strrpos($schema['$ref'], '/') + 1);
 
@@ -104,6 +109,36 @@ final readonly class ResponseKeys
 
         // An inline object with additionalProperties is generated as an array, whose keys are data and no properties.
         return $inline && is_array($schema['additionalProperties'] ?? null) ? $renamed : $renamed + $this->properties($schema, $prefix, $seen);
+    }
+
+    /**
+     * The schema with an allOf merged, a lone `allOf: [$ref]` is that reference.
+     *
+     * @param array<mixed> $schema
+     *
+     * @return array<mixed>
+     */
+    private function flattened(array $schema): array
+    {
+        $reference = SchemaComposition::reference($schema);
+
+        return null === $reference ? (new SchemaComposition($this->schemas))->flatten($schema) : ['$ref' => $reference];
+    }
+
+    /**
+     * @param array<mixed> $variants
+     * @param list<string> $seen
+     *
+     * @return array<string, string>
+     */
+    private function variants(array $variants, string $prefix, array $seen): array
+    {
+        $renamed = [];
+        foreach ($variants as $variant) {
+            $renamed += is_array($variant) ? $this->renamed($variant, $prefix, $seen, true) : [];
+        }
+
+        return $renamed;
     }
 
     /**
