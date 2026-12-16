@@ -44,6 +44,7 @@ final readonly class Connection
      * @param bool                                      $verifyTls           Only effective in the Development context
      * @param array{remaining?: string, reset?: string} $rateLimitHeaders    Response headers announcing the remaining quota
      * @param bool                                      $permissiveTypes     Allows `mixed` in mapped types, for responses handed on as raw arrays
+     * @param bool                                      $allowHttp           Accepts a plain http base URI; the private network block stays on
      */
     public function __construct(
         public string|ValueSource $baseUri,
@@ -62,5 +63,14 @@ final readonly class Connection
         public bool $quoteIdempotencyKey = true,
         public array $rateLimitHeaders = ['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset'],
         public bool $permissiveTypes = false,
+        public bool $allowHttp = false,
     ) {}
+
+    /**
+     * Intranet APIs behind allowPrivateNetwork keep accepting plain http.
+     */
+    public function allowsHttp(): bool
+    {
+        return $this->allowHttp || $this->allowPrivateNetwork;
+    }
 }

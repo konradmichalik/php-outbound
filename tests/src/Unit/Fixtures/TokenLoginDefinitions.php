@@ -30,6 +30,17 @@ interface TokenLoginApi
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+#[Connection(baseUri: 'http://login.example.com', allowHttp: true)]
+#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
+interface HttpTokenLoginApi
+{
+    #[Get('/items/{id}')]
+    public function find(int $id): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 #[Connection(baseUri: 'https://login.example.com')]
 #[Auth\TokenLogin(url: 'https://auth.example.com/login', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
 interface AbsoluteTokenLoginApi

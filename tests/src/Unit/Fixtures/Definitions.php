@@ -73,6 +73,16 @@ interface InsecureApi {}
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+#[Connection(baseUri: 'http://open.example.com', allowHttp: true)]
+interface HttpOnlyApi
+{
+    #[Get('/data')]
+    public function data(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 #[Resource]
 interface OrphanApi {}
 

@@ -18,7 +18,7 @@ interface CrmApi {}
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `baseUri` | `string\|ValueSource` | required | Base URI of the API. A string must start with `https://` unless `allowPrivateNetwork` is set. A `Setting` needs `allowedHosts` |
+| `baseUri` | `string\|ValueSource` | required | Base URI of the API. A string must start with `https://` unless `allowHttp` or `allowPrivateNetwork` is set. A `Setting` needs `allowedHosts` |
 | `name` | `?string` | `null` | Connection name; `null` uses the interface name without `Api` in snake_case. Must match `[a-z][a-z0-9_]*` and be unique |
 | `headers` | `array<string, string\|ValueSource>` | `[]` | Default headers sent with every request |
 | `keyCase` | `KeyCase` | `KeyCase::None` | `None` takes response keys as they are, `Camel` converts snake_case and kebab-case keys to camelCase before mapping |
@@ -34,6 +34,7 @@ interface CrmApi {}
 | `quoteIdempotencyKey` | `bool` | `true` | Send the idempotency key in double quotes |
 | `rateLimitHeaders` | `array{remaining?: string, reset?: string}` | `['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset']` | Response headers announcing the remaining quota |
 | `permissiveTypes` | `bool` | `false` | Allows `mixed` in mapped types, for responses handed on as raw arrays |
+| `allowHttp` | `bool` | `false` | Permits plain `http` for the base URI, next-page links and token URLs, for public APIs without https; credentials then travel unencrypted. The private network block stays on |
 
 See also: [Connection and resources](../../usage/endpoints.md#connection-and-resources), [Security model](../../background.md#security-model)
 

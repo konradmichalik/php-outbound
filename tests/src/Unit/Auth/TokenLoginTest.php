@@ -19,7 +19,7 @@ use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingLogger};
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\{AbsoluteTokenLoginApi, ConstantFirstFieldLoginApi, EnvBaseLoginApi, TokenLoginApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\{AbsoluteTokenLoginApi, ConstantFirstFieldLoginApi, EnvBaseLoginApi, HttpTokenLoginApi, TokenLoginApi};
 use KonradMichalik\Outbound\Transport\Call;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -90,6 +90,17 @@ final class TokenLoginTest extends TestCase
     }
 
     #[Test]
+    public function aConnectionThatAllowsHttpLogsInOverHttp(): void
+    {
+        $this->mock->onKey('http_token_login::token')->respondWithJson(['token' => 'abc']);
+        $this->mock->on(HttpTokenLoginApi::class, 'find')->respondWithJson('one');
+
+        $this->api(HttpTokenLoginApi::class)->find(1);
+
+        self::assertSame('http://login.example.com/auth/token', $this->calls('http_token_login::token')[0]->request->url);
+    }
+
+    #[Test]
     public function logsInOnceAndSendsTheTokenAsBearer(): void
     {
         $this->mock->onKey(self::LOGIN)->respondWithJson(['token' => 'abc']);
@@ -129,7 +140,8 @@ final class TokenLoginTest extends TestCase
         try {
             $this->api(EnvBaseLoginApi::class)->find(1);
             self::fail('A login host outside allowedHosts must be blocked.');
-        } catch (BlockedRequest) {
+        } catch (BlockedRequest $exception) {
+            self::assertStringStartsWith('env_base_login token: ', $exception->getMessage());
         }
         self::assertCount(0, $this->calls('env_base_login::token'));
     }
