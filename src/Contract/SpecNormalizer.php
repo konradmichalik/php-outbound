@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use KonradMichalik\Outbound\Codegen\SchemaComposition;
 use KonradMichalik\Outbound\Spec\{Pointer, SpecContract};
 
 use function array_filter;
@@ -51,6 +52,7 @@ final readonly class SpecNormalizer
             return $this->reference($schema['$ref'], $depth);
         }
 
+        $schema = $this->merged($schema);
         $nullable = true === ($schema['nullable'] ?? false);
         $type = $schema['type'] ?? null;
         if (is_array($type)) {
@@ -106,12 +108,12 @@ final readonly class SpecNormalizer
      */
     public function locate(array $schema, string $pointer): array
     {
-        for ($depth = 0; $depth < self::MAX_DEPTH && is_string($schema['$ref'] ?? null); ++$depth) {
-            $pointer = $schema['$ref'];
+        for ($depth = 0; $depth < self::MAX_DEPTH && null !== $reference = $this->referenceOf($schema); ++$depth) {
+            $pointer = $reference;
             $schema = $this->named($pointer) ?? [];
         }
 
-        return [$schema, $pointer];
+        return [$this->merged($schema), $pointer];
     }
 
     /**
@@ -183,6 +185,61 @@ final readonly class SpecNormalizer
         $type = $this->type($target, $depth + 1);
 
         return TypeKind::Object === $type->kind ? new ContractType(TypeKind::Object, $type->nullable, ref: $reference) : $type;
+    }
+
+    /**
+     * An `allOf` is one schema of its members, the way the generator merges it, unless that would lose something: a `oneOf` or `anyOf`, a type list, a member that cannot be resolved.
+     *
+     * @param array<mixed> $schema
+     *
+     * @return array<mixed>
+     */
+    private function merged(array $schema): array
+    {
+        return is_array($schema['allOf'] ?? null) && [] !== $schema['allOf'] && !$this->blocked($schema, 0)
+            ? (new SchemaComposition($this->spec->schemas))->flatten($schema)
+            : $schema;
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function blocked(array $schema, int $depth): bool
+    {
+        if (isset($schema['oneOf']) || isset($schema['anyOf']) || is_array($schema['type'] ?? null) || $depth >= self::MAX_DEPTH) {
+            return true;
+        }
+        foreach (is_array($schema['allOf'] ?? null) ? $schema['allOf'] : [] as $member) {
+            $resolved = $this->member($member);
+            if (null === $resolved || $this->blocked($resolved, $depth + 1)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<mixed>|null the schema a member stands for, `null` when it is no schema or a reference leads nowhere
+     */
+    private function member(mixed $member): ?array
+    {
+        for ($depth = 0; $depth < self::MAX_DEPTH && is_array($member); ++$depth) {
+            if (!is_string($member['$ref'] ?? null)) {
+                return $member;
+            }
+            $member = $this->named($member['$ref']);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function referenceOf(array $schema): ?string
+    {
+        return is_string($schema['$ref'] ?? null) ? $schema['$ref'] : SchemaComposition::reference($schema);
     }
 
     /**

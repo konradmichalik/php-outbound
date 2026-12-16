@@ -84,7 +84,7 @@ final readonly class SchemaComposition
         $required = [];
         $merged = ['type' => 'object'];
         foreach ($members as $member) {
-            $properties = [...$properties, ...(array) ($member['properties'] ?? [])];
+            $properties = array_replace($properties, (array) ($member['properties'] ?? []));
             $required = [...$required, ...array_values(array_filter((array) ($member['required'] ?? []), is_string(...)))];
             $merged = array_replace($merged, array_diff_key($member, ['allOf' => true, 'oneOf' => true, 'anyOf' => true, 'properties' => true, 'required' => true, 'type' => true]));
         }

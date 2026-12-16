@@ -114,6 +114,15 @@ final class ResponseRulesTest extends TestCase
     }
 
     #[Test]
+    public function anAllOfResponseIsCheckedAsTheTypeItMerges(): void
+    {
+        $response = new SpecResponse(['allOf' => [['type' => 'string'], ['maxLength' => 3]]], true, '#/r');
+
+        self::assertSame(['return-type'], $this->codes($this->check(ReturnKind::Mapped, new ContractType(TypeKind::Integer), $response)));
+        self::assertSame([], $this->check(ReturnKind::Mapped, new ContractType(TypeKind::String), $response));
+    }
+
+    #[Test]
     public function aResponseReferencingAnotherDocumentIsReportedAsNotChecked(): void
     {
         $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), new SpecResponse(['$ref' => 'other.yaml#/components/schemas/Pet'], true, '#/r'));
