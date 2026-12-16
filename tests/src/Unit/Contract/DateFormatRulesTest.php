@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Spec\SpecReader;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\DateFormat\{DatesApi, DaysApi};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\DateFormat\DatesApi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -52,21 +52,13 @@ final class DateFormatRulesTest extends TestCase
         ], $this->check('date-time', 'date'));
     }
 
-    #[Test]
-    public function aConnectionThatFormatsDatesAsDaysSendsADay(): void
-    {
-        self::assertSame([], $this->check('date', 'date', DaysApi::class));
-        self::assertSame(['breaking parameter-type: DaysApi::timestamp sends query parameter "at" as date, the spec declares date-time'], $this->check('date', 'date-time', DaysApi::class));
-    }
-
     /**
-     * @param string       $day       the format the spec gives the values the client sends as a day
-     * @param string       $timestamp the format the spec gives the values the client sends as a timestamp
-     * @param class-string $api
+     * @param string $day       the format the spec gives the values the client sends as a day
+     * @param string $timestamp the format the spec gives the values the client sends as a timestamp
      *
      * @return list<string> severity, code and message of the findings that are no info
      */
-    private function check(string $day, string $timestamp, string $api = DatesApi::class): array
+    private function check(string $day, string $timestamp): array
     {
         $ok = ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string']]]]];
         $query = static fn (string $name, string $format): array => ['get' => ['parameters' => [['name' => $name, 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'format' => $format]]], 'responses' => $ok]];
@@ -80,13 +72,11 @@ final class DateFormatRulesTest extends TestCase
                 '/day' => $query('day', $day),
                 '/when' => $body(['type' => 'string', 'format' => $day]),
                 '/event' => $body(['type' => 'object', 'required' => ['at'], 'properties' => ['at' => ['type' => 'string', 'format' => $timestamp]]]),
-                '/either' => ['get' => ['parameters' => [['name' => 'at', 'in' => 'query', 'required' => true, 'schema' => ['oneOf' => [['type' => 'integer'], ['type' => 'string', 'format' => $day]]]]], 'responses' => $ok]],
                 '/answer' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string', 'format' => $day]]]]]]],
             ],
         ]);
-        $registry = Registry::build([$api]);
-        $client = (new ClientReader())->read($registry, $registry->connectionNames()[0]);
-        $findings = array_values(array_filter((new ContractComparator())->compare($client, $spec), static fn (Finding $finding): bool => 'info' !== $finding->severity->value && 'missing-operation' !== $finding->code && 'new-operation' !== $finding->code));
+        $client = (new ClientReader())->read(Registry::build([DatesApi::class]), 'dates');
+        $findings = array_values(array_filter((new ContractComparator())->compare($client, $spec), static fn (Finding $finding): bool => 'info' !== $finding->severity->value));
 
         return array_map(static fn (Finding $finding): string => $finding->severity->value.' '.$finding->code.': '.$finding->message, $findings);
     }

@@ -48,16 +48,3 @@ interface DatesApi
     #[Get('/answer')]
     public function answer(): DateTimeImmutable;
 }
-
-/**
- * @author Konrad Michalik <hej@konradmichalik.dev>
- */
-#[Connection(name: 'days', baseUri: 'https://dates.example.com', dateFormat: 'Y-m-d')]
-interface DaysApi
-{
-    #[Get('/timestamp')]
-    public function timestamp(#[Query] DateTimeImmutable $at): string;
-
-    #[Get('/either')]
-    public function either(#[Query] int|DateTimeImmutable $at): string;
-}

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use DateTimeImmutable;
 use KonradMichalik\Outbound\Format\PlainJson;
 use KonradMichalik\Outbound\Metadata\{EndpointMetadata, ParameterKind, ParameterMetadata, Registry, ReturnKind, ReturnTypeReader, TypeResolver};
 use ReflectionClass;
@@ -61,9 +60,6 @@ final class ClientReader
     /** @var array<class-string, array{class-string, string}> the `#[Infer]` callbacks of the operation being read */
     private array $infers = [];
 
-    /** Whether the connection's dateFormat sends a `\DateTimeInterface` as a day. */
-    private bool $days = false;
-
     public function __construct(
         private readonly TypeParser $types = new TypeParser(),
         private readonly TypeResolver $resolver = new TypeResolver(),
@@ -72,7 +68,6 @@ final class ClientReader
     public function read(Registry $registry, string $connectionName): ClientContract
     {
         $connection = $registry->connection($connectionName);
-        $this->days = self::formatsDays($connection->definition->dateFormat);
         $this->objects = [];
         $this->enums = [];
 
@@ -157,7 +152,7 @@ final class ClientReader
             return null;
         }
 
-        $type = $this->days($this->types->parse($return->signature, $this->infers));
+        $type = $this->types->parse($return->signature, $this->infers);
 
         return $this->register($type->withNullable($return->nullable || $type->nullable));
     }
@@ -168,7 +163,7 @@ final class ClientReader
     private function type(?ReflectionType $native, ?string $doc, ReflectionClass $declaring): ContractType
     {
         $signature = null !== $doc ? $this->resolver->resolve($doc, $declaring) : ($native instanceof ReflectionType ? (string) $native : 'mixed');
-        $type = $this->days($this->types->parse($signature, $this->infers));
+        $type = $this->types->parse($signature, $this->infers);
         if ($native instanceof ReflectionType && $native->allowsNull()) {
             $type = $type->withNullable(true);
         }
@@ -262,29 +257,5 @@ final class ClientReader
         }
 
         return null;
-    }
-
-    /**
-     * A format that writes a midnight and a later time of the same day alike carries no time.
-     */
-    private static function formatsDays(string $format): bool
-    {
-        return (new DateTimeImmutable('2000-01-01 00:00:00+00:00'))->format($format) === (new DateTimeImmutable('2000-01-01 12:34:56.789+02:00'))->format($format);
-    }
-
-    private function days(ContractType $type): ContractType
-    {
-        if (!$this->days) {
-            return $type;
-        }
-
-        return new ContractType(
-            TypeKind::DateTime === $type->kind ? TypeKind::Date : $type->kind,
-            $type->nullable,
-            null === $type->items ? null : $this->days($type->items),
-            $type->class,
-            $type->ref,
-            array_map($this->days(...), $type->members),
-        );
     }
 }
