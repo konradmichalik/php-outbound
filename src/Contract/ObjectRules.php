@@ -72,7 +72,7 @@ final class ObjectRules
         }
         $members = $this->normalizer->unionMembers($target);
         if (null !== $members || TypeKind::Union === $type->kind) {
-            return (new UnionRules($this->normalizer))->check($direction, $operation, $type, [$members, $target], $location, fn (ContractType $member, array $schema, string $pointer): array => $this->check($direction, $operation, $member, $schema, $pointer, $path));
+            return (new UnionRules($this->normalizer, $this->client->enums))->check($direction, $operation, $type, [$members, $target], $location, fn (ContractType $member, array $schema, string $pointer): array => $this->check($direction, $operation, $member, $schema, $pointer, $path));
         }
 
         return match (true) {
