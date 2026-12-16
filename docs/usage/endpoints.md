@@ -47,7 +47,7 @@ Values that would misbehave at runtime fail the container build with `InvalidDef
 
 ## Endpoints and parameters
 
-One verb attribute per method: `#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]`, `#[Delete]`, `#[QueryMethod]`. Placeholders `{name}` bind to the parameter of the same name and are always percent-encoded. Every other parameter needs a role: `#[Query]` (with `QueryStyle`), `#[Body]` (JSON or form), `#[Header]`, `#[Multipart]` or `#[Path('other')]`. `#[Sensitive]` redacts a value in logs.
+One verb attribute per method: `#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]`, `#[Delete]`, `#[QueryMethod]`. Placeholders `{name}` bind to the parameter of the same name and are always percent-encoded. Every other parameter needs a role: `#[Query]` (with `QueryStyle`), `#[Body]` (JSON or form), `#[Header]`, `#[Multipart]` or `#[Path('other')]`. `#[Sensitive]` redacts a value in logs. A path may carry a fixed query string such as `/search?type=pet`; query parameters are appended to it with `&`.
 
 Verb options: `unwrap: 'data'` for envelopes, `idempotent: true` for safe POSTs such as searches, `idempotencyKey: true` to send an Idempotency-Key reused across retries, `ifMatch: true` to send the last ETag seen for the resource.
 

@@ -58,7 +58,7 @@ final class RequestBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->transport = new MockTransport();
-        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'keys', 'formKeys', 'customForm', 'plain', 'merge', 'secret', 'ping', 'entity'] as $method) {
+        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'keys', 'formKeys', 'customForm', 'plain', 'merge', 'secret', 'ping', 'entity', 'search'] as $method) {
             $this->transport->onKey('BuilderApi::'.$method)->respondWith(200, 'ok', ['content-type' => 'text/plain']);
         }
     }
@@ -78,6 +78,14 @@ final class RequestBuilderTest extends TestCase
         $this->api()->entity('https://sp.example.org', '1.0');
 
         self::assertSame('https://api.example.com/v1/entities/https%3A%2F%2Fsp.example.org/1.0', $this->request()->url);
+    }
+
+    #[Test]
+    public function queryParametersAreAppendedToALiteralQueryString(): void
+    {
+        $this->api()->search('x');
+
+        self::assertSame('https://api.example.com/v1/search?type=pet&q=x', $this->request()->url);
     }
 
     #[Test]

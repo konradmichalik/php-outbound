@@ -108,6 +108,9 @@ interface BuilderApi
     #[Get('/ping')]
     public function ping(): string;
 
+    #[Get('/search?type=pet')]
+    public function search(#[Query] string $q): string;
+
     #[Get('/entities/{sp-entityid}/{a.b}')]
     public function entity(#[Path('sp-entityid')] string $entityId, #[Path('a.b')] string $version): string;
 }

@@ -80,9 +80,9 @@ final readonly class RequestBuilder
                 $query[] = [(string) $name, (string) $value, QueryStyle::Form];
             }
             $queryString = QuerySerializer::build($query);
-            $url = $baseUri.$this->path($endpoint, $arguments, $normalizer).('' !== $queryString ? '?'.$queryString : '');
-        } elseif ([] !== $credentials->query) {
-            $url .= (str_contains($url, '?') ? '&' : '?').http_build_query($credentials->query);
+            $url = self::withQuery($baseUri.$this->path($endpoint, $arguments, $normalizer), $queryString);
+        } else {
+            $url = self::withQuery($url, http_build_query($credentials->query));
         }
         HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowPrivateNetwork, $endpoint->key);
 
@@ -114,6 +114,14 @@ final readonly class RequestBuilder
             $body,
             [...$credentials->sensitiveKeys, ...$secretHeaders, ...$this->sensitiveNames($endpoint)],
         );
+    }
+
+    /**
+     * Appends to a query string the path may already carry.
+     */
+    private static function withQuery(string $url, string $query): string
+    {
+        return '' === $query ? $url : $url.(str_contains($url, '?') ? '&' : '?').$query;
     }
 
     /**
