@@ -20,7 +20,7 @@ The value objects live in `KonradMichalik\Outbound\Value` and are checked by IDE
 interface CrmApi {}
 ```
 
-For a base URI from an environment variable without `allowedHosts`, [`outbound:lint`](reference/commands.md#outboundlint) warns.
+For a base URI from an environment variable without `allowedHosts`, [`outbound:lint`](reference/commands-inspect.md#outboundlint) warns.
 
 ## `Setting`
 

@@ -21,7 +21,7 @@ outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --outp
 | `--force` | Overwrite existing files |
 | `--diff` | Write nothing, show how the existing files differ from the output. Not together with `--force` |
 | `--allow-private-network` | Let a `--from` URL point into a private network, see [Spec check](spec-check.md#load-the-spec-from-a-url) |
-| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](commands.md#external-references) |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](#external-references) |
 
 Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
 
@@ -143,3 +143,9 @@ The text of the spec ends up in the docblocks:
 Property and enum descriptions are the first paragraph only. A line of spec text that starts with `@` is escaped, so it cannot become a PHPDoc tag.
 
 In a method the verb attribute comes first, and with two or more parameters each gets a line.
+
+## External references
+
+A `$ref` into another document (`schemas.yaml#/components/schemas/Pet`) is read from a file below the folder of the spec, without any option. A path that leaves that folder, an absolute path and a `file://` URL are never read. A `$ref` to an `https` URL is only read with `--resolve-refs`, with the limits of a `--from` URL: no redirect, 10 seconds, 10 MiB, no private network unless `--allow-private-network` is set. At most 20 documents are asked for, a failed download counts too, and the references are followed through at most 100,000 nodes, so a document that refers to itself many times cannot grow without bound. A file larger than 10 MiB is refused.
+
+What a reference names under `schemas`, `responses`, `parameters`, `headers` and the other component kinds becomes a component of the spec (a name that is taken gets a number), any other place is copied where it is used. A reference that cannot be read stays as it is and is counted in a note on the error stream, so reports stay clean.

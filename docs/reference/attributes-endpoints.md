@@ -66,7 +66,7 @@ public function ping(): void;
 
 The attribute has no parameters. The endpoint must not have required parameters.
 
-See also: [`outbound:health`](commands.md#outboundhealth)
+See also: [`outbound:health`](commands-inspect.md#outboundhealth)
 
 Endpoints: each method carries exactly one verb attribute.
 
