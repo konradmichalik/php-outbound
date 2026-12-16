@@ -128,6 +128,74 @@ final class ParameterEnumNamesTest extends TestCase
         self::assertSame(['Dto/Order.php', 'Dto/OrderTags.php', 'Dto/OrderTagsItem.php'], self::dtos($files));
     }
 
+    #[Test]
+    public function theOnlyEnumOfAUnionIsNamedLikeTheUnion(): void
+    {
+        $files = self::generate(['/a' => self::operation('getA', self::version())]);
+
+        self::assertSame(['Dto/Version.php'], self::dtos($files));
+        self::assertStringContainsString('string|Version|null $version', $files['Api/ThingsResourceApi.php']);
+    }
+
+    #[Test]
+    public function operationsDeclaringTheSameUnionShareItsEnum(): void
+    {
+        $files = self::generate(['/a' => self::operation('getA', self::version()), '/b' => self::operation('getB', self::version())]);
+
+        self::assertSame(['Dto/Version.php'], self::dtos($files));
+    }
+
+    #[Test]
+    public function unionsThatDifferInAnotherMemberAreNotShared(): void
+    {
+        $union = static fn (string $property): array => ['name' => 'filter', 'schema' => ['oneOf' => [['type' => 'object', 'properties' => [$property => ['type' => 'string']]], ['type' => 'string', 'enum' => ['a']]]]];
+        $files = self::generate(['/a' => self::operation('getA', $union('x')), '/b' => self::operation('getB', $union('y'))]);
+
+        self::assertSame(['Dto/GetAFilter.php', 'Dto/GetAFilterVariant1.php', 'Dto/GetBFilter.php', 'Dto/GetBFilterVariant1.php'], self::dtos($files));
+    }
+
+    #[Test]
+    public function theOnlyEnumOfAnAnyOfIsNamedLikeTheParameter(): void
+    {
+        $files = self::generate(['/a' => self::operation('getA', ['name' => 'version', 'schema' => ['anyOf' => [['type' => 'integer'], ['type' => 'string', 'enum' => ['latest']]]]])]);
+
+        self::assertSame(['Dto/Version.php'], self::dtos($files));
+    }
+
+    #[Test]
+    public function aUnionOfTwoEnumsKeepsItsVariantNumbers(): void
+    {
+        $union = ['name' => 'mode', 'schema' => ['oneOf' => [['type' => 'string', 'enum' => ['a']], ['type' => 'string', 'enum' => ['b']]]]];
+        $files = self::generate(['/a' => self::operation('getA', $union)]);
+
+        self::assertSame(['Dto/GetAModeVariant1.php', 'Dto/GetAModeVariant2.php'], self::dtos($files));
+    }
+
+    #[Test]
+    public function aUnionWithoutAnEnumKeepsItsVariantNumbers(): void
+    {
+        $object = ['type' => 'object', 'properties' => ['x' => ['type' => 'string']]];
+        $files = self::generate(['/a' => self::operation('getA', ['name' => 'filter', 'schema' => ['oneOf' => [$object, ['type' => 'string']]]])]);
+
+        self::assertSame(['Dto/GetAFilterVariant1.php'], self::dtos($files));
+    }
+
+    #[Test]
+    public function theOnlyEnumOfAPropertyUnionIsNamedLikeTheProperty(): void
+    {
+        $files = self::generate([], ['Pet' => ['type' => 'object', 'properties' => ['state' => ['anyOf' => [['type' => 'integer'], ['type' => 'string', 'enum' => ['open']]]]]]]);
+
+        self::assertSame(['Dto/Pet.php', 'Dto/PetState.php'], self::dtos($files));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function version(): array
+    {
+        return ['name' => 'version', 'schema' => ['oneOf' => [['type' => 'string', 'pattern' => '^[0-9]+$'], ['type' => 'string', 'enum' => ['all', 'latest']]]]];
+    }
+
     /**
      * @param array<string, mixed> $parameter
      *

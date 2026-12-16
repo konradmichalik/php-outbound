@@ -713,6 +713,7 @@ final class OpenApiGenerator
     {
         $variants = [];
         $nullable = false;
+        $enum = ParameterEnums::enumMember($members);
         foreach (array_values($members) as $index => $member) {
             if (!is_array($member)) {
                 continue;
@@ -722,7 +723,7 @@ final class OpenApiGenerator
 
                 continue;
             }
-            $variants[] = $this->phpType($member, $context.'Variant'.($index + 1), $uses);
+            $variants[] = $this->phpType($member, $index === $enum ? $context : $context.'Variant'.($index + 1), $uses);
         }
 
         return PhpType::union($variants, $nullable);

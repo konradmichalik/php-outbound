@@ -7,7 +7,7 @@ parameters:
 			path: src/Spec/RefBundler.php
 
 		-
-			message: '#^Class cognitive complexity is 169, keep it under 40$#'
+			message: '#^Class cognitive complexity is 171, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
