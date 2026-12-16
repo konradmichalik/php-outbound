@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Codegen;
 
 use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyFormat};
 use KonradMichalik\Outbound\Spec\{MediaType, SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
-use KonradMichalik\Outbound\Value\Secret;
+use KonradMichalik\Outbound\Value\{Date, Secret};
 
 use function array_filter;
 use function array_key_first;
@@ -62,6 +62,9 @@ use function var_export;
  */
 final class OpenApiGenerator
 {
+    /** The PHP type of a string by its `format`: a day only is sent without time. */
+    private const DATE_TYPES = ['date' => '\\'.Date::class, 'date-time' => '\\DateTimeImmutable'];
+
     /** @var array<string, string> */
     private array $files = [];
 
@@ -863,7 +866,7 @@ final class OpenApiGenerator
             'integer' === $type => 'int',
             'number' === $type => 'float',
             'boolean' === $type => 'bool',
-            'string' === $type && in_array($schema['format'] ?? null, ['date-time', 'date'], true) => '\\DateTimeImmutable',
+            'string' === $type && in_array($schema['format'] ?? null, ['date-time', 'date'], true) => self::DATE_TYPES[$schema['format']],
             null === $type && !isset($schema['type']) => 'mixed',
             default => 'string',
         }, null];

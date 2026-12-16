@@ -188,6 +188,8 @@ A type declared inline never takes the name of a component: where a schema has t
 
 An enum declared inline on a parameter is named after the parameter (`Detail`, and for a list of values `list<Status>`), and operations that declare the same values share it. Where the same parameter name stands for different values, or another generated type already has that name, the operation stays in the name (`GetAStatus`). The one enum among the members of a `oneOf` or `anyOf` is named like the parameter or property too (`Version`, not `…Variant2`); with two enums the members keep their numbers.
 
+A `format: date-time` becomes `\DateTimeImmutable`, a `format: date` becomes `Value\Date`, a day that is sent as `Y-m-d` whatever the connection's `dateFormat` is (a timestamp in a response keeps the day it names, `toDateTime()` and `Date::fromDateTime()` convert).
+
 DTO properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`, and the generated method carries a [`#[MapKeys]`](attributes.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`). A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes.md#body), which sends `$codice_geo` as `codice-geo`. Where the variants of a `oneOf` or `anyOf` would rename one key to different property names, only the first is mapped and the method's PHPDoc names the key. The response mapping does not cover keys with a `.` or `*`, and neither mapping covers keys of a self-referencing schema below its first level, which a path cannot express; the PHPDoc of the method names such a schema (`The schema "Node" refers to itself, ...`).
 
 ## `outbound:spec:check`

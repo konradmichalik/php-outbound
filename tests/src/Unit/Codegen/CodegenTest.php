@@ -13,15 +13,20 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
+use DateTimeImmutable;
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
+use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
 use KonradMichalik\Outbound\Mapping\{Normalizer, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
+use KonradMichalik\Outbound\Spec\SpecReader;
 use KonradMichalik\Outbound\Testing\MockTransport;
+use KonradMichalik\Outbound\Value\Date;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
+use function array_map;
 use function dirname;
 use function is_array;
 use function strlen;
@@ -662,6 +667,82 @@ final class CodegenTest extends TestCase
 
         self::assertStringContainsString('public function getComune(): void;', $files['Api/RegistryApi.php']);
         self::assertStringNotContainsString('MapKeys', $files['Api/RegistryApi.php']);
+    }
+
+    #[Test]
+    public function aDateIsSentWithoutTimeAndADateTimeWithIt(): void
+    {
+        $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate(self::daysSpec(), $namespace, 'Days'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DaysResourceApi';
+        $slot = $namespace.'\\Dto\\Slot';
+        $mock = new MockTransport();
+        $mock->on($api, 'listDays')->respondWithJson([]);
+        $mock->on($api, 'addDay')->respondWith(204);
+        $invoker = Outbound::create()->withTransport($mock)->register($api)->invoker();
+
+        $invoker->call($api, 'listDays', [new Date('2026-12-16')]);
+        $invoker->call($api, 'addDay', [new $slot(new Date('2026-12-16'), new DateTimeImmutable('2026-12-16T10:30:00+01:00'))]);
+
+        self::assertStringEndsWith('/days?day=2026-12-16', $mock->calls($api, 'listDays')[0]->request->url);
+        self::assertSame('{"day":"2026-12-16","at":"2026-12-16T10:30:00+01:00"}', $mock->calls($api, 'addDay')[0]->request->body);
+    }
+
+    #[Test]
+    public function aDateOfAResponseIsReadAsDateAlsoFromATimestamp(): void
+    {
+        /** @var object{day: mixed, at: mixed} $slot */
+        $slot = self::callGenerated(self::daysSpec()['components']['schemas']['Slot'], ['day' => '2026-12-16T23:30:00-05:00', 'at' => '2026-12-16T10:30:00+01:00']);
+
+        self::assertEquals(new Date('2026-12-16'), $slot->day);
+        self::assertEquals(new DateTimeImmutable('2026-12-16T10:30:00+01:00'), $slot->at);
+    }
+
+    #[Test]
+    public function specCheckAcceptsAGeneratedDate(): void
+    {
+        $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate(self::daysSpec(), $namespace, 'Days'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DaysResourceApi';
+
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'days'), (new SpecReader())->read(self::daysSpec()));
+
+        self::assertSame([], array_map(static fn (Finding $finding): string => $finding->code.': '.$finding->message, $findings));
+    }
+
+    #[Test]
+    public function aDateThatIsNoDateFailsTheMapping(): void
+    {
+        $this->expectExceptionCode(1794700259);
+
+        self::callGenerated(self::daysSpec()['components']['schemas']['Slot'], ['day' => 'someday', 'at' => '2026-12-16T10:30:00+01:00']);
+    }
+
+    /**
+     * @return array{openapi: string, info: array<string, string>, servers: list<array<string, string>>, paths: array<string, mixed>, components: array{schemas: array{Slot: array<string, mixed>}}}
+     */
+    private static function daysSpec(): array
+    {
+        return [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Days', 'version' => '1'],
+            'servers' => [['url' => 'https://days.example.com']],
+            'paths' => ['/days' => [
+                'get' => ['tags' => ['days'], 'operationId' => 'listDays',
+                    'parameters' => [['name' => 'day', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'date']]],
+                    'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Slot']]]]]]],
+                'post' => ['tags' => ['days'], 'operationId' => 'addDay',
+                    'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Slot']]]],
+                    'responses' => ['204' => ['description' => 'added']]],
+            ]],
+            'components' => ['schemas' => ['Slot' => [
+                'type' => 'object',
+                'required' => ['day', 'at'],
+                'properties' => ['day' => ['type' => 'string', 'format' => 'date'], 'at' => ['type' => 'string', 'format' => 'date-time']],
+            ]]],
+        ];
     }
 
     /**
