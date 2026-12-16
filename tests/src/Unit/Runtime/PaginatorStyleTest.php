@@ -107,6 +107,54 @@ final class PaginatorStyleTest extends TestCase
     }
 
     #[Test]
+    public function aQueryKeyOnANextLinkIsPercentEncoded(): void
+    {
+        $this->transport->on(PagesApi::class, 'keyed')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/keyed?after=1>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->keyed());
+
+        self::assertSame('https://pages.example.com/keyed?after=1&api_key=a%20b', $this->transport->calls(PagesApi::class, 'keyed')[1]->request->url);
+    }
+
+    #[Test]
+    public function aQueryKeyTheNextLinkAlreadyCarriesIsNotSentTwice(): void
+    {
+        $this->transport->on(PagesApi::class, 'keyed')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/keyed?after=1&api_key=a%20b>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->keyed());
+
+        self::assertSame('https://pages.example.com/keyed?after=1&api_key=a%20b', $this->transport->calls(PagesApi::class, 'keyed')[1]->request->url);
+    }
+
+    #[Test]
+    public function theConfiguredQueryKeyReplacesAnotherOneInTheNextLink(): void
+    {
+        $this->transport->on(PagesApi::class, 'keyed')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/keyed?api_key=old&after=1&size=2>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->keyed());
+
+        self::assertSame('https://pages.example.com/keyed?after=1&size=2&api_key=a%20b', $this->transport->calls(PagesApi::class, 'keyed')[1]->request->url);
+    }
+
+    #[Test]
+    public function aQueryKeyIsAddedToANextLinkWithoutQuery(): void
+    {
+        $this->transport->on(PagesApi::class, 'keyed')
+            ->respondWithJson([['id' => 1]], 200, ['link' => '<https://pages.example.com/keyed/2>; rel="next"'])
+            ->respondWithJson([['id' => 2]]);
+
+        $this->ids($this->api()->keyed());
+
+        self::assertSame('https://pages.example.com/keyed/2?api_key=a%20b', $this->transport->calls(PagesApi::class, 'keyed')[1]->request->url);
+    }
+
+    #[Test]
     public function anErrorOnTheFirstPageSurfacesWithoutYieldingAnything(): void
     {
         $this->transport->on(PagesApi::class, 'offset')->respondWith(404);

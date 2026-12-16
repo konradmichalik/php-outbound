@@ -88,6 +88,7 @@ public function changes(): iterable;
 - Pages load lazily while you iterate; `maxPages` bounds the requests
 - `Page` and `Offset` end on an empty page, because servers cap the page size silently. A repeated page, an unchanged cursor or a next link to the current page also ends it
 - Next-page links must match the allowed hosts like every other URL
+- An API key in the query is added to a next-page link and replaces one the link already carries
 
 ## Formats
 
