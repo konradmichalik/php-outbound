@@ -17,7 +17,6 @@ use KonradMichalik\Outbound\Enum\QueryStyle;
 use KonradMichalik\Outbound\Metadata\ParameterKind;
 use KonradMichalik\Outbound\Spec\{SpecOperation, SpecParameter};
 
-use function array_filter;
 use function array_search;
 use function in_array;
 use function preg_match_all;
@@ -43,9 +42,6 @@ final readonly class ParameterRules
         ParameterKind::Header->value,
     ];
 
-    /** Set through content negotiation and security schemes, OpenAPI says to ignore them as parameters. */
-    private const IGNORED_HEADERS = ['accept', 'content-type', 'authorization'];
-
     public function __construct(
         private SpecNormalizer $normalizer,
         private ObjectRules $objects,
@@ -57,7 +53,7 @@ final readonly class ParameterRules
     public function check(ContractOperation $client, SpecOperation $spec): array
     {
         $findings = [];
-        $remaining = array_filter($spec->parameters, static fn (SpecParameter $parameter): bool => 'header' !== $parameter->in || !in_array(strtolower($parameter->name), self::IGNORED_HEADERS, true));
+        $remaining = $spec->parameters;
         foreach ($client->parameters as $parameter) {
             if (!in_array($parameter->kind->value, self::LOCATIONS, true)) {
                 continue;

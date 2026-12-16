@@ -18,9 +18,11 @@ namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 use KonradMichalik\Outbound\Contract\{ClientContract, ContractOperation, ContractParameter, ContractType, ObjectRules, ParameterRules, SpecNormalizer, TypeKind};
 use KonradMichalik\Outbound\Enum\{KeyCase, QueryStyle};
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
-use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter};
+use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+
+use function array_map;
 
 /**
  * ParameterRulesTest.
@@ -163,15 +165,13 @@ final class ParameterRulesTest extends TestCase
     }
 
     #[Test]
-    public function headersOpenApiSaysToIgnoreAreSkipped(): void
+    public function aClientHeaderThatOpenApiIgnoresIsUnknownEvenWhereTheSpecDeclaresIt(): void
     {
-        $findings = $this->check([], [
-            self::spec('Authorization', 'header', ['type' => 'string'], true),
-            self::spec('Accept', 'header', ['type' => 'string'], true),
-            self::spec('Content-Type', 'header', ['type' => 'string'], true),
-        ]);
+        $spec = (new SpecReader())->read(['paths' => ['/pets' => ['get' => ['parameters' => [['name' => 'Accept', 'in' => 'header', 'schema' => ['type' => 'string']]]]]]]);
 
-        self::assertSame([], $findings);
+        $findings = $this->check([self::client('Accept', ParameterKind::Header, TypeKind::String, false)], $spec->operations[0]->parameters);
+
+        self::assertSame(['unknown-parameter'], array_map(static fn ($finding): string => $finding->code, $findings));
     }
 
     #[Test]
