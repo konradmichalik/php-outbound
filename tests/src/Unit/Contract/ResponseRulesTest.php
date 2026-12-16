@@ -38,6 +38,14 @@ final class ResponseRulesTest extends TestCase
     }
 
     #[Test]
+    public function aStringAgainstAnObjectWithoutTypeIsBreaking(): void
+    {
+        $findings = $this->check(ReturnKind::Mapped, new ContractType(TypeKind::String), new SpecResponse(['properties' => ['a' => ['type' => 'string']]], true, '#/r'));
+
+        self::assertSame(['return-type'], $this->codes($findings));
+    }
+
+    #[Test]
     public function withoutASuccessResponseOrForRawNothingIsChecked(): void
     {
         self::assertSame([], $this->check(ReturnKind::Mapped, new ContractType(TypeKind::Object), null));

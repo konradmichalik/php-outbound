@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Codegen\SchemaComposition;
+use KonradMichalik\Outbound\Codegen\{SchemaComposition, SchemaType};
 use KonradMichalik\Outbound\Spec\{Pointer, SpecContract};
 
 use function array_filter;
@@ -52,18 +52,12 @@ final readonly class SpecNormalizer
         }
 
         $schema = $this->merged($schema);
-        $nullable = true === ($schema['nullable'] ?? false);
-        $type = $schema['type'] ?? null;
-        if (is_array($type)) {
-            $names = array_values(array_filter($type, static fn (mixed $name): bool => 'null' !== $name && null !== $name));
-            $nullable = $nullable || count($names) < count($type);
-            $type = 1 === count($names) ? $names[0] : null;
-        }
+        $type = SchemaType::of($schema);
 
         $members = $this->unionMembers($schema);
-        $result = null !== $members ? $this->union($members, $depth) : $this->ofType($schema, is_string($type) ? $type : null, $depth);
+        $result = null !== $members ? $this->union($members, $depth) : $this->ofType($schema, $type->name, $depth);
 
-        return $result->withNullable($nullable || $result->nullable);
+        return $result->withNullable($type->nullable || $result->nullable);
     }
 
     /**

@@ -7,7 +7,7 @@ parameters:
 			path: src/Spec/RefBundler.php
 
 		-
-			message: '#^Class cognitive complexity is 147, keep it under 40$#'
+			message: '#^Class cognitive complexity is 153, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -73,7 +73,7 @@ parameters:
 			path: src/Contract/ObjectRules.php
 
 		-
-			message: '#^Class cognitive complexity is 61, keep it under 40$#'
+			message: '#^Class cognitive complexity is 54, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/SpecNormalizer.php
@@ -217,7 +217,7 @@ parameters:
 			path: src/Runtime/Paginator.php
 
 		-
-			message: '#^Class cognitive complexity is 74, keep it under 40$#'
+			message: '#^Class cognitive complexity is 76, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php

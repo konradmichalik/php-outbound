@@ -82,6 +82,9 @@ final class OpenApiGenerator
     /** @var array<string, list<string>> the interfaces a variant implements by component name */
     private array $implements = [];
 
+    /** @var bool whether a generated type holds `mixed`, which the mapper only accepts with permissive types */
+    private bool $permissive = false;
+
     private string $namespace = '';
     private string $connection = '';
 
@@ -93,6 +96,7 @@ final class OpenApiGenerator
     public function generate(array $spec, string $namespace, string $baseName): array
     {
         $this->files = [];
+        $this->permissive = false;
         $this->contract = $contract = (new SpecReader())->read($spec);
         $this->chooseAuthScheme($contract);
         $this->namespace = trim($namespace, '\\');
@@ -105,13 +109,15 @@ final class OpenApiGenerator
                 $this->schema(Names::className((string) $name), $schema);
             }
         }
-        $this->files['Api/'.$base.'.php'] = $this->base($base);
+        // Written last, once the operations have shown whether a type holds `mixed`, but kept first among the files.
+        $this->files['Api/'.$base.'.php'] = '';
         $taken = [$base];
         foreach ($this->operationsByTag() as $tag => $operations) {
             $resource = Names::resourceInterface($tag, $taken);
             $taken[] = $resource;
             $this->files['Api/'.$resource.'.php'] = $this->resource($resource, $base, $operations);
         }
+        $this->files['Api/'.$base.'.php'] = $this->base($base);
 
         return $this->files;
     }
@@ -307,7 +313,7 @@ final class OpenApiGenerator
     {
         $contract = $this->contract();
         $url = $contract->serverUrls[0] ?? 'https://api.example.com';
-        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s)]', var_export($url, true))];
+        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s)]', var_export($url, true), $this->permissive ? ', permissiveTypes: true' : '')];
         foreach ($contract->securitySchemes as $name => $scheme) {
             $line = $this->securityAttribute((string) $name, $scheme);
             // A connection carries at most one authentication, the one most operations ask for.
@@ -531,10 +537,24 @@ final class OpenApiGenerator
             return ['void', null];
         }
         if (null !== $response->jsonSchema) {
-            return $this->phpType($response->jsonSchema, $context.'Result', $uses);
+            return $this->mapped($this->phpType($response->jsonSchema, $context.'Result', $uses));
         }
 
         return $response->hasContent ? ['string', null] : ['void', null];
+    }
+
+    /**
+     * A type the mapper fills. The mapper accepts `mixed` only with permissive types, so the connection is marked.
+     *
+     * @param array{0: string, 1: ?string} $type PHP type and PHPDoc type
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    private function mapped(array $type): array
+    {
+        $this->permissive = $this->permissive || 1 === preg_match('/\\bmixed\\b/', $type[1] ?? $type[0]);
+
+        return $type;
     }
 
     /**
@@ -556,8 +576,8 @@ final class OpenApiGenerator
     private function objectType(array $schema, string $context, array &$uses): array
     {
         $additional = $schema['additionalProperties'] ?? null;
-        if (is_array($additional)) {
-            [$value, $valueDoc] = $this->phpType($additional, $context.'Value', $uses);
+        if (is_array($additional) || true === $additional) {
+            [$value, $valueDoc] = $this->phpType(true === $additional ? [] : $additional, $context.'Value', $uses);
 
             return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];
         }
@@ -723,6 +743,7 @@ final class OpenApiGenerator
             'number' === $type => 'float',
             'boolean' === $type => 'bool',
             'string' === $type && in_array($schema['format'] ?? null, ['date-time', 'date'], true) => '\\DateTimeImmutable',
+            null === $type && !isset($schema['type']) => 'mixed',
             default => 'string',
         }, null];
     }
@@ -746,7 +767,7 @@ final class OpenApiGenerator
             if (!is_array($property)) {
                 continue;
             }
-            [$type, $doc] = $this->phpType($property, $class.Names::studly((string) $name), $uses);
+            [$type, $doc] = $this->mapped($this->phpType($property, $class.Names::studly((string) $name), $uses));
             $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true)];
         }
         $this->files['Dto/'.$class.'.php'] = ClassFile::dto($this->namespace.'\\Dto', $class, $properties, is_string($schema['description'] ?? null) ? $schema['description'] : null, implements: $this->implements[$class] ?? []);
