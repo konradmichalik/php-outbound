@@ -1,4 +1,4 @@
-[Docs](../README.md) › [Reference](../reference.md) › [Attributes](attributes.md) › Behaviour
+[Docs](../../README.md) › [Reference](../../reference.md) › [Attributes](../attributes.md) › Behaviour
 
 # Behaviour
 
@@ -18,7 +18,7 @@ public function find(int $id): ContactDto;
 | --- | --- | --- | --- |
 | `seconds` | `float` | required | Seconds per attempt. Must be positive |
 
-See also: [Timeouts and retries](../usage/features.md#timeouts-and-retries)
+See also: [Timeouts and retries](../../usage/features.md#timeouts-and-retries)
 
 ## `#[Retry]`
 
@@ -39,7 +39,7 @@ interface ContactsApi extends CrmApi {}
 | `maxDelayMs` | `int` | `2000` | Upper bound of the delay in milliseconds. 0 or more |
 | `force` | `bool` | `false` | Retry non-idempotent endpoints too, which are never retried otherwise |
 
-See also: [Timeouts and retries](../usage/features.md#timeouts-and-retries)
+See also: [Timeouts and retries](../../usage/features.md#timeouts-and-retries)
 
 ## `#[Cache]`
 
@@ -59,7 +59,7 @@ public function find(int $id): ContactDto;
 
 On a method the endpoint must be idempotent; on a class it applies to the reading endpoints (GET and QUERY) only.
 
-See also: [Caching](../usage/features.md#caching)
+See also: [Caching](../../usage/features.md#caching)
 
 ## `#[InvalidatesCache]`
 
@@ -77,7 +77,7 @@ public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 
 With a `Deferred` return type the flush happens when `get()` is called.
 
-See also: [Caching](../usage/features.md#caching)
+See also: [Caching](../../usage/features.md#caching)
 
 ## `#[RateLimit]`
 
@@ -96,7 +96,7 @@ interface CrmApi {}
 
 In a web request an exhausted limit fails immediately; in CLI the call waits.
 
-See also: [Rate limits and circuit breaker](../usage/features.md#rate-limits-and-circuit-breaker)
+See also: [Rate limits and circuit breaker](../../usage/features.md#rate-limits-and-circuit-breaker)
 
 ## `#[CircuitBreaker]`
 
@@ -113,7 +113,7 @@ interface CrmApi {}
 | `failureThreshold` | `int` | `5` | Consecutive failures that open the breaker. At least 1 |
 | `cooldown` | `int` | `30` | Seconds the breaker stays open. At least 1 |
 
-See also: [Rate limits and circuit breaker](../usage/features.md#rate-limits-and-circuit-breaker)
+See also: [Rate limits and circuit breaker](../../usage/features.md#rate-limits-and-circuit-breaker)
 
 ## `#[Paginate]`
 
@@ -140,4 +140,4 @@ public function all(): iterable;
 
 `#[Paginate]` and an `iterable` return type belong together; one without the other fails the build.
 
-See also: [Pagination](../usage/features.md#pagination)
+See also: [Pagination](../../usage/features.md#pagination)

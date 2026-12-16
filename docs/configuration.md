@@ -9,7 +9,7 @@ Where values such as base URIs and credentials come from: code, environment vari
 | [`Setting`](#setting) | a runtime setting |
 | [`Secret`](#secret) | a setting that names an environment variable |
 
-The value objects live in `KonradMichalik\Outbound\Value` and are checked by IDE and PHPStan. Attribute parameters typed for them accept them, for example `baseUri` on [`#[Connection]`](reference/attributes-endpoints.md#connection) or `token` on [`#[Auth\Bearer]`](reference/auth.md).
+The value objects live in `KonradMichalik\Outbound\Value` and are checked by IDE and PHPStan. Attribute parameters typed for them accept them, for example `baseUri` on [`#[Connection]`](reference/attributes/endpoints.md#connection) or `token` on [`#[Auth\Bearer]`](reference/auth.md).
 
 ## `Env`
 

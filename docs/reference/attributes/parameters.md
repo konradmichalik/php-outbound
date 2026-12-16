@@ -1,4 +1,4 @@
-[Docs](../README.md) › [Reference](../reference.md) › [Attributes](attributes.md) › Parameters
+[Docs](../../README.md) › [Reference](../../reference.md) › [Attributes](../attributes.md) › Parameters
 
 # Parameters
 
@@ -55,7 +55,7 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 | `format` | `BodyFormat` | `BodyFormat::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded`, `Raw` sends a string as it is |
 | `contentType` | `?string` | `null` | The `Content-Type` header. `Json` defaults to the connection format, `Form` to `application/x-www-form-urlencoded`, `Raw` to `application/octet-stream`. Use it for `application/merge-patch+json` or `application/zip` |
 | `omitNull` | `bool` | `false` | Leaves `null` members out of JSON objects at every level, so a DTO with unset optional properties does not send `"field": null`. A `null` inside a list stays. `Form` bodies ignore it |
-| `keys` | `array<string, string>` | `[]` | Property path => key to send, for a body whose keys are no PHP names. The path uses the same syntax as [`#[MapKeys]`](attributes-mapping.md#mapkeys): property names, `*` for a list item or a dictionary value. Only the last segment is renamed, the order is kept and dictionary keys are never touched. Two members that end up under one key, for example `['a' => 'b']` next to a member `b`, throw a `BlockedRequest` instead of dropping one. `Raw` and multipart bodies ignore it |
+| `keys` | `array<string, string>` | `[]` | Property path => key to send, for a body whose keys are no PHP names. The path uses the same syntax as [`#[MapKeys]`](mapping.md#mapkeys): property names, `*` for a list item or a dictionary value. Only the last segment is renamed, the order is kept and dictionary keys are never touched. Two members that end up under one key, for example `['a' => 'b']` next to a member `b`, throw a `BlockedRequest` instead of dropping one. `Raw` and multipart bodies ignore it |
 
 ```php
 #[Put('/archive')]
@@ -98,7 +98,7 @@ public function upload(int $id, #[Multipart] array $parts): DocumentDto;
 
 The attribute has no parameters. A method has at most one `#[Body]` or `#[Multipart]` parameter.
 
-See also: [API conventions](../usage/features.md#api-conventions)
+See also: [API conventions](../../usage/features.md#api-conventions)
 
 ## `#[Sensitive]`
 
