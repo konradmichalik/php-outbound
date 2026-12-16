@@ -17,12 +17,11 @@ use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Testing\MockTransport;
+use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
-use function dirname;
 use function is_object;
-use function strlen;
 
 /**
  * UntypedSchemasTest.
@@ -33,6 +32,8 @@ use function strlen;
  */
 final class UntypedSchemasTest extends TestCase
 {
+    use LoadsGeneratedCode;
+
     /**
      * @return iterable<string, array{array<string, mixed>, mixed}>
      */
@@ -137,18 +138,7 @@ final class UntypedSchemasTest extends TestCase
     private static function call(array $media, mixed $response): mixed
     {
         $namespace = 'Generated\\Untyped'.bin2hex(random_bytes(4));
-        $directory = sys_get_temp_dir().'/outbound-untyped-'.bin2hex(random_bytes(4));
-        foreach (self::generate($media, $namespace) as $path => $code) {
-            if (!is_dir(dirname($directory.'/'.$path))) {
-                mkdir(dirname($directory.'/'.$path), 0o777, true);
-            }
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
+        self::load(self::generate($media, $namespace), $namespace);
         /** @var class-string $api */
         $api = $namespace.'\\Api\\ThingsApi';
         $mock = new MockTransport();

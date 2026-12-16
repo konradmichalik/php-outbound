@@ -19,23 +19,14 @@ use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Spec\SpecReader;
 use KonradMichalik\Outbound\Testing\MockTransport;
+use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 use function array_filter;
 use function bin2hex;
-use function dirname;
-use function file_put_contents;
 use function get_debug_type;
-use function is_dir;
-use function mkdir;
 use function random_bytes;
-use function spl_autoload_register;
-use function str_replace;
-use function str_starts_with;
-use function strlen;
-use function substr;
-use function sys_get_temp_dir;
 
 /**
  * DiscriminatorTest.
@@ -44,6 +35,8 @@ use function sys_get_temp_dir;
  */
 final class DiscriminatorTest extends TestCase
 {
+    use LoadsGeneratedCode;
+
     private const STRING = ['type' => 'string'];
     private const OBJECT = ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]];
 
@@ -240,24 +233,5 @@ final class DiscriminatorTest extends TestCase
     private static function generate(array $spec, string $namespace = 'Generated\\Pets'): array
     {
         return (new OpenApiGenerator())->generate($spec, $namespace, 'Pets');
-    }
-
-    /**
-     * @param array<string, string> $files
-     */
-    private static function load(array $files, string $namespace): void
-    {
-        $directory = sys_get_temp_dir().'/outbound-discriminator-'.bin2hex(random_bytes(4));
-        foreach ($files as $path => $code) {
-            if (!is_dir(dirname($directory.'/'.$path))) {
-                mkdir(dirname($directory.'/'.$path), 0o777, true);
-            }
-            file_put_contents($directory.'/'.$path, $code);
-        }
-        spl_autoload_register(static function (string $class) use ($namespace, $directory): void {
-            if (str_starts_with($class, $namespace.'\\')) {
-                require $directory.'/'.str_replace('\\', '/', substr($class, strlen($namespace) + 1)).'.php';
-            }
-        });
     }
 }
