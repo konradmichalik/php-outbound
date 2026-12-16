@@ -20,6 +20,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 use function bin2hex;
+use function file_get_contents;
 use function file_put_contents;
 use function glob;
 use function is_dir;
@@ -66,6 +67,49 @@ final class GenerateCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertFileExists($this->directory.'/out/Api/ShopApi.php');
+    }
+
+    #[Test]
+    public function diffFindsNothingRightAfterGenerating(): void
+    {
+        $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $tester = new CommandTester(new GenerateCommand());
+        $tester->execute($input);
+
+        $status = $tester->execute([...$input, '--diff' => true]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertMatchesRegularExpression('/0 changed, 0 new, \d+ identical\./', $tester->getDisplay());
+        self::assertStringNotContainsString('written', $tester->getDisplay());
+    }
+
+    #[Test]
+    public function diffShowsWhatAnEditedFileWouldChangeAndKeepsTheEdit(): void
+    {
+        $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $tester = new CommandTester(new GenerateCommand());
+        $tester->execute($input);
+        $file = $this->directory.'/out/Api/ShopApi.php';
+        file_put_contents($file, "<?php\n// edited by hand\n");
+
+        $status = $tester->execute([...$input, '--diff' => true]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('changed '.$file, $tester->getDisplay());
+        self::assertStringContainsString('-// edited by hand', $tester->getDisplay());
+        self::assertSame("<?php\n// edited by hand\n", file_get_contents($file));
+    }
+
+    #[Test]
+    public function diffCannotBeCombinedWithForce(): void
+    {
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--diff' => true, '--force' => true]);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('--diff cannot be combined with --force.', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
     }
 
     #[Test]

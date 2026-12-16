@@ -47,6 +47,9 @@ final class GenerateCommand extends Command
             Without --force, existing files are skipped and the exit code is 1. Review the
             generated code, especially authentication, pagination and caching, which OpenAPI does
             not describe fully.
+
+            --diff writes nothing: it shows what would change in the existing files and which
+            files are new, and exits with 1 when there is a difference.
             HELP);
         $this->addOption('from', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, a JSON or YAML file or an https URL')
             ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Name of the API, e.g. Petstore (gives PetstoreApi and connection "petstore")')
@@ -54,11 +57,17 @@ final class GenerateCommand extends Command
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Target directory')
             ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --from to be downloaded from a private network')
             ->addOption('resolve-refs', null, InputOption::VALUE_NONE, 'Also read $ref to https URLs of other documents')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'Overwrite existing files');
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Overwrite existing files')
+            ->addOption('diff', null, InputOption::VALUE_NONE, 'Compare the output with the existing files and write nothing');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (true === $input->getOption('diff') && true === $input->getOption('force')) {
+            $output->writeln('<error>--diff cannot be combined with --force.</error>');
+
+            return Command::INVALID;
+        }
         $from = OptionText::of($input->getOption('from'));
         try {
             $spec = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($from, true === $input->getOption('resolve-refs'));
@@ -69,6 +78,10 @@ final class GenerateCommand extends Command
         }
         UnresolvedRefs::report($output, $spec);
         $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getOption('name')));
+
+        if (true === $input->getOption('diff')) {
+            return DiffReporter::report($files, OptionText::of($input->getOption('output')), $output);
+        }
 
         return Writer::write($files, OptionText::of($input->getOption('output')), true === $input->getOption('force'), $output, static fn (string $path): string => $path);
     }
