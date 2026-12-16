@@ -37,7 +37,7 @@ final class SpecNormalizerTest extends TestCase
         yield 'boolean' => [['type' => 'boolean'], TypeKind::Boolean, false];
         yield 'string' => [['type' => 'string'], TypeKind::String, false];
         yield 'date-time' => [['type' => 'string', 'format' => 'date-time'], TypeKind::DateTime, false];
-        yield 'date' => [['type' => 'string', 'format' => 'date'], TypeKind::DateTime, false];
+        yield 'date' => [['type' => 'string', 'format' => 'date'], TypeKind::Date, false];
         yield 'enum' => [['type' => 'string', 'enum' => ['a', 'b']], TypeKind::Enum, false];
         yield 'integer enum stays an integer' => [['type' => 'integer', 'enum' => [1, 2]], TypeKind::Integer, false];
         yield 'nullable flag' => [['type' => 'string', 'nullable' => true], TypeKind::String, true];

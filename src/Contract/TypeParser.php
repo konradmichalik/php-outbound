@@ -127,7 +127,8 @@ final class TypeParser
         }
 
         return match (true) {
-            is_subclass_of($name, DateTimeInterface::class) || DateTimeInterface::class === $name || Date::class === $name => new ContractType(TypeKind::DateTime),
+            Date::class === $name => new ContractType(TypeKind::Date),
+            is_subclass_of($name, DateTimeInterface::class) || DateTimeInterface::class === $name => new ContractType(TypeKind::DateTime),
             enum_exists($name) => new ContractType(TypeKind::Enum, class: $name),
             Iri::class === $name || Decimal::class === $name => new ContractType(TypeKind::String),
             class_exists($name) && !(new ReflectionClass($name))->isInternal() => new ContractType(TypeKind::Object, class: $name),

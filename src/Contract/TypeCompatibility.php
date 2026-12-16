@@ -37,6 +37,9 @@ final class TypeCompatibility
 {
     private const COLLECTIONS = [TypeKind::List, TypeKind::Map, TypeKind::Array];
 
+    /** Kinds that travel as a plain string. */
+    private const STRINGS = [TypeKind::Enum, TypeKind::DateTime, TypeKind::Date];
+
     /**
      * A value the client sends is what the spec expects.
      */
@@ -50,7 +53,8 @@ final class TypeCompatibility
      */
     public static function accepts(ContractType $client, ContractType $spec): bool
     {
-        return self::fits($spec, $client);
+        // A timestamp reads a day, while a day would drop the time of a timestamp.
+        return (TypeKind::DateTime === $client->kind && TypeKind::Date === $spec->kind) || self::fits($spec, $client);
     }
 
     /**
@@ -73,8 +77,8 @@ final class TypeCompatibility
             TypeKind::Integer === $a && TypeKind::Number === $b => true,
             TypeKind::Array === $a && TypeKind::Object === $b, TypeKind::Object === $a && TypeKind::Array === $b => true,
             self::integerEnum($sent, $received), self::integerEnum($received, $sent) => true,
-            default => (TypeKind::String === $a && in_array($b, [TypeKind::Enum, TypeKind::DateTime], true))
-                || (TypeKind::String === $b && in_array($a, [TypeKind::Enum, TypeKind::DateTime], true)),
+            default => (TypeKind::String === $a && in_array($b, self::STRINGS, true))
+                || (TypeKind::String === $b && in_array($a, self::STRINGS, true)),
         };
     }
 

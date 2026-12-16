@@ -34,6 +34,7 @@ final class TypeCompatibilityTest extends TestCase
         $string = new ContractType(TypeKind::String);
         $enum = new ContractType(TypeKind::Enum);
         $date = new ContractType(TypeKind::DateTime);
+        $day = new ContractType(TypeKind::Date);
         $mixed = new ContractType(TypeKind::Mixed);
         $array = new ContractType(TypeKind::Array);
 
@@ -54,6 +55,10 @@ final class TypeCompatibilityTest extends TestCase
         yield 'date against string' => [$date, $string, true];
         yield 'string against date' => [$string, $date, true];
         yield 'enum against date' => [$enum, $date, false];
+        yield 'day against string' => [$day, $string, true];
+        yield 'string against day' => [$string, $day, true];
+        yield 'day against timestamp' => [$day, $date, false];
+        yield 'timestamp against day' => [$date, $day, false];
         yield 'untyped array against list' => [$array, new ContractType(TypeKind::List, items: $integer), true];
         yield 'map against untyped array' => [new ContractType(TypeKind::Map, items: $integer), $array, true];
         yield 'list against map' => [new ContractType(TypeKind::List, items: $integer), new ContractType(TypeKind::Map, items: $integer), false];
@@ -72,6 +77,9 @@ final class TypeCompatibilityTest extends TestCase
         $object = new ContractType(TypeKind::Object);
         $array = new ContractType(TypeKind::Array);
 
+        self::assertTrue(TypeCompatibility::accepts(new ContractType(TypeKind::DateTime), new ContractType(TypeKind::Date)));
+        self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::Date), new ContractType(TypeKind::DateTime)));
+        self::assertFalse(TypeCompatibility::accepts(new ContractType(TypeKind::DateTime), new ContractType(TypeKind::Integer)));
         self::assertTrue(TypeCompatibility::accepts($number, $integer));
         self::assertFalse(TypeCompatibility::accepts($integer, $number));
         self::assertTrue(TypeCompatibility::accepts($array, $object));

@@ -831,6 +831,34 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function specCheckAcceptsAGeneratedUnionOfADayAndATimestamp(): void
+    {
+        $either = ['oneOf' => [['type' => 'string', 'format' => 'date'], ['type' => 'string', 'format' => 'date-time']]];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Moments', 'version' => '1'],
+            'servers' => [['url' => 'https://moments.example.com']],
+            'paths' => ['/moments' => ['post' => ['tags' => ['moments'], 'operationId' => 'createMoment',
+                'parameters' => [['name' => 'at', 'in' => 'query', 'required' => true, 'schema' => $either]],
+                'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => $either]]],
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => $either]]]],
+            ]]],
+        ];
+        $namespace = 'Generated\\Moments'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Moments'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\MomentsResourceApi';
+
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'moments'), (new SpecReader())->read($spec));
+
+        // The generator writes the timestamp for both, so a request never sends the day the spec also allows.
+        self::assertSame([
+            'info union-member-missing: MomentsResourceApi::createMoment: the spec allows date, the client has no type for it',
+            'info union-member-missing: MomentsResourceApi::createMoment: the spec allows date, the client has no type for it',
+        ], array_map(static fn (Finding $finding): string => $finding->severity->value.' '.$finding->code.': '.$finding->message, $findings));
+    }
+
+    #[Test]
     public function specCheckAcceptsAGeneratedDate(): void
     {
         $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));

@@ -161,7 +161,11 @@ final readonly class SpecNormalizer
             'integer' => new ContractType(TypeKind::Integer),
             'number' => new ContractType(TypeKind::Number),
             'boolean' => new ContractType(TypeKind::Boolean),
-            'string' => new ContractType('date-time' === ($schema['format'] ?? null) || 'date' === ($schema['format'] ?? null) ? TypeKind::DateTime : TypeKind::String),
+            'string' => new ContractType(match ($schema['format'] ?? null) {
+                'date-time' => TypeKind::DateTime,
+                'date' => TypeKind::Date,
+                default => TypeKind::String,
+            }),
             'array' => new ContractType(TypeKind::List, items: $this->type(is_array($schema['items'] ?? null) ? $schema['items'] : [], $depth + 1)),
             'object' => $this->object($schema, $depth),
             default => new ContractType(TypeKind::Mixed),
