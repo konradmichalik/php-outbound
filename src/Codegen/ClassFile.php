@@ -15,14 +15,19 @@ namespace KonradMichalik\Outbound\Codegen;
 
 use KonradMichalik\Outbound\Enum\QueryStyle;
 
+use function array_filter;
 use function array_map;
 use function array_unique;
 use function array_values;
 use function implode;
 use function in_array;
+use function ltrim;
 use function mb_scrub;
+use function preg_match;
 use function preg_match_all;
 use function preg_replace;
+use function preg_split;
+use function rtrim;
 use function sort;
 use function sprintf;
 use function str_contains;
@@ -46,8 +51,6 @@ use function var_export;
  */
 final class ClassFile
 {
-    public const GENERATE = 'outbound:generate';
-
     /**
      * Text from a spec is untrusted: it must not be able to close the comment it is placed in.
      * Invalid UTF-8 is replaced, control characters other than tab and newline and the
@@ -57,7 +60,7 @@ final class ClassFile
     {
         $text = (string) preg_replace('/(?![\t\n])\p{Cc}|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', mb_scrub(str_replace("\r", '', $text)));
 
-        return trim(str_replace('*/', '*\\/', $text));
+        return trim((string) preg_replace('/^@/m', '\\\\@', str_replace('*/', '*\\/', $text)));
     }
 
     /**
@@ -69,20 +72,35 @@ final class ClassFile
     }
 
     /**
-     * @param list<array{name: string, type: string, doc: ?string, optional: bool}> $properties
-     * @param list<string>                                                          $implements
+     * The first paragraph of a longer text, on one line; null where there is no text.
      */
-    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, string $command = self::GENERATE, array $implements = []): string
+    public static function firstParagraph(?string $text): ?string
+    {
+        if (null === $text) {
+            return null;
+        }
+        $paragraphs = preg_split('/\n[ \t]*\n/', self::docText($text), 2);
+        $line = self::docLine(false === $paragraphs ? '' : $paragraphs[0]);
+
+        return '' === $line ? null : $line;
+    }
+
+    /**
+     * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string}> $properties
+     * @param list<string>                                                                                 $implements
+     */
+    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, array $implements = []): string
     {
         usort($properties, static fn (array $a, array $b): int => (int) $a['optional'] <=> (int) $b['optional']);
         $docs = [];
         $parameters = [];
         foreach ($properties as $property) {
             $type = self::parameterType($property['type'], $property['optional']);
-            if (null !== $property['doc']) {
+            $text = self::firstParagraph($property['description'] ?? null);
+            if (null !== $property['doc'] || null !== $text) {
                 // Valinor maps by the PHPDoc type, which has to admit the null of a nullable parameter.
-                $doc = self::docType($property['doc'], $type);
-                $docs[] = sprintf('     * @param %s $%s', $doc, $property['name']);
+                $doc = self::docType($property['doc'] ?? ltrim($property['type'], '?'), $type);
+                $docs[] = rtrim(sprintf('     * @param %s $%s %s', $doc, $property['name'], $text ?? ''));
             }
             $parameters[] = sprintf('        public %s $%s%s,', $type, $property['name'], $property['optional'] ? ' = null' : '');
         }
@@ -95,7 +113,7 @@ final class ClassFile
             [] !== $implements ? ' implements '.implode(', ', $implements) : '',
             $docBlock,
             implode("\n", $parameters),
-        ), [], $command);
+        ));
     }
 
     public static function contract(string $namespace, string $class): string
@@ -128,14 +146,16 @@ final class ClassFile
     /**
      * @param list<string> $values
      */
-    public static function enum(string $namespace, string $class, array $values): string
+    public static function enum(string $namespace, string $class, array $values, ?string $description = null): string
     {
         $cases = [];
         foreach (Names::enumCases($values) as $index => $case) {
             $cases[] = sprintf('    case %s = %s;', $case, var_export($values[$index], true));
         }
 
-        return self::file($namespace, sprintf("enum %s: string\n{\n%s\n}\n", $class, implode("\n", $cases)));
+        $text = self::firstParagraph($description);
+
+        return self::file($namespace, sprintf("%senum %s: string\n{\n%s\n}\n", null === $text ? '' : "/**\n * ".$text."\n */\n", $class, implode("\n", $cases)));
     }
 
     /**
@@ -146,6 +166,7 @@ final class ClassFile
      */
     public static function withAttributes(string $namespace, string $body, array $uses, string ...$declared): string
     {
+        $uses = array_values(array_filter($uses, static fn (string $use): bool => 1 === preg_match('/\b'.substr($use, (int) strrpos('\\'.$use, '\\')).'\b/', $body)));
         $taken = array_map(strtolower(...), [...$declared, ...array_map(static fn (string $use): string => substr($use, (int) strrpos('\\'.$use, '\\')), $uses)]);
         preg_match_all('/#\[Outbound\\\\(\w+)/', $body, $matches);
         foreach (array_unique($matches[1]) as $name) {
@@ -169,11 +190,11 @@ final class ClassFile
     /**
      * @param list<string> $uses
      */
-    private static function file(string $namespace, string $body, array $uses = [], string $command = self::GENERATE): string
+    private static function file(string $namespace, string $body, array $uses = []): string
     {
         $imports = [] !== $uses ? implode("\n", array_map(static fn (string $use): string => 'use '.$use.';', $uses))."\n\n" : '';
 
-        return sprintf("<?php\n\ndeclare(strict_types=1);\n\n/**\n * @generated by %s\n */\n\nnamespace %s;\n\n%s%s", $command, $namespace, $imports, $body);
+        return sprintf("<?php\n\ndeclare(strict_types=1);\n\n/**\n * @generated by outbound\n */\n\nnamespace %s;\n\n%s%s", $namespace, $imports, $body);
     }
 
     private static function docType(string $doc, string $type): string

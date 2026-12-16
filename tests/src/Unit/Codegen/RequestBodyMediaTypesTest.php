@@ -71,7 +71,7 @@ final class RequestBodyMediaTypesTest extends TestCase
         ];
         $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things');
 
-        self::assertStringContainsString('string $body, #[Body(format: BodyFormat::Raw, contentType: \'application/zip\')] string $body2', $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("string \$body,\n        #[Body(format: BodyFormat::Raw, contentType: 'application/zip')] string \$body2", $files['Api/DefaultApi.php']);
     }
 
     #[Test]

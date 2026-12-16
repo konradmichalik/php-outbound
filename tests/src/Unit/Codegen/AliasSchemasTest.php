@@ -73,7 +73,7 @@ final class AliasSchemasTest extends TestCase
         $ref = ['$ref' => '#/components/schemas/Longitude'];
         $files = self::generate(['parameters' => [['name' => 'lon', 'in' => 'query', 'schema' => $ref], ['name' => 'lat', 'in' => 'query', 'schema' => $ref]], 'responses' => ['204' => ['description' => 'ok']]]);
 
-        self::assertStringContainsString('?float $lon = null, #[Query] ?float $lat = null', $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("?float \$lon = null,\n        #[Query] ?float \$lat = null", $files['Api/DefaultApi.php']);
     }
 
     #[Test]

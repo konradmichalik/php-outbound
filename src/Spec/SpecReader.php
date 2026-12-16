@@ -76,7 +76,7 @@ final class SpecReader
             $schemas[$name] = self::stringKeys($schema);
         }
 
-        return new SpecContract($title, $this->serverUrls($spec), $schemas, $securitySchemes, $operations);
+        return new SpecContract($title, $this->serverUrls($spec), $schemas, $securitySchemes, $operations, self::tagDescriptions($spec));
     }
 
     /**
@@ -189,11 +189,29 @@ final class SpecReader
                     $pointer,
                     SecurityRequirements::read($security = $operation['security'] ?? $spec['security'] ?? null),
                     SecurityRequirements::optional($security),
+                    is_string($operation['description'] ?? null) ? $operation['description'] : null,
                 );
             }
         }
 
         return $operations;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function tagDescriptions(array $spec): array
+    {
+        $descriptions = [];
+        foreach ((array) ($spec['tags'] ?? []) as $tag) {
+            if (is_array($tag) && is_string($tag['name'] ?? null) && is_string($tag['description'] ?? null)) {
+                $descriptions[$tag['name']] = $tag['description'];
+            }
+        }
+
+        return $descriptions;
     }
 
     /**

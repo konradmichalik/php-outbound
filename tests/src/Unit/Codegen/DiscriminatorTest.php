@@ -140,7 +140,7 @@ final class DiscriminatorTest extends TestCase
         $owner = ['type' => 'object', 'properties' => ['pet' => ['$ref' => '#/components/schemas/Pet'], 'shape' => ['$ref' => '#/components/schemas/Shape']]];
         $api = self::generate(self::petSpec(['propertyName' => 'petType'], [], true, [], ['Shape' => $shape, 'Owner' => $owner]))['Api/PetsResourceApi.php'];
 
-        self::assertStringContainsString("    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]\n    #[Infer(Shape::class, [ShapeResolver::class, 'resolve'])]\n    #[Get('/pet')]", $api);
+        self::assertStringContainsString("    #[Get('/pet')]\n    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]\n    #[Infer(Shape::class, [ShapeResolver::class, 'resolve'])]", $api);
         self::assertStringContainsString('use Generated\\Pets\\Dto\\Shape;', $api);
         self::assertStringContainsString('use Generated\\Pets\\Dto\\ShapeResolver;', $api);
     }

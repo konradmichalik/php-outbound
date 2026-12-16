@@ -87,7 +87,7 @@ final class OperationSecurityTest extends TestCase
         $files = self::generate(['a' => null, 'b' => null, 'c' => [['key' => []]]], [['bearer' => []]]);
 
         self::assertStringContainsString('Auth\Bearer', $files['Api/ThingsApi.php']);
-        self::assertStringContainsString("#[Auth\ApiKey(name: 'X-Key', value: new \KonradMichalik\Outbound\Value\Secret('things.key'))]\n    #[Get('/c')]", $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("#[Get('/c')]\n    #[Auth\ApiKey(name: 'X-Key', value: new \KonradMichalik\Outbound\Value\Secret('things.key'))]", $files['Api/DefaultApi.php']);
         self::assertStringNotContainsString('use KonradMichalik\Outbound\Value\Secret;', $files['Api/DefaultApi.php']);
     }
 
@@ -107,7 +107,7 @@ final class OperationSecurityTest extends TestCase
     {
         $files = self::generate(['a' => [['bearer' => []]], 'b' => [['bearer' => []]], 'c' => []]);
 
-        self::assertStringContainsString("    #[Auth\None]\n    #[Get('/c')]", $files['Api/DefaultApi.php']);
+        self::assertStringContainsString("    #[Get('/c')]\n    #[Auth\None]", $files['Api/DefaultApi.php']);
         self::assertStringContainsString('use KonradMichalik\Outbound\Attribute\Auth;', $files['Api/DefaultApi.php']);
         self::assertStringNotContainsString('Requires', $files['Api/DefaultApi.php']);
     }

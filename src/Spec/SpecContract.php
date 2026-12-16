@@ -31,6 +31,7 @@ final readonly class SpecContract
      * @param array<array-key, array<string, mixed>> $schemas
      * @param array<array-key, SpecSecurityScheme>   $securitySchemes
      * @param list<SpecOperation>                    $operations
+     * @param array<string, string>                  $tagDescriptions
      */
     public function __construct(
         public ?string $title,
@@ -38,5 +39,6 @@ final readonly class SpecContract
         public array $schemas,
         public array $securitySchemes,
         public array $operations,
+        public array $tagDescriptions = [],
     ) {}
 }
