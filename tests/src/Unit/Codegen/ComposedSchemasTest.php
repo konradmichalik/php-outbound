@@ -243,24 +243,6 @@ final class ComposedSchemasTest extends TestCase
         self::assertStringContainsString('The variants of the response name the key "a-b" differently, map it by hand.', $api);
     }
 
-    /**
-     * @param array<string, mixed> $operation
-     *
-     * @return array<string, string>
-     */
-    private static function generate(array $operation): array
-    {
-        $spec = [
-            'openapi' => '3.0.3',
-            'info' => ['title' => 'Things', 'version' => '1'],
-            'servers' => [['url' => 'https://things.example.com']],
-            'paths' => ['/things' => ['get' => ['operationId' => 'listThings'] + $operation]],
-            'components' => ['schemas' => self::SCHEMAS],
-        ];
-
-        return (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things');
-    }
-
     #[Test]
     public function aCycleThatLosesARenameIsNamedInTheMethodDocBlock(): void
     {
@@ -280,5 +262,23 @@ final class ComposedSchemasTest extends TestCase
         $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Trees', 'Trees')['Api/DefaultApi.php'];
 
         self::assertSame(2, substr_count($api, 'The schema "Node" refers to itself, its renamed keys are mapped on the first level only, map the deeper levels by hand.'));
+    }
+
+    /**
+     * @param array<string, mixed> $operation
+     *
+     * @return array<string, string>
+     */
+    private static function generate(array $operation): array
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Things', 'version' => '1'],
+            'servers' => [['url' => 'https://things.example.com']],
+            'paths' => ['/things' => ['get' => ['operationId' => 'listThings'] + $operation]],
+            'components' => ['schemas' => self::SCHEMAS],
+        ];
+
+        return (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things');
     }
 }

@@ -109,9 +109,15 @@ final class ResponseKeysTest extends TestCase
             'Node' => ['type' => 'object', 'properties' => ['a-b' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]]],
             'Tree' => ['type' => 'object', 'properties' => ['name' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Tree']]]],
             'Flat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+            'Deep' => ['type' => 'object', 'properties' => ['detail' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]], 'child' => ['$ref' => '#/components/schemas/Deep']]],
+            'Either' => ['oneOf' => [['$ref' => '#/components/schemas/Flat'], ['type' => 'object', 'properties' => ['next' => ['$ref' => '#/components/schemas/Either']]]]],
+            'Numbered' => ['type' => 'object', 'properties' => ['123' => self::STRING, 'child' => ['$ref' => '#/components/schemas/Numbered']]],
         ]);
 
         self::assertSame(['Node'], $keys->cycles(['$ref' => '#/components/schemas/Node']));
+        self::assertSame(['Deep'], $keys->cycles(['$ref' => '#/components/schemas/Deep']));
+        self::assertSame(['Either'], $keys->cycles(['$ref' => '#/components/schemas/Either']));
+        self::assertSame(['Numbered'], $keys->cycles(['$ref' => '#/components/schemas/Numbered']));
         self::assertSame(['Node'], $keys->cycles(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]));
         self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Tree']));
         self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Flat']));

@@ -44,12 +44,14 @@ final readonly class ResponseKeys
      * @param array<array<string, mixed>> $schemas the component schemas by name
      * @param ArrayObject<string, true>   $clashes the paths `clashes()` collects while the walk runs
      * @param ArrayObject<string, true>   $cycles  the components `cycles()` collects while the walk runs
+     * @param bool                        $probe   set for the walk that looks below a cycle, which does not look again
      */
     public function __construct(
         private array $schemas,
         private bool $request = false,
         private ArrayObject $clashes = new ArrayObject(),
         private ArrayObject $cycles = new ArrayObject(),
+        private bool $probe = false,
     ) {}
 
     /**
@@ -165,7 +167,7 @@ final readonly class ResponseKeys
         if (!in_array($name, $seen, true)) {
             return $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false);
         }
-        if ($this->renamesOwn($this->schemas[$name])) {
+        if (!$this->probe && $this->loses($name)) {
             $this->cycles[$name] = true;
         }
 
@@ -209,18 +211,11 @@ final readonly class ResponseKeys
     }
 
     /**
-     * @param array<mixed> $schema
+     * Whether anything below the component is renamed, which a path of this walk cannot reach through its own cycle.
      */
-    private function renamesOwn(array $schema): bool
+    private function loses(string $name): bool
     {
-        $schema = $this->flattened($schema);
-        foreach (PropertyNames::of($schema) as $key => $name) {
-            if ($key !== $name && $this->nameable($key)) {
-                return true;
-            }
-        }
-
-        return false;
+        return [] !== (new self($this->schemas, $this->request, probe: true))->renamed($this->schemas[$name], '', [$name], false);
     }
 
     /**
