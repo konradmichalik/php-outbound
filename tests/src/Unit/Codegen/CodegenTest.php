@@ -622,7 +622,7 @@ final class CodegenTest extends TestCase
         self::assertStringContainsString('@param array<string, string>|null $extra', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetOwner $owner = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetState $state = null,', $files['Dto/Pet.php']);
-        self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);
+        self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\n/**\n * Declared in the spec at schema `Pet`, property `state`.\n */\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\nenum Level: string\n{\n    case Low = 'low';\n    case High = 'high';\n}", $files['Dto/Level.php']);
     }
 

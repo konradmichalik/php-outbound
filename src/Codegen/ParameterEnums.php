@@ -16,9 +16,12 @@ namespace KonradMichalik\Outbound\Codegen;
 use KonradMichalik\Outbound\Spec\{SpecOperation, SpecParameter};
 
 use function array_key_exists;
+use function array_unique;
 use function in_array;
 use function is_array;
 use function json_encode;
+use function sort;
+use function strtoupper;
 
 /**
  * ParameterEnums.
@@ -34,6 +37,9 @@ final class ParameterEnums
     /** @var array<string, string|false> parameter class name => the values it stands for, or false when they differ */
     private array $values = [];
 
+    /** @var array<string, list<string>> parameter class name => the operations that declare an enum of that name, as `GET /path` */
+    private array $operations = [];
+
     /**
      * @param list<SpecOperation> $operations
      * @param list<string>        $taken      names of the classes that exist already
@@ -47,6 +53,7 @@ final class ParameterEnums
                     continue;
                 }
                 $name = Names::className($parameter->name);
+                $this->operations[$name][] = strtoupper($operation->method).' '.$operation->path;
                 $this->values[$name] = !array_key_exists($name, $this->values) || $this->values[$name] === $values ? $values : false;
             }
         }
@@ -57,10 +64,23 @@ final class ParameterEnums
      */
     public function context(string $operation, SpecParameter $parameter): string
     {
-        $name = Names::className($parameter->name);
-        $shared = null !== self::values($parameter->schema) && false !== $this->values[$name] && !in_array($name, $this->taken, true);
+        return $this->isShared($parameter) ? Names::className($parameter->name) : $operation.Names::studly($parameter->name);
+    }
 
-        return $shared ? $name : $operation.Names::studly($parameter->name);
+    /**
+     * The operations that declare the enum of a parameter, as `GET /path`: all that share it, or just the one.
+     *
+     * @return list<string>
+     */
+    public function declaredBy(SpecOperation $operation, SpecParameter $parameter): array
+    {
+        if (!$this->isShared($parameter)) {
+            return [strtoupper($operation->method).' '.$operation->path];
+        }
+        $operations = array_unique($this->operations[Names::className($parameter->name)]);
+        sort($operations);
+
+        return $operations;
     }
 
     /**
@@ -69,6 +89,13 @@ final class ParameterEnums
     public static function isList(array $schema): bool
     {
         return null !== self::values($schema) && 'array' === SchemaType::of($schema)->name;
+    }
+
+    private function isShared(SpecParameter $parameter): bool
+    {
+        $name = Names::className($parameter->name);
+
+        return null !== self::values($parameter->schema) && false !== $this->values[$name] && !in_array($name, $this->taken, true);
     }
 
     /**

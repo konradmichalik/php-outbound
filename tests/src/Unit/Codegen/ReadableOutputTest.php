@@ -111,7 +111,7 @@ final class ReadableOutputTest extends TestCase
         self::assertStringContainsString("     * @param list<string>|null \$tags Free labels.\n", $files['Dto/Thing.php']);
         self::assertStringNotContainsString('$plain Dis', $files['Dto/Thing.php']);
         self::assertStringNotContainsString('@param string|null $plain', $files['Dto/Thing.php']);
-        self::assertStringContainsString("/**\n * Lifecycle state.\n */\nenum ThingStatus", $files['Dto/ThingStatus.php']);
+        self::assertStringContainsString("/**\n * Lifecycle state.\n *\n * Declared in the spec at schema `Thing`, property `status`.\n */\nenum ThingStatus", $files['Dto/ThingStatus.php']);
         self::assertStringContainsString("/**\n * Kinds of things.\n */\nenum Kind", $files['Dto/Kind.php']);
         self::assertStringNotContainsString('*/', substr($files['Dto/Mode.php'], (int) strpos($files['Dto/Mode.php'], 'namespace')));
     }

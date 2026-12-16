@@ -89,7 +89,7 @@ final class ClassFile
      * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string}> $properties
      * @param list<string>                                                                                 $implements
      */
-    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, array $implements = []): string
+    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, array $implements = [], ?string $origin = null): string
     {
         usort($properties, static fn (array $a, array $b): int => (int) $a['optional'] <=> (int) $b['optional']);
         $docs = [];
@@ -108,7 +108,7 @@ final class ClassFile
 
         return self::file($namespace, sprintf(
             "%sfinal readonly class %s%s\n{\n%s    public function __construct(\n%s\n    ) {}\n}\n",
-            null !== $description ? '/**'."\n".' * '.str_replace("\n", "\n * ", self::docText($description))."\n */\n" : '',
+            self::classDoc(null === $description ? null : self::docText($description), $origin),
             $class,
             [] !== $implements ? ' implements '.implode(', ', $implements) : '',
             $docBlock,
@@ -146,16 +146,14 @@ final class ClassFile
     /**
      * @param list<string> $values
      */
-    public static function enum(string $namespace, string $class, array $values, ?string $description = null): string
+    public static function enum(string $namespace, string $class, array $values, ?string $description = null, ?string $origin = null): string
     {
         $cases = [];
         foreach (Names::enumCases($values) as $index => $case) {
             $cases[] = sprintf('    case %s = %s;', $case, var_export($values[$index], true));
         }
 
-        $text = self::firstParagraph($description);
-
-        return self::file($namespace, sprintf("%senum %s: string\n{\n%s\n}\n", null === $text ? '' : "/**\n * ".$text."\n */\n", $class, implode("\n", $cases)));
+        return self::file($namespace, sprintf("%senum %s: string\n{\n%s\n}\n", self::classDoc(self::firstParagraph($description), $origin), $class, implode("\n", $cases)));
     }
 
     /**
@@ -185,6 +183,23 @@ final class ClassFile
         sort($uses);
 
         return self::file($namespace, $body, $uses);
+    }
+
+    /**
+     * The docblock of a DTO or enum: its description, then where in the spec a type the generator named itself is declared.
+     *
+     * @param ?string $text   already safe for a comment
+     * @param ?string $origin where the spec declares it, for example "`GET /pet`, request body"
+     */
+    private static function classDoc(?string $text, ?string $origin): string
+    {
+        $paragraphs = array_filter([$text, null === $origin ? null : 'Declared in the spec at '.self::docLine($origin).'.'], static fn (?string $paragraph): bool => null !== $paragraph);
+        if ([] === $paragraphs) {
+            return '';
+        }
+        $lines = array_map(static fn (string $line): string => '' === $line ? ' *' : ' * '.$line, explode("\n", implode("\n\n", $paragraphs)));
+
+        return "/**\n".implode("\n", $lines)."\n */\n";
     }
 
     /**
