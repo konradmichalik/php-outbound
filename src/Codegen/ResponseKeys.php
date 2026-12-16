@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use ArrayObject;
+
 use function array_keys;
 use function array_map;
 use function implode;
@@ -40,11 +42,53 @@ final readonly class ResponseKeys
 {
     /**
      * @param array<array<string, mixed>> $schemas the component schemas by name
+     * @param ArrayObject<string, true>   $clashes the paths `clashes()` collects while the walk runs
+     * @param ArrayObject<string, true>   $cycles  the components `cycles()` collects while the walk runs
+     * @param bool                        $probe   set for the walk that looks below a cycle, which does not look again
      */
     public function __construct(
         private array $schemas,
         private bool $request = false,
+        private ArrayObject $clashes = new ArrayObject(),
+        private ArrayObject $cycles = new ArrayObject(),
+        private bool $probe = false,
     ) {}
+
+    /**
+     * The components that refer to themselves and rename a key. A path cannot name the levels below the first one, so
+     * the rename is only made there.
+     *
+     * @param ?array<mixed> $schema the schema of the success response or request body
+     *
+     * @return list<string>
+     */
+    public function cycles(?array $schema): array
+    {
+        $this->cycles->exchangeArray([]);
+        if (null !== $schema) {
+            $this->renamed($schema, '', [], true);
+        }
+
+        return array_keys($this->cycles->getArrayCopy());
+    }
+
+    /**
+     * The paths at which variants of a `oneOf` or `anyOf` rename a key to different property names. A key maps to
+     * one property name, so only the first variant is served there.
+     *
+     * @param ?array<mixed> $schema the schema of the success response
+     *
+     * @return list<string>
+     */
+    public function clashes(?array $schema): array
+    {
+        $this->clashes->exchangeArray([]);
+        if (null !== $schema) {
+            $this->renamed($schema, '', [], true);
+        }
+
+        return array_keys($this->clashes->getArrayCopy());
+    }
 
     /**
      * @param ?array<mixed> $schema the schema of the success response
@@ -96,9 +140,7 @@ final readonly class ResponseKeys
             return $this->variants($variants, $prefix, $seen);
         }
         if (is_string($schema['$ref'] ?? null)) {
-            $name = substr($schema['$ref'], (int) strrpos($schema['$ref'], '/') + 1);
-
-            return isset($this->schemas[$name]) && !in_array($name, $seen, true) ? $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false) : [];
+            return $this->reference($schema['$ref'], $prefix, $seen);
         }
         $renamed = [];
         foreach (['items', 'additionalProperties'] as $member) {
@@ -109,6 +151,27 @@ final readonly class ResponseKeys
 
         // An inline object with additionalProperties is generated as an array, whose keys are data and no properties.
         return $inline && is_array($schema['additionalProperties'] ?? null) ? $renamed : $renamed + $this->properties($schema, $prefix, $seen);
+    }
+
+    /**
+     * @param list<string> $seen
+     *
+     * @return array<string, string>
+     */
+    private function reference(string $reference, string $prefix, array $seen): array
+    {
+        $name = substr($reference, (int) strrpos($reference, '/') + 1);
+        if (!isset($this->schemas[$name])) {
+            return [];
+        }
+        if (!in_array($name, $seen, true)) {
+            return $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false);
+        }
+        if (!$this->probe && $this->loses($name)) {
+            $this->cycles[$name] = true;
+        }
+
+        return [];
     }
 
     /**
@@ -135,10 +198,24 @@ final readonly class ResponseKeys
     {
         $renamed = [];
         foreach ($variants as $variant) {
-            $renamed += is_array($variant) ? $this->renamed($variant, $prefix, $seen, true) : [];
+            $own = is_array($variant) ? $this->renamed($variant, $prefix, $seen, true) : [];
+            foreach ($own as $path => $name) {
+                if (isset($renamed[$path]) && $renamed[$path] !== $name) {
+                    $this->clashes[$path] = true;
+                }
+            }
+            $renamed += $own;
         }
 
         return $renamed;
+    }
+
+    /**
+     * Whether anything below the component is renamed, which a path of this walk cannot reach through its own cycle.
+     */
+    private function loses(string $name): bool
+    {
+        return [] !== (new self($this->schemas, $this->request, probe: true))->renamed($this->schemas[$name], '', [$name], false);
     }
 
     /**

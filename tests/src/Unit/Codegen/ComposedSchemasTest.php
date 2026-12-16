@@ -224,6 +224,46 @@ final class ComposedSchemasTest extends TestCase
         self::assertSame([1, 2], array_keys((array) $merged['properties']));
     }
 
+    #[Test]
+    public function aClashOfVariantKeysIsNamedInTheMethodDocBlock(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Pets', 'version' => '1'],
+            'servers' => [['url' => 'https://pets.example.com']],
+            'paths' => ['/pet' => ['get' => ['operationId' => 'getPet', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['$ref' => '#/components/schemas/Dog']]]]]]]]]],
+            'components' => ['schemas' => [
+                'Cat' => ['type' => 'object', 'properties' => ['a-b' => ['type' => 'string']]],
+                'Dog' => ['type' => 'object', 'properties' => ['a_b' => ['type' => 'string'], 'a-b' => ['type' => 'string']]],
+            ]],
+        ];
+
+        $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Clash', 'Pets')['Api/DefaultApi.php'];
+
+        self::assertStringContainsString('The variants of the response name the key "a-b" differently, map it by hand.', $api);
+    }
+
+    #[Test]
+    public function aCycleThatLosesARenameIsNamedInTheMethodDocBlock(): void
+    {
+        $node = ['$ref' => '#/components/schemas/Node'];
+        $json = static fn (array $schema): array => ['application/json' => ['schema' => $schema]];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Trees', 'version' => '1'],
+            'servers' => [['url' => 'https://trees.example.com']],
+            'paths' => ['/tree' => [
+                'get' => ['operationId' => 'getTree', 'responses' => ['200' => ['description' => 'ok', 'content' => $json($node)]]],
+                'post' => ['operationId' => 'addTree', 'requestBody' => ['content' => $json($node)], 'responses' => ['204' => ['description' => 'ok']]],
+            ]],
+            'components' => ['schemas' => ['Node' => ['type' => 'object', 'properties' => ['a-b' => ['type' => 'string'], 'children' => ['type' => 'array', 'items' => $node]]]]],
+        ];
+
+        $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Trees', 'Trees')['Api/DefaultApi.php'];
+
+        self::assertSame(2, substr_count($api, 'The schema "Node" refers to itself, its renamed keys are mapped on the first level only, map the deeper levels by hand.'));
+    }
+
     /**
      * @param array<string, mixed> $operation
      *

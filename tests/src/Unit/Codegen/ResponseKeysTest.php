@@ -101,4 +101,43 @@ final class ResponseKeysTest extends TestCase
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['allOf' => [['$ref' => '#/components/schemas/Comune'], ['type' => 'object', 'properties' => ['id' => self::STRING]]]]));
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['oneOf' => [['$ref' => '#/components/schemas/Comune'], self::STRING]]));
     }
+
+    #[Test]
+    public function aCycleThatLosesARenameIsReported(): void
+    {
+        $keys = new ResponseKeys([
+            'Node' => ['type' => 'object', 'properties' => ['a-b' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]]],
+            'Tree' => ['type' => 'object', 'properties' => ['name' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Tree']]]],
+            'Flat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+            'Deep' => ['type' => 'object', 'properties' => ['detail' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]], 'child' => ['$ref' => '#/components/schemas/Deep']]],
+            'Either' => ['oneOf' => [['$ref' => '#/components/schemas/Flat'], ['type' => 'object', 'properties' => ['next' => ['$ref' => '#/components/schemas/Either']]]]],
+            'Numbered' => ['type' => 'object', 'properties' => ['123' => self::STRING, 'child' => ['$ref' => '#/components/schemas/Numbered']]],
+        ]);
+
+        self::assertSame(['Node'], $keys->cycles(['$ref' => '#/components/schemas/Node']));
+        self::assertSame(['Deep'], $keys->cycles(['$ref' => '#/components/schemas/Deep']));
+        self::assertSame(['Either'], $keys->cycles(['$ref' => '#/components/schemas/Either']));
+        self::assertSame(['Numbered'], $keys->cycles(['$ref' => '#/components/schemas/Numbered']));
+        self::assertSame(['Node'], $keys->cycles(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]));
+        self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Tree']));
+        self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Flat']));
+        self::assertSame([], $keys->cycles(null));
+    }
+
+    #[Test]
+    public function variantsThatRenameOnePathDifferentlyAreReported(): void
+    {
+        $keys = new ResponseKeys([
+            'Cat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+            'Dog' => ['type' => 'object', 'properties' => ['a_b' => self::STRING, 'a-b' => self::STRING]],
+            'Cow' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+        ]);
+        $either = static fn (string ...$names): array => ['oneOf' => array_map(static fn (string $name): array => ['$ref' => '#/components/schemas/'.$name], $names)];
+
+        self::assertSame(['a-b'], $keys->clashes($either('Cat', 'Dog')));
+        self::assertSame(['*.a-b'], $keys->clashes(['type' => 'array', 'items' => $either('Cat', 'Dog')]));
+        self::assertSame([], $keys->clashes($either('Cat', 'Cow')));
+        self::assertSame([], $keys->clashes(null));
+        self::assertSame([], $keys->clashes(['$ref' => '#/components/schemas/Dog']));
+    }
 }

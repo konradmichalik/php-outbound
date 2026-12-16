@@ -395,6 +395,19 @@ final class ObjectRulesTest extends TestCase
     }
 
     #[Test]
+    public function aFindingOfAMergedAllOfPointsAtTheMemberThatDeclaresTheProperty(): void
+    {
+        $dto = self::dto([self::property('id', TypeKind::String, true), self::property('name', TypeKind::Integer, true)]);
+        $schemas = ['Base' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer']]]];
+        $schema = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'required' => ['name', 'extra'], 'properties' => ['name' => ['type' => 'string'], 'extra' => ['type' => 'string']]]]];
+
+        $findings = $this->check(Direction::Response, $dto, $schema, schemas: $schemas);
+
+        self::assertSame(['property-type', 'property-type', 'new-property'], $this->codes($findings));
+        self::assertSame(['#/components/schemas/Base/properties/id', '#/s/allOf/1/properties/name', '#/s/allOf/1/properties/extra'], array_map(static fn (Finding $finding): ?string => $finding->specPointer, $findings));
+    }
+
+    #[Test]
     public function aComposedSchemaIsNotFollowed(): void
     {
         self::assertSame([], $this->check(Direction::Response, self::dto([self::property('x', TypeKind::String, true)]), ['oneOf' => [self::PET]]));
