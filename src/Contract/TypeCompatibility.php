@@ -37,6 +37,9 @@ final class TypeCompatibility
 {
     private const COLLECTIONS = [TypeKind::List, TypeKind::Map, TypeKind::Array];
 
+    /** Kinds that travel as a plain string. */
+    private const STRINGS = [TypeKind::Enum, TypeKind::DateTime, TypeKind::Date];
+
     /**
      * A value the client sends is what the spec expects.
      */
@@ -50,7 +53,7 @@ final class TypeCompatibility
      */
     public static function accepts(ContractType $client, ContractType $spec): bool
     {
-        return self::fits($spec, $client);
+        return self::fits($spec, $client, true);
     }
 
     /**
@@ -61,20 +64,22 @@ final class TypeCompatibility
         return $client->kind === $spec->kind || self::integerEnum($client, $spec);
     }
 
-    private static function fits(ContractType $sent, ContractType $received): bool
+    private static function fits(ContractType $sent, ContractType $received, bool $response = false): bool
     {
         $a = $sent->kind;
         $b = $received->kind;
 
         return match (true) {
+            // A timestamp the client reads takes a day, while a day would drop the time of a timestamp.
+            $response && TypeKind::Date === $a && TypeKind::DateTime === $b => true,
             TypeKind::Mixed === $a, TypeKind::Mixed === $b, TypeKind::Union === $a, TypeKind::Union === $b => true,
-            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received),
+            in_array($a, self::COLLECTIONS, true) && in_array($b, self::COLLECTIONS, true) => self::collections($sent, $received, $response),
             $a === $b => true,
             TypeKind::Integer === $a && TypeKind::Number === $b => true,
             TypeKind::Array === $a && TypeKind::Object === $b, TypeKind::Object === $a && TypeKind::Array === $b => true,
             self::integerEnum($sent, $received), self::integerEnum($received, $sent) => true,
-            default => (TypeKind::String === $a && in_array($b, [TypeKind::Enum, TypeKind::DateTime], true))
-                || (TypeKind::String === $b && in_array($a, [TypeKind::Enum, TypeKind::DateTime], true)),
+            default => (TypeKind::String === $a && in_array($b, self::STRINGS, true))
+                || (TypeKind::String === $b && in_array($a, self::STRINGS, true)),
         };
     }
 
@@ -87,7 +92,7 @@ final class TypeCompatibility
             && 'int' === (string) (new ReflectionEnum($enum->class))->getBackingType();
     }
 
-    private static function collections(ContractType $sent, ContractType $received): bool
+    private static function collections(ContractType $sent, ContractType $received, bool $response): bool
     {
         if (TypeKind::Array === $sent->kind || TypeKind::Array === $received->kind) {
             return true;
@@ -96,6 +101,6 @@ final class TypeCompatibility
             return false;
         }
 
-        return null === $sent->items || null === $received->items || self::fits($sent->items, $received->items);
+        return null === $sent->items || null === $received->items || self::fits($sent->items, $received->items, $response);
     }
 }

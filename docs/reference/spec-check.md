@@ -85,6 +85,8 @@ Only the connection's own interfaces count. Spec servers on a path or operation,
 
 Header parameters named `Accept`, `Content-Type` or `Authorization` are left out of the spec, as OpenAPI says, so a client parameter of that name is `unknown-parameter`.
 
+A day and a timestamp are different kinds: `Value\Date` pairs with `format: date`, `\DateTimeInterface` with `format: date-time`, and either one fits a plain `string`. A `\DateTimeInterface` may read a `format: date` response. A connection whose `dateFormat` writes a day only, such as `'Y-m-d'`, still counts its `\DateTimeInterface` values as timestamps: declare them as `Value\Date`, or set them aside with `#[SpecIgnore]`.
+
 A DTO is read once, with the `#[Infer]` callbacks of the first operation that reaches it.
 
 ### Enums

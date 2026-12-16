@@ -28,6 +28,9 @@ enum TypeKind: string
     case Boolean = 'boolean';
     case DateTime = 'date-time';
 
+    /** A day without time, `format: date` or `Value\Date`; it is sent differently from a timestamp. */
+    case Date = 'date';
+
     /** A list; the element type is `items`. */
     case List = 'list';
 

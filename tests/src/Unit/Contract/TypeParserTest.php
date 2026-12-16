@@ -17,6 +17,7 @@ use DateTimeImmutable;
 use KonradMichalik\Outbound\Contract\ContractType;
 use KonradMichalik\Outbound\Contract\{TypeKind, TypeParser};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\{Cat, Dog, Pet, PetResolver, TwinResolver};
+use KonradMichalik\Outbound\Value\Date;
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,7 @@ final class TypeParserTest extends TestCase
         yield 'plain array' => ['array', TypeKind::Array, false];
         yield 'array shape' => ['array{a: int}', TypeKind::Array, false];
         yield 'date' => [DateTimeImmutable::class, TypeKind::DateTime, false];
+        yield 'day' => [Date::class, TypeKind::Date, false];
         yield 'enum' => [PetStatus::class, TypeKind::Enum, false];
         yield 'object' => [PetDto::class, TypeKind::Object, false];
         yield 'unknown class' => ['Does\\Not\\Exist', TypeKind::Mixed, false];
