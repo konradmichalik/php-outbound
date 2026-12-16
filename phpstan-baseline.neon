@@ -223,7 +223,7 @@ parameters:
 			path: src/Spec/SpecReader.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 14, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Spec\\SpecReader\:\:operations\(\)" is 17, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Spec/SpecReader.php

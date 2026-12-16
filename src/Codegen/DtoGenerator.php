@@ -67,7 +67,7 @@ final class DtoGenerator
             [$type, $doc] = $this->type($namespace, $class, (string) $key, $value, $camelCase);
             $properties[] = ['name' => $name, 'type' => $type, 'doc' => $doc, 'optional' => null === $value];
         }
-        $this->files[$class] = ClassFile::dto($namespace, $class, $properties, 'Generated from a sample response by outbound:make:dto. Review nullability and list types.', 'outbound:make:dto');
+        $this->files[$class] = ClassFile::dto($namespace, $class, $properties, 'Generated from a sample response by outbound:make:dto. Review nullability and list types.');
     }
 
     /**

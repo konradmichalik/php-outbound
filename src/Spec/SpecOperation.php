@@ -40,5 +40,6 @@ final readonly class SpecOperation
         public string $pointer,
         public array $security = [],
         public bool $authOptional = false,
+        public ?string $description = null,
     ) {}
 }
