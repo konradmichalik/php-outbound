@@ -91,6 +91,27 @@ final class ParameterEnums
         return null !== self::values($schema) && 'array' === SchemaType::of($schema)->name;
     }
 
+    /**
+     * The key of the one member of a oneOf or anyOf that is an inline enum. A union of two enums has none, its members stay told apart by number.
+     *
+     * @param array<mixed> $members
+     */
+    public static function enumMember(array $members): int|string|null
+    {
+        $found = null;
+        foreach ($members as $index => $member) {
+            if (!is_array($member) || !self::isEnum($member)) {
+                continue;
+            }
+            if (null !== $found) {
+                return null;
+            }
+            $found = $index;
+        }
+
+        return $found;
+    }
+
     private function isShared(SpecParameter $parameter): bool
     {
         $name = Names::className($parameter->name);
@@ -106,7 +127,20 @@ final class ParameterEnums
         if ('array' === SchemaType::of($schema)->name) {
             $schema = (array) ($schema['items'] ?? []);
         }
+        $members = $schema['oneOf'] ?? $schema['anyOf'] ?? null;
+        if (is_array($members)) {
+            // The other members are named after the same context, so they have to be the same too to be shared.
+            return null === self::enumMember($members) ? null : json_encode($members, \JSON_THROW_ON_ERROR);
+        }
 
-        return 'string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null) ? json_encode($schema['enum'], \JSON_THROW_ON_ERROR) : null;
+        return self::isEnum($schema) ? json_encode($schema['enum'], \JSON_THROW_ON_ERROR) : null;
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private static function isEnum(array $schema): bool
+    {
+        return 'string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null);
     }
 }
