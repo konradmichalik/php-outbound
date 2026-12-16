@@ -117,4 +117,21 @@ final class ResponseKeysTest extends TestCase
         self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Flat']));
         self::assertSame([], $keys->cycles(null));
     }
+
+    #[Test]
+    public function variantsThatRenameOnePathDifferentlyAreReported(): void
+    {
+        $keys = new ResponseKeys([
+            'Cat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+            'Dog' => ['type' => 'object', 'properties' => ['a_b' => self::STRING, 'a-b' => self::STRING]],
+            'Cow' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+        ]);
+        $either = static fn (string ...$names): array => ['oneOf' => array_map(static fn (string $name): array => ['$ref' => '#/components/schemas/'.$name], $names)];
+
+        self::assertSame(['a-b'], $keys->clashes($either('Cat', 'Dog')));
+        self::assertSame(['*.a-b'], $keys->clashes(['type' => 'array', 'items' => $either('Cat', 'Dog')]));
+        self::assertSame([], $keys->clashes($either('Cat', 'Cow')));
+        self::assertSame([], $keys->clashes(null));
+        self::assertSame([], $keys->clashes(['$ref' => '#/components/schemas/Dog']));
+    }
 }

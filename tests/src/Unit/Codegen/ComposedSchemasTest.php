@@ -224,6 +224,25 @@ final class ComposedSchemasTest extends TestCase
         self::assertSame([1, 2], array_keys((array) $merged['properties']));
     }
 
+    #[Test]
+    public function aClashOfVariantKeysIsNamedInTheMethodDocBlock(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Pets', 'version' => '1'],
+            'servers' => [['url' => 'https://pets.example.com']],
+            'paths' => ['/pet' => ['get' => ['operationId' => 'getPet', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['$ref' => '#/components/schemas/Dog']]]]]]]]]],
+            'components' => ['schemas' => [
+                'Cat' => ['type' => 'object', 'properties' => ['a-b' => ['type' => 'string']]],
+                'Dog' => ['type' => 'object', 'properties' => ['a_b' => ['type' => 'string'], 'a-b' => ['type' => 'string']]],
+            ]],
+        ];
+
+        $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Clash', 'Pets')['Api/DefaultApi.php'];
+
+        self::assertStringContainsString('The variants of the response name the key "a-b" differently, map it by hand.', $api);
+    }
+
     /**
      * @param array<string, mixed> $operation
      *
