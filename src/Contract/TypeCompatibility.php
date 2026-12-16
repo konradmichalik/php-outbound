@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use ReflectionEnum;
+
+use function enum_exists;
 use function in_array;
 
 /**
@@ -20,8 +23,8 @@ use function in_array;
  *
  * Whether what a client declares fits what a spec declares. Kinds must be
  * equal, with a few exceptions: `mixed` fits everything, an untyped array and an
- * object fit each other, an untyped array also fits lists and maps, and strings,
- * enums and dates travel as strings. The sender decides the direction: an
+ * object fit each other, an untyped array also fits lists and maps, strings,
+ * enums and dates travel as strings, and an enum backed by integers fits an integer. The sender decides the direction: an
  * integer fits a number but a float does not fit an integer. A request is sent by the client (`matches`), a response by
  * the spec (`accepts`). Objects fit each other here, their properties are
  * compared with the DTO rules, and so are the members of a union.
@@ -50,6 +53,14 @@ final class TypeCompatibility
         return self::fits($spec, $client);
     }
 
+    /**
+     * The kinds are the same, or an enum backed by integers meets an integer, which is how the spec writes it.
+     */
+    public static function sameKind(ContractType $client, ContractType $spec): bool
+    {
+        return $client->kind === $spec->kind || self::integerEnum($client, $spec);
+    }
+
     private static function fits(ContractType $sent, ContractType $received): bool
     {
         $a = $sent->kind;
@@ -61,9 +72,19 @@ final class TypeCompatibility
             $a === $b => true,
             TypeKind::Integer === $a && TypeKind::Number === $b => true,
             TypeKind::Array === $a && TypeKind::Object === $b, TypeKind::Object === $a && TypeKind::Array === $b => true,
+            self::integerEnum($sent, $received), self::integerEnum($received, $sent) => true,
             default => (TypeKind::String === $a && in_array($b, [TypeKind::Enum, TypeKind::DateTime], true))
                 || (TypeKind::String === $b && in_array($a, [TypeKind::Enum, TypeKind::DateTime], true)),
         };
+    }
+
+    /**
+     * Only the client has enum classes, so this holds in either direction.
+     */
+    private static function integerEnum(ContractType $enum, ContractType $integer): bool
+    {
+        return TypeKind::Enum === $enum->kind && TypeKind::Integer === $integer->kind && null !== $enum->class && enum_exists($enum->class)
+            && 'int' === (string) (new ReflectionEnum($enum->class))->getBackingType();
     }
 
     private static function collections(ContractType $sent, ContractType $received): bool

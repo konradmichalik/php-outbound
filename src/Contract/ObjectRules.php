@@ -200,11 +200,6 @@ final class ObjectRules
 
     private static function fits(Direction $direction, ContractType $client, ContractType $spec): bool
     {
-        // An enum backed by integers is an enum class on the client and a plain integer with `enum` in the spec.
-        if (TypeKind::Enum === $client->kind && TypeKind::Integer === $spec->kind) {
-            return true;
-        }
-
         return Direction::Request === $direction ? TypeCompatibility::matches($client, $spec) : TypeCompatibility::accepts($client, $spec);
     }
 
