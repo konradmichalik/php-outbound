@@ -125,6 +125,16 @@ final class OpenApiGenerator
     }
 
     /**
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    private static function clashNotes(array $paths): array
+    {
+        return array_map(static fn (string $path): string => sprintf('The variants of the response name the key "%s" differently, map it by hand.', self::slug($path)), $paths);
+    }
+
+    /**
      * What an operation needs where that is not what the connection sends, `null` when they agree.
      */
     private function securityNote(SpecOperation $operation): ?string
@@ -256,14 +266,16 @@ final class OpenApiGenerator
         if (null !== $returnDoc) {
             $docs[] = sprintf('     * @return %s', $returnDoc);
         }
-        $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([$operation->summary, $this->securityNote($operation)], is_string(...))));
+        $keys = new ResponseKeys($this->contract()->schemas);
+        $schema = $operation->successResponse?->jsonSchema;
+        $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([$operation->summary, $this->securityNote($operation), ...self::clashNotes($keys->clashes($schema))], is_string(...))));
         $docBlock = [] !== $text || [] !== $docs ? "    /**\n".implode("\n     *\n", $text).([] !== $text && [] !== $docs ? "\n     *\n" : '').implode("\n", $docs)."\n     */\n" : '';
         $verb = Names::studly($operation->method);
 
         return sprintf(
             "%s%s    #[Outbound\\%s%s]\n    public function %s(%s): %s;\n",
             $docBlock,
-            (new ResponseKeys($this->contract()->schemas))->attribute($operation->successResponse?->jsonSchema),
+            $keys->attribute($schema),
             $verb,
             '' === $path ? '' : '('.var_export($path, true).')',
             $name,
