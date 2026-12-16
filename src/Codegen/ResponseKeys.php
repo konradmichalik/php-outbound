@@ -43,12 +43,32 @@ final readonly class ResponseKeys
     /**
      * @param array<array<string, mixed>> $schemas the component schemas by name
      * @param ArrayObject<string, true>   $clashes the paths `clashes()` collects while the walk runs
+     * @param ArrayObject<string, true>   $cycles  the components `cycles()` collects while the walk runs
      */
     public function __construct(
         private array $schemas,
         private bool $request = false,
         private ArrayObject $clashes = new ArrayObject(),
+        private ArrayObject $cycles = new ArrayObject(),
     ) {}
+
+    /**
+     * The components that refer to themselves and rename a key. A path cannot name the levels below the first one, so
+     * the rename is only made there.
+     *
+     * @param ?array<mixed> $schema the schema of the success response or request body
+     *
+     * @return list<string>
+     */
+    public function cycles(?array $schema): array
+    {
+        $this->cycles->exchangeArray([]);
+        if (null !== $schema) {
+            $this->renamed($schema, '', [], true);
+        }
+
+        return array_keys($this->cycles->getArrayCopy());
+    }
 
     /**
      * The paths at which variants of a `oneOf` or `anyOf` rename a key to different property names. A key maps to
@@ -118,9 +138,7 @@ final readonly class ResponseKeys
             return $this->variants($variants, $prefix, $seen);
         }
         if (is_string($schema['$ref'] ?? null)) {
-            $name = substr($schema['$ref'], (int) strrpos($schema['$ref'], '/') + 1);
-
-            return isset($this->schemas[$name]) && !in_array($name, $seen, true) ? $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false) : [];
+            return $this->reference($schema['$ref'], $prefix, $seen);
         }
         $renamed = [];
         foreach (['items', 'additionalProperties'] as $member) {
@@ -131,6 +149,27 @@ final readonly class ResponseKeys
 
         // An inline object with additionalProperties is generated as an array, whose keys are data and no properties.
         return $inline && is_array($schema['additionalProperties'] ?? null) ? $renamed : $renamed + $this->properties($schema, $prefix, $seen);
+    }
+
+    /**
+     * @param list<string> $seen
+     *
+     * @return array<string, string>
+     */
+    private function reference(string $reference, string $prefix, array $seen): array
+    {
+        $name = substr($reference, (int) strrpos($reference, '/') + 1);
+        if (!isset($this->schemas[$name])) {
+            return [];
+        }
+        if (!in_array($name, $seen, true)) {
+            return $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false);
+        }
+        if ($this->renamesOwn($this->schemas[$name])) {
+            $this->cycles[$name] = true;
+        }
+
+        return [];
     }
 
     /**
@@ -167,6 +206,21 @@ final readonly class ResponseKeys
         }
 
         return $renamed;
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function renamesOwn(array $schema): bool
+    {
+        $schema = $this->flattened($schema);
+        foreach (PropertyNames::of($schema) as $key => $name) {
+            if ($key !== $name && $this->nameable($key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -125,6 +125,26 @@ final class OpenApiGenerator
     }
 
     /**
+     * @param list<string> ...$components
+     *
+     * @return list<string>
+     */
+    private static function cycleNotes(array ...$components): array
+    {
+        return array_map(static fn (string $component): string => sprintf('The schema "%s" refers to itself, its renamed keys are mapped on the first level only, map the deeper levels by hand.', self::slug($component)), array_values(array_unique([...$components[0], ...$components[1]])));
+    }
+
+    /**
+     * @return ?array<string, mixed> the schema of the request body that is sent as JSON or a form
+     */
+    private static function bodySchema(?SpecRequestBody $body): ?array
+    {
+        $media = null === $body ? null : self::bodyMedia($body);
+
+        return null !== $media && ('application/x-www-form-urlencoded' === $media[0] || MediaType::isJson($media[0])) ? $media[1] : null;
+    }
+
+    /**
      * @param list<string> $paths
      *
      * @return list<string>
@@ -268,7 +288,7 @@ final class OpenApiGenerator
         }
         $keys = new ResponseKeys($this->contract()->schemas);
         $schema = $operation->successResponse?->jsonSchema;
-        $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([$operation->summary, $this->securityNote($operation), ...self::clashNotes($keys->clashes($schema))], is_string(...))));
+        $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([$operation->summary, $this->securityNote($operation), ...self::clashNotes($keys->clashes($schema)), ...self::cycleNotes($keys->cycles($schema), (new ResponseKeys($this->contract()->schemas, true))->cycles(self::bodySchema($operation->requestBody)))], is_string(...))));
         $docBlock = [] !== $text || [] !== $docs ? "    /**\n".implode("\n     *\n", $text).([] !== $text && [] !== $docs ? "\n     *\n" : '').implode("\n", $docs)."\n     */\n" : '';
         $verb = Names::studly($operation->method);
 
