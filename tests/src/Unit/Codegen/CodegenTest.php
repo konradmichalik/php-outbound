@@ -741,6 +741,31 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function headersThatOpenApiIgnoresAreNotGenerated(): void
+    {
+        $header = static fn (string $name): array => ['name' => $name, 'in' => 'header', 'schema' => ['type' => 'string']];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Data', 'version' => '1'],
+            'servers' => [['url' => 'https://data.example.com']],
+            'paths' => ['/data' => ['get' => ['tags' => ['data'], 'operationId' => 'getData',
+                'parameters' => [$header('Accept'), $header('content-type'), $header('Authorization'), $header('X-Trace')],
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string']]]]],
+            ]]],
+        ];
+        $namespace = 'Generated\\Data'.bin2hex(random_bytes(4));
+        $files = (new OpenApiGenerator())->generate($spec, $namespace, 'Data');
+        self::load($files, $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DataResourceApi';
+
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'data'), (new SpecReader())->read($spec));
+
+        self::assertStringContainsString("public function getData(#[Header('X-Trace')] ?string \$xTrace = null): string;", $files['Api/DataResourceApi.php']);
+        self::assertSame([], array_map(static fn (Finding $finding): string => $finding->code.': '.$finding->message, $findings));
+    }
+
+    #[Test]
     public function specCheckAcceptsAGeneratedDate(): void
     {
         $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));

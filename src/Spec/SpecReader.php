@@ -25,6 +25,7 @@ use function is_string;
 use function preg_replace_callback;
 use function sprintf;
 use function str_starts_with;
+use function strtolower;
 use function strval;
 
 /**
@@ -42,6 +43,10 @@ final class SpecReader
 {
     private const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
     private const SUCCESS_STATUSES = ['200', '201', '202', '204'];
+
+    /** Set through content negotiation, the body and security schemes; OpenAPI says to ignore them as parameters. */
+    private const IGNORED_HEADERS = ['accept', 'content-type', 'authorization'];
+
     private LocalRefs $refs;
 
     public function __construct()
@@ -246,7 +251,8 @@ final class SpecReader
         $result = [];
         foreach ($parameters as $index => $parameter) {
             $parameter = $this->resolve($spec, $parameter);
-            if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)) {
+            if (!is_array($parameter) || !is_string($parameter['name'] ?? null) || !in_array($parameter['in'] ?? null, ['path', 'query', 'header'], true)
+                || ('header' === $parameter['in'] && in_array(strtolower($parameter['name']), self::IGNORED_HEADERS, true))) {
                 continue;
             }
             $style = $parameter['style'] ?? 'form';

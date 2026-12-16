@@ -124,6 +124,21 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function headersOpenApiSaysToIgnoreAndParametersWithoutNameAreNotRead(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => ['/pets' => ['get' => ['parameters' => [
+            ['name' => 'Authorization', 'in' => 'header'],
+            ['name' => 'accept', 'in' => 'header'],
+            ['name' => 'Content-Type', 'in' => 'header'],
+            ['name' => 'Accept', 'in' => 'query'],
+            ['name' => 'X-Trace', 'in' => 'header'],
+            ['in' => 'query'],
+        ]]]]]);
+
+        self::assertSame(['Accept', 'X-Trace'], array_map(static fn ($parameter) => $parameter->name, $contract->operations[0]->parameters));
+    }
+
+    #[Test]
     public function readsDeprecationAndJsonPointerOfAnOperation(): void
     {
         $contract = (new SpecReader())->read(['paths' => ['/pets/{id}' => [
