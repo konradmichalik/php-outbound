@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 use function strpos;
 use function substr;
+use function substr_count;
 
 /**
  * ReadableOutputTest.
@@ -116,6 +117,35 @@ final class ReadableOutputTest extends TestCase
     }
 
     #[Test]
+    public function aRequirementMostOperationsShareIsSaidOnTheConnectionOnly(): void
+    {
+        $ok = ['responses' => ['200' => ['description' => 'ok']]];
+        $files = self::generate([
+            'get' => ['operationId' => 'listThings', 'security' => [['oauth' => []]], ...$ok],
+            'post' => ['operationId' => 'addThing', 'security' => [['oauth' => []]], ...$ok],
+            'put' => ['operationId' => 'putThing', 'security' => [['key' => []]], ...$ok],
+            'delete' => ['operationId' => 'dropThing', 'security' => [['legacy' => []]], ...$ok],
+        ], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], 'oauth' => self::implicitFlow(), 'legacy' => self::implicitFlow()]);
+
+        self::assertStringContainsString(" *\n * Unless noted otherwise, an operation requires the authentication oauth, the connection sends key.\n */", $files['Api/ThingsApi.php']);
+        self::assertStringNotContainsString('Requires the authentication oauth,', $files['Api/ThingsResourceApi.php']);
+        self::assertSame(1, substr_count($files['Api/ThingsResourceApi.php'], 'Requires the authentication legacy, the connection sends key.'));
+    }
+
+    #[Test]
+    public function aRequirementOfOneOperationStaysOnTheMethod(): void
+    {
+        $ok = ['responses' => ['200' => ['description' => 'ok']]];
+        $files = self::generate([
+            'get' => ['operationId' => 'listThings', 'security' => [['oauth' => []]], ...$ok],
+            'put' => ['operationId' => 'putThing', 'security' => [['key' => []]], ...$ok],
+        ], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], 'oauth' => self::implicitFlow()]);
+
+        self::assertStringNotContainsString('Unless noted otherwise', $files['Api/ThingsApi.php']);
+        self::assertStringContainsString('Requires the authentication oauth, the connection sends key.', $files['Api/ThingsResourceApi.php']);
+    }
+
+    #[Test]
     public function aBlankSummaryFallsBackToTheDescription(): void
     {
         $api = self::generate(['get' => ['summary' => '  ', 'description' => 'Fetches things.', 'responses' => ['200' => ['description' => 'ok']]]])['Api/ThingsResourceApi.php'];
@@ -188,6 +218,14 @@ final class ReadableOutputTest extends TestCase
         $api = self::generate(['get' => ['security' => [['key' => []]], ...$ok], 'post' => ['security' => [['key' => []]], ...$ok], 'put' => ['security' => [['other' => []]], ...$ok]], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], 'other' => ['type' => 'http', 'scheme' => 'bearer']])['Api/ThingsResourceApi.php'];
 
         self::assertMatchesRegularExpression("/\n    #\\[Put\\]\n    #\\[Auth\\\\Bearer/", $api);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function implicitFlow(): array
+    {
+        return ['type' => 'oauth2', 'flows' => ['implicit' => ['authorizationUrl' => 'https://auth.example.com/authorize', 'scopes' => []]]];
     }
 
     /**
