@@ -70,8 +70,9 @@ final class ClassFile
 
     /**
      * @param list<array{name: string, type: string, doc: ?string, optional: bool}> $properties
+     * @param list<string>                                                          $implements
      */
-    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, string $command = self::GENERATE): string
+    public static function dto(string $namespace, string $class, array $properties, ?string $description = null, string $command = self::GENERATE, array $implements = []): string
     {
         usort($properties, static fn (array $a, array $b): int => (int) $a['optional'] <=> (int) $b['optional']);
         $docs = [];
@@ -88,12 +89,40 @@ final class ClassFile
         $docBlock = [] !== $docs ? "    /**\n".implode("\n", $docs)."\n     */\n" : '';
 
         return self::file($namespace, sprintf(
-            "%sfinal readonly class %s\n{\n%s    public function __construct(\n%s\n    ) {}\n}\n",
+            "%sfinal readonly class %s%s\n{\n%s    public function __construct(\n%s\n    ) {}\n}\n",
             null !== $description ? '/**'."\n".' * '.str_replace("\n", "\n * ", self::docText($description))."\n */\n" : '',
             $class,
+            [] !== $implements ? ' implements '.implode(', ', $implements) : '',
             $docBlock,
             implode("\n", $parameters),
         ), [], $command);
+    }
+
+    public static function contract(string $namespace, string $class): string
+    {
+        return self::file($namespace, sprintf("interface %s {}\n", $class));
+    }
+
+    /**
+     * @param array<string, string> $variants the class by the value of the discriminator property
+     */
+    public static function resolver(string $namespace, string $class, string $contract, string $property, array $variants): string
+    {
+        $classes = array_unique($variants);
+        $arms = [];
+        foreach ($variants as $value => $variant) {
+            $arms[] = sprintf('            %s => %s::class,', var_export("{$value}", true), $variant);
+        }
+        $arms[] = sprintf("            default => throw new \\InvalidArgumentException('Unknown %s type.'),", $contract);
+
+        return self::file($namespace, sprintf(
+            "final class %s\n{\n    /**\n     * @return %s\n     */\n    public static function resolve(string $%s): string\n    {\n        return match ($%s) {\n%s\n        };\n    }\n}\n",
+            $class,
+            implode('|', array_map(static fn (string $variant): string => 'class-string<'.$variant.'>', $classes)),
+            $property,
+            $property,
+            implode("\n", $arms),
+        ));
     }
 
     /**

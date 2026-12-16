@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\Authentication;
-use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Endpoint, HealthCheck, InvalidatesCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Endpoint, HealthCheck, Infer, InvalidatesCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\Setting;
 use ReflectionAttribute;
@@ -24,6 +24,7 @@ use ReflectionMethod;
 use function array_filter;
 use function count;
 use function in_array;
+use function is_callable;
 use function is_string;
 use function sprintf;
 
@@ -218,7 +219,25 @@ final readonly class MetadataFactory
             healthCheck: $healthCheck,
             origins: $origins,
             invalidates: $invalidates,
+            infers: $this->infers($method, $key),
         );
+    }
+
+    /**
+     * @return array<class-string, array{class-string, string}> interface => the static method that picks its class
+     */
+    private function infers(ReflectionMethod $method, string $key): array
+    {
+        $infers = [];
+        foreach ($method->getAttributes(Infer::class) as $attribute) {
+            $infer = $attribute->newInstance();
+            if (!is_callable($infer->callback)) {
+                throw new InvalidDefinition(sprintf('%s: #[Infer] for %s needs a callback that is a public static method.', $key, $infer->name), 1794700257);
+            }
+            $infers[$infer->name] = $infer->callback;
+        }
+
+        return $infers;
     }
 
     /**

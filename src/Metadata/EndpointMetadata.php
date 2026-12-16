@@ -31,10 +31,11 @@ use function array_values;
 final readonly class EndpointMetadata
 {
     /**
-     * @param class-string            $interface
-     * @param list<ParameterMetadata> $parameters
-     * @param list<OnStatus>          $onStatus
-     * @param array<string, string>   $origins    Attribute name => interface or method it was taken from
+     * @param class-string                                     $interface
+     * @param list<ParameterMetadata>                          $parameters
+     * @param list<OnStatus>                                   $onStatus
+     * @param array<string, string>                            $origins    Attribute name => interface or method it was taken from
+     * @param array<class-string, array{class-string, string}> $infers     interface => the static method that picks its class
      */
     public function __construct(
         public string $key,
@@ -55,6 +56,7 @@ final readonly class EndpointMetadata
         public bool $healthCheck = false,
         public array $origins = [],
         public ?InvalidatesCache $invalidates = null,
+        public array $infers = [],
     ) {}
 
     /**

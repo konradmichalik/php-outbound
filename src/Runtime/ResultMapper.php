@@ -107,7 +107,7 @@ final readonly class ResultMapper
             return null;
         }
 
-        return 'mixed' === $signature ? $data : $this->mapper->map($signature, $data, $execution->connection, $endpoint->mapKeys, $endpoint->key);
+        return 'mixed' === $signature ? $data : $this->mapper->map($signature, $data, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->infers);
     }
 
     /**
@@ -117,7 +117,7 @@ final readonly class ResultMapper
     {
         $endpoint = $execution->endpoint;
 
-        return 'mixed' === $endpoint->returnType->signature ? $item : $this->mapper->map($endpoint->returnType->signature, $item, $execution->connection, $endpoint->mapKeys, $endpoint->key);
+        return 'mixed' === $endpoint->returnType->signature ? $item : $this->mapper->map($endpoint->returnType->signature, $item, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->infers);
     }
 
     public static function isListSignature(string $signature): bool

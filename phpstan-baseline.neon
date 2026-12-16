@@ -7,7 +7,7 @@ parameters:
 			path: src/Spec/RefBundler.php
 
 		-
-			message: '#^Class cognitive complexity is 125, keep it under 40$#'
+			message: '#^Class cognitive complexity is 132, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -47,6 +47,12 @@ parameters:
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Command/LintCommand.php
+
+		-
+			message: '#^Parameter \#2 \$callback of method CuyZ\\Valinor\\MapperBuilder\:\:infer\(\) expects pure\-callable\(\)\: mixed, array\{class\-string, string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Mapping/ValinorMapper.php
 
 		-
 			message: '#^Using \$_SERVER is forbidden, Use PSR\-7 API instead\.$#'
