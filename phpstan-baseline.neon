@@ -67,7 +67,7 @@ parameters:
 			path: src/Contract/ObjectRules.php
 
 		-
-			message: '#^Class cognitive complexity is 42, keep it under 40$#'
+			message: '#^Class cognitive complexity is 57, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/SpecNormalizer.php

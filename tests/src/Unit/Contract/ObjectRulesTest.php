@@ -370,6 +370,16 @@ final class ObjectRulesTest extends TestCase
     }
 
     #[Test]
+    public function anAllOfIsCheckedAsTheObjectItMerges(): void
+    {
+        $dto = self::dto([self::property('id', TypeKind::String, true), self::property('name', TypeKind::String, true)]);
+        $schema = ['allOf' => [['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer']]], ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string']]]]];
+
+        self::assertSame(['property-type'], $this->codes($this->check(Direction::Response, $dto, $schema)));
+        self::assertSame([], $this->check(Direction::Response, self::dto([self::property('id', TypeKind::Integer, true), self::property('name', TypeKind::String, true)]), $schema));
+    }
+
+    #[Test]
     public function aComposedSchemaIsNotFollowed(): void
     {
         self::assertSame([], $this->check(Direction::Response, self::dto([self::property('x', TypeKind::String, true)]), ['oneOf' => [self::PET]]));

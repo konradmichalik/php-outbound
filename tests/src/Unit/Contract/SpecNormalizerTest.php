@@ -157,6 +157,83 @@ final class SpecNormalizerTest extends TestCase
     }
 
     #[Test]
+    public function anAllOfOfObjectsIsOneObject(): void
+    {
+        $normalizer = $this->normalizer(['Base' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer']]]]);
+        $schema = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string']]]]];
+
+        self::assertFalse($normalizer->isComposed($schema));
+        self::assertSame(TypeKind::Object, $normalizer->type($schema)->kind);
+        $properties = $normalizer->properties($normalizer->locate($schema, '#/s')[0]);
+        self::assertSame(['id', 'name'], array_keys($properties['properties'] ?? []));
+        self::assertSame(['id', 'name'], $properties['required'] ?? []);
+    }
+
+    #[Test]
+    public function anAllOfWithAScalarMemberHasThatType(): void
+    {
+        self::assertSame(TypeKind::String, $this->normalizer([])->type(['allOf' => [['type' => 'string'], ['maxLength' => 3]]])->kind);
+    }
+
+    #[Test]
+    public function anAllOfThatHoldsAChoiceStaysComposed(): void
+    {
+        $normalizer = $this->normalizer(['Either' => ['oneOf' => [['type' => 'string'], ['type' => 'integer']]]]);
+
+        self::assertTrue($normalizer->isComposed(['allOf' => [['$ref' => '#/components/schemas/Either'], ['type' => 'object']]]));
+        self::assertTrue($normalizer->isComposed(['allOf' => [['type' => 'object']], 'anyOf' => [['type' => 'string']]]));
+    }
+
+    #[Test]
+    public function anAllOfIsMergedDownToAFixedDepthOfReferences(): void
+    {
+        $chain = static function (int $links): array {
+            $schemas = ['C'.$links => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]];
+            for ($i = $links - 1; $i >= 0; --$i) {
+                $schemas['C'.$i] = ['allOf' => [['$ref' => '#/components/schemas/C'.($i + 1)], ['type' => 'object']]];
+            }
+
+            return $schemas;
+        };
+
+        self::assertFalse($this->normalizer($chain(7))->isComposed(['$ref' => '#/components/schemas/C0']));
+        self::assertTrue($this->normalizer($chain(8))->isComposed(['$ref' => '#/components/schemas/C0']));
+        self::assertTrue($this->normalizer(['Loop' => ['allOf' => [['$ref' => '#/components/schemas/Loop']]]])->isComposed(['$ref' => '#/components/schemas/Loop']));
+    }
+
+    #[Test]
+    public function anAllOfThatCannotBeMergedStaysComposed(): void
+    {
+        $normalizer = $this->normalizer([
+            'Either' => ['oneOf' => [['type' => 'string'], ['type' => 'integer']]],
+            'Alias' => ['$ref' => '#/components/schemas/Either'],
+            'Pet' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]],
+        ]);
+
+        // behind a chain of references
+        self::assertTrue($normalizer->isComposed(['allOf' => [['$ref' => '#/components/schemas/Alias'], ['type' => 'object']]]));
+        // a reference the document does not hold, or another document
+        self::assertTrue($normalizer->isComposed(['allOf' => [['$ref' => '#/components/schemas/Missing'], ['type' => 'object']]]));
+        self::assertTrue($normalizer->isComposed(['allOf' => [['$ref' => 'other.yaml#/components/schemas/Pet'], ['type' => 'object']]]));
+        // a member that is no schema
+        self::assertTrue($normalizer->isComposed(['allOf' => ['junk', ['type' => 'object']]]));
+        // a type list of OpenAPI 3.1
+        self::assertTrue($normalizer->isComposed(['allOf' => [['type' => ['string', 'null']]]]));
+        self::assertFalse($normalizer->isComposed(['allOf' => [['$ref' => '#/components/schemas/Pet'], ['type' => 'object']]]));
+    }
+
+    #[Test]
+    public function aLoneAllOfOfAReferenceIsLocatedLikeTheReference(): void
+    {
+        $normalizer = $this->normalizer(['Pet' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]]);
+
+        [$schema, $pointer] = $normalizer->locate(['description' => 'a pet', 'allOf' => [['$ref' => '#/components/schemas/Pet']]], '#/p');
+
+        self::assertSame('#/components/schemas/Pet', $pointer);
+        self::assertSame(['id'], array_keys((array) ($schema['properties'] ?? [])));
+    }
+
+    #[Test]
     public function locatesTheSchemaBehindReferencesWithItsPointer(): void
     {
         $normalizer = $this->normalizer([

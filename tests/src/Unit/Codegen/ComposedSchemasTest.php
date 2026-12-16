@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
-use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Codegen\{OpenApiGenerator, SchemaComposition};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
@@ -214,6 +214,14 @@ final class ComposedSchemasTest extends TestCase
 
         self::assertStringContainsString('@param list<string>|null $x', $files['Api/DefaultApi.php']);
         self::assertStringContainsString('?array $x = null', $files['Api/DefaultApi.php']);
+    }
+
+    #[Test]
+    public function numericPropertyNamesKeepTheirKeysWhenMembersAreMerged(): void
+    {
+        $merged = (new SchemaComposition([]))->flatten(['allOf' => [['type' => 'object', 'properties' => ['1' => ['type' => 'string']]], ['type' => 'object', 'properties' => ['2' => ['type' => 'string']]]]]);
+
+        self::assertSame([1, 2], array_keys((array) $merged['properties']));
     }
 
     /**
