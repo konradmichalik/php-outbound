@@ -113,7 +113,7 @@ final readonly class SpecNormalizer
             $schema = $this->named($pointer) ?? [];
         }
 
-        return [$this->merged($schema), $pointer];
+        return [$this->merged($schema, $pointer), $pointer];
     }
 
     /**
@@ -122,7 +122,7 @@ final readonly class SpecNormalizer
      * @param array<mixed> $schema
      * @param ?string      $skip   a flag such as `readOnly` that leaves a property out
      *
-     * @return array{properties: array<array-key, array<mixed>>, required: list<string>}|null
+     * @return array{properties: array<array-key, array<mixed>>, required: list<string>, origins: array<string, string>}|null
      */
     public function properties(array $schema, ?string $skip = null): ?array
     {
@@ -138,7 +138,7 @@ final readonly class SpecNormalizer
         }
         $required = is_array($schema['required'] ?? null) ? array_values(array_filter($schema['required'], is_string(...))) : [];
 
-        return ['properties' => $properties, 'required' => $required];
+        return ['properties' => $properties, 'required' => $required, 'origins' => AllOfOrigins::read($schema)];
     }
 
     /**
@@ -194,11 +194,14 @@ final readonly class SpecNormalizer
      *
      * @return array<mixed>
      */
-    private function merged(array $schema): array
+    private function merged(array $schema, string $pointer = ''): array
     {
-        return is_array($schema['allOf'] ?? null) && [] !== $schema['allOf'] && !$this->blocked($schema, 0)
-            ? (new SchemaComposition($this->spec->schemas))->flatten($schema)
-            : $schema;
+        if (!is_array($schema['allOf'] ?? null) || [] === $schema['allOf'] || $this->blocked($schema, 0)) {
+            return $schema;
+        }
+        $merged = (new SchemaComposition($this->spec->schemas))->flatten($schema);
+
+        return '' === $pointer ? $merged : [...$merged, AllOfOrigins::KEY => (new AllOfOrigins($this->named(...)))->of($schema, $pointer)];
     }
 
     /**
