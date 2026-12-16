@@ -11,5 +11,7 @@ Every attribute, authentication method and console command with its parameters.
 | [Behaviour](reference/attributes-behaviour.md) | `#[Timeout]`, `#[Retry]`, `#[Cache]`, `#[RateLimit]`, `#[CircuitBreaker]`, `#[Paginate]` |
 | [Authentication](reference/auth.md) | `Bearer`, `Basic`, `ApiKey`, `OAuth2ClientCredentials`, `TokenLogin` |
 | [Console commands](reference/commands.md) | The eight `outbound:*` commands |
+| [Inspect and diagnose](reference/commands-inspect.md) | `outbound:debug`, `outbound:lint`, `outbound:health` |
+| [Call, flush and scaffold](reference/commands-run.md) | `outbound:call`, `outbound:cache:flush`, `outbound:make:dto` |
 | [Generate](reference/generate.md) | Generate interfaces and DTOs from an OpenAPI document, type mapping, naming |
 | [Spec check](reference/spec-check.md) | Compare a connection with its OpenAPI document, findings, ignores, CI |

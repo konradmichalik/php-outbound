@@ -20,7 +20,7 @@ outbound:spec:check petstore --spec=openapi.yaml --fail-on=warning
 | `--format` | `text` (default), `json`, `github` (workflow annotations) or `checkstyle` (XML), the last three for CI |
 | `--show-ignored` | List the findings a `#[SpecIgnore]` set aside with their reasons, in `text` and `json`. `github` and `checkstyle` never list them |
 | `--allow-private-network` | Let a `--spec` URL point into a private network, such as `localhost` or an intranet host. Without it such a URL is refused |
-| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](commands.md#external-references) |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](generate.md#external-references) |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does or when a `#[SpecIgnore]` covers nothing any more, and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
