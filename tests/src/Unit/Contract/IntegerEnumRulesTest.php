@@ -82,6 +82,14 @@ final class IntegerEnumRulesTest extends TestCase
     }
 
     #[Test]
+    public function anIntegerEnumMatchesTheNumbersOfAStringSchema(): void
+    {
+        $numbers = ['type' => 'string', 'enum' => [1, 2]];
+
+        self::assertSame([], $this->check(['/answer', '/body'], ['/answer' => $numbers, '/body' => $numbers]));
+    }
+
+    #[Test]
     public function anIntegerEnumDoesNotFitABoolean(): void
     {
         self::assertSame(['breaking parameter-type'], $this->check(['/plain/{level}'], ['/plain/{level}' => ['type' => 'boolean']]));
