@@ -241,4 +241,25 @@ final class ComposedSchemasTest extends TestCase
 
         return (new OpenApiGenerator())->generate($spec, 'Generated\\Things', 'Things');
     }
+
+    #[Test]
+    public function aCycleThatLosesARenameIsNamedInTheMethodDocBlock(): void
+    {
+        $node = ['$ref' => '#/components/schemas/Node'];
+        $json = static fn (array $schema): array => ['application/json' => ['schema' => $schema]];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Trees', 'version' => '1'],
+            'servers' => [['url' => 'https://trees.example.com']],
+            'paths' => ['/tree' => [
+                'get' => ['operationId' => 'getTree', 'responses' => ['200' => ['description' => 'ok', 'content' => $json($node)]]],
+                'post' => ['operationId' => 'addTree', 'requestBody' => ['content' => $json($node)], 'responses' => ['204' => ['description' => 'ok']]],
+            ]],
+            'components' => ['schemas' => ['Node' => ['type' => 'object', 'properties' => ['a-b' => ['type' => 'string'], 'children' => ['type' => 'array', 'items' => $node]]]]],
+        ];
+
+        $api = (new OpenApiGenerator())->generate($spec, 'Generated\\Trees', 'Trees')['Api/DefaultApi.php'];
+
+        self::assertSame(2, substr_count($api, 'The schema "Node" refers to itself, its renamed keys are mapped on the first level only, map the deeper levels by hand.'));
+    }
 }

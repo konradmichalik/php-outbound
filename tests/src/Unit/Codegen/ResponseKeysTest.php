@@ -101,4 +101,20 @@ final class ResponseKeysTest extends TestCase
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['allOf' => [['$ref' => '#/components/schemas/Comune'], ['type' => 'object', 'properties' => ['id' => self::STRING]]]]));
         self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['oneOf' => [['$ref' => '#/components/schemas/Comune'], self::STRING]]));
     }
+
+    #[Test]
+    public function aCycleThatLosesARenameIsReported(): void
+    {
+        $keys = new ResponseKeys([
+            'Node' => ['type' => 'object', 'properties' => ['a-b' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]]],
+            'Tree' => ['type' => 'object', 'properties' => ['name' => self::STRING, 'children' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Tree']]]],
+            'Flat' => ['type' => 'object', 'properties' => ['a-b' => self::STRING]],
+        ]);
+
+        self::assertSame(['Node'], $keys->cycles(['$ref' => '#/components/schemas/Node']));
+        self::assertSame(['Node'], $keys->cycles(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Node']]));
+        self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Tree']));
+        self::assertSame([], $keys->cycles(['$ref' => '#/components/schemas/Flat']));
+        self::assertSame([], $keys->cycles(null));
+    }
 }
