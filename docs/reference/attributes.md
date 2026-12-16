@@ -430,7 +430,7 @@ Spec check: known differences between the client and its OpenAPI document.
 
 ## `#[SpecIgnore]`
 
-Accepts a known difference, so that [`outbound:spec:check`](commands.md#outboundspeccheck) stops reporting it. Allowed on: interface, DTO or enum class, method, property.
+Accepts a known difference, so that [`outbound:spec:check`](spec-check.md) stops reporting it. Allowed on: interface, DTO or enum class, method, property.
 
 ```php
 #[Get('/pets/{id}')]
@@ -445,4 +445,4 @@ public function find(int $id): PetDto;
 
 On an interface it covers all of its methods, on a DTO or enum the whole type, on a property only that property. A finding that exists only in the spec, such as `new-operation`, has no method to carry the attribute. Put `#[SpecIgnore(..., only: ['new-operation'])]` on the interface that declares the `#[Connection]`. An ignore, or a code of `only`, that no finding matches any more is reported as `stale-ignore`, which cannot be ignored itself. An ignore on a DTO, enum or property applies to every connection that uses the type, so check each of them against its own spec.
 
-See also: [`outbound:spec:check`](commands.md#outboundspeccheck)
+See also: [`outbound:spec:check`](spec-check.md)
