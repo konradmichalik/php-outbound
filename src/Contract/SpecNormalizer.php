@@ -170,6 +170,7 @@ final readonly class SpecNormalizer
     private function object(array $schema, int $depth): ContractType
     {
         return match (true) {
+            [] !== ($schema['properties'] ?? []) && is_array($schema['properties']) => new ContractType(TypeKind::Object),
             is_array($schema['additionalProperties'] ?? null) => new ContractType(TypeKind::Map, items: $this->type($schema['additionalProperties'], $depth + 1)),
             is_array($schema['properties'] ?? null) => new ContractType(TypeKind::Object),
             default => new ContractType(TypeKind::Array),

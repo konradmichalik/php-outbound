@@ -46,6 +46,10 @@ final class SpecNormalizerTest extends TestCase
         yield 'type list' => [['type' => ['integer', 'string']], TypeKind::Mixed, false];
         yield 'no type' => [[], TypeKind::Mixed, false];
         yield 'composition' => [['oneOf' => [['type' => 'string']]], TypeKind::Mixed, false];
+        yield 'properties win over additionalProperties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'additionalProperties' => ['type' => 'string']], TypeKind::Object, false];
+        yield 'empty properties do not win over additionalProperties' => [['type' => 'object', 'properties' => [], 'additionalProperties' => ['type' => 'string']], TypeKind::Map, false];
+        yield 'empty properties alone are an object' => [['type' => 'object', 'properties' => []], TypeKind::Object, false];
+        yield 'additionalProperties alone is a map' => [['type' => 'object', 'additionalProperties' => ['type' => 'string']], TypeKind::Map, false];
         yield 'untyped object' => [['type' => 'object'], TypeKind::Array, false];
         yield 'object with properties' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']]], TypeKind::Object, false];
         yield 'unknown type' => [['type' => 'banana'], TypeKind::Mixed, false];
@@ -201,6 +205,14 @@ final class SpecNormalizerTest extends TestCase
         $shape = $this->normalizer([])->properties(['type' => 'object', 'properties' => ['a' => ['type' => 'string']]]);
 
         self::assertSame([], $shape['origins'] ?? null);
+    }
+
+    #[Test]
+    public function anAllOfWithAMapMemberAndPropertiesIsAnObject(): void
+    {
+        $normalizer = $this->normalizer(['Bag' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]);
+
+        self::assertSame(TypeKind::Object, $normalizer->type(['allOf' => [['$ref' => '#/components/schemas/Bag'], ['type' => 'object', 'properties' => ['a' => ['type' => 'string']]]]])->kind);
     }
 
     #[Test]

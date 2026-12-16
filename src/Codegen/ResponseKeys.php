@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use ArrayObject;
+
 use function array_keys;
 use function array_map;
 use function implode;
@@ -40,11 +42,31 @@ final readonly class ResponseKeys
 {
     /**
      * @param array<array<string, mixed>> $schemas the component schemas by name
+     * @param ArrayObject<string, true>   $clashes the paths `clashes()` collects while the walk runs
      */
     public function __construct(
         private array $schemas,
         private bool $request = false,
+        private ArrayObject $clashes = new ArrayObject(),
     ) {}
+
+    /**
+     * The paths at which variants of a `oneOf` or `anyOf` rename a key to different property names. A key maps to
+     * one property name, so only the first variant is served there.
+     *
+     * @param ?array<mixed> $schema the schema of the success response
+     *
+     * @return list<string>
+     */
+    public function clashes(?array $schema): array
+    {
+        $this->clashes->exchangeArray([]);
+        if (null !== $schema) {
+            $this->renamed($schema, '', [], true);
+        }
+
+        return array_keys($this->clashes->getArrayCopy());
+    }
 
     /**
      * @param ?array<mixed> $schema the schema of the success response
@@ -135,7 +157,13 @@ final readonly class ResponseKeys
     {
         $renamed = [];
         foreach ($variants as $variant) {
-            $renamed += is_array($variant) ? $this->renamed($variant, $prefix, $seen, true) : [];
+            $own = is_array($variant) ? $this->renamed($variant, $prefix, $seen, true) : [];
+            foreach ($own as $path => $name) {
+                if (isset($renamed[$path]) && $renamed[$path] !== $name) {
+                    $this->clashes[$path] = true;
+                }
+            }
+            $renamed += $own;
         }
 
         return $renamed;
