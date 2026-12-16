@@ -95,6 +95,12 @@ final class OpenApiGenerator
     private string $connection = '';
     private ParameterEnums $parameterEnums;
 
+    /** @var list<string> the class names of the components in lower case, which an inline type never takes */
+    private array $reserved = [];
+
+    /** @var array<string, string> the context by the class name in lower case that an inline type took */
+    private array $inline = [];
+
     /** @var string where in the spec the type being generated is declared, `` for a component */
     private string $origin = '';
 
@@ -118,6 +124,8 @@ final class OpenApiGenerator
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
         $this->discriminate($contract);
+        $this->reserved = $this->componentClasses($contract);
+        $this->inline = [];
         foreach ($contract->schemas as $name => $schema) {
             if (!isset($this->unions[$name]) && !$this->isAlias($schema)) {
                 $this->schema(Names::className((string) $name), $schema);
@@ -655,13 +663,47 @@ final class OpenApiGenerator
             return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];
         }
         if (is_array($schema['properties'] ?? null)) {
-            $this->schema($context, $schema, $this->origin());
-            $uses[] = $this->namespace.'\\Dto\\'.$context;
+            $class = $this->inlineName($context);
+            $this->schema($class, $schema, $this->origin());
+            $uses[] = $this->namespace.'\\Dto\\'.$class;
 
-            return [$context, null];
+            return [$class, null];
         }
 
         return ['array', 'array<string, string>'];
+    }
+
+    /**
+     * The class names that the components of the spec generate: a type alias has none.
+     *
+     * @return list<string>
+     */
+    private function componentClasses(SpecContract $contract): array
+    {
+        $classes = [];
+        foreach ($contract->schemas as $name => $schema) {
+            if (isset($this->unions[$name]) || !$this->isAlias($schema)) {
+                $classes[] = strtolower(Names::className((string) $name));
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The name for a type declared inline: its context, numbered where a component or another inline type has the name. PHP does not tell class names apart by case.
+     */
+    private function inlineName(string $context): string
+    {
+        for ($number = 1;; ++$number) {
+            $name = 1 === $number ? $context : $context.$number;
+            $key = strtolower($name);
+            if (!in_array($key, $this->reserved, true) && ($this->inline[$key] ?? $context) === $context) {
+                $this->inline[$key] = $context;
+
+                return $name;
+            }
+        }
     }
 
     /**
@@ -810,10 +852,11 @@ final class OpenApiGenerator
             return $this->objectType($schema, $context, $uses);
         }
         if ('string' === $type && is_array($schema['enum'] ?? null)) {
-            $this->files['Dto/'.$context.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $context, self::enumCases($schema['enum']), self::description($schema), $this->origin());
-            $uses[] = $this->namespace.'\\Dto\\'.$context;
+            $class = $this->inlineName($context);
+            $this->files['Dto/'.$class.'.php'] = ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema), $this->origin());
+            $uses[] = $this->namespace.'\\Dto\\'.$class;
 
-            return [$context, null];
+            return [$class, null];
         }
 
         return [match (true) {
