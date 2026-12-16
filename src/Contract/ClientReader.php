@@ -135,6 +135,7 @@ final class ClientReader
             $metadata->style,
             $metadata->bodyFormat,
             $metadata->bodyContentType,
+            $metadata->bodyKeys,
         );
     }
 

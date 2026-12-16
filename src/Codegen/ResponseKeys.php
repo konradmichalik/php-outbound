@@ -30,6 +30,7 @@ use function var_export;
  *
  * A DTO property carries the name of its key, which only works where the key is a valid PHP name.
  * For all others the generated method maps the response key onto the property.
+ * With `request`, the same walk names the property paths of a request body and the key to send for each.
  *
  * @internal
  *
@@ -42,6 +43,7 @@ final readonly class ResponseKeys
      */
     public function __construct(
         private array $schemas,
+        private bool $request = false,
     ) {}
 
     /**
@@ -54,11 +56,29 @@ final readonly class ResponseKeys
             return '';
         }
 
-        return sprintf("    #[Outbound\\MapKeys([%s])]\n", implode(', ', array_map(
+        return sprintf("    #[Outbound\\MapKeys([%s])]\n", self::map($renamed));
+    }
+
+    /**
+     * @param ?array<mixed> $schema the schema of the request body
+     */
+    public function bodyArguments(?array $schema): string
+    {
+        $renamed = null === $schema ? [] : $this->renamed($schema, '', [], true);
+
+        return [] === $renamed ? '' : sprintf('keys: [%s]', self::map($renamed));
+    }
+
+    /**
+     * @param array<string, string> $renamed
+     */
+    private static function map(array $renamed): string
+    {
+        return implode(', ', array_map(
             static fn (string $path, string $name): string => var_export($path, true).' => '.var_export($name, true),
             array_keys($renamed),
             $renamed,
-        )));
+        ));
     }
 
     /**
@@ -122,6 +142,14 @@ final readonly class ResponseKeys
     }
 
     /**
+     * A dot is the path separator and a star the wildcard, so neither can be named in a response path. A request path names properties, which are PHP names.
+     */
+    private function nameable(string $key): bool
+    {
+        return $this->request || !(str_contains($key, '.') || str_contains($key, '*'));
+    }
+
+    /**
      * @param array<mixed> $schema
      * @param list<string> $seen
      *
@@ -133,14 +161,15 @@ final readonly class ResponseKeys
         $renamed = [];
         foreach ((array) ($schema['properties'] ?? []) as $key => $property) {
             $key = (string) $key;
-            // A dot is the path separator and a star the wildcard, so neither can be named in a path.
-            if (!is_array($property) || str_contains($key, '.') || str_contains($key, '*')) {
+            if (!is_array($property) || !$this->nameable($key)) {
                 continue;
             }
+            // A request path is made of the property names, the response path of the keys.
+            [$segment, $value] = $this->request ? [$names[$key], $key] : [$key, $names[$key]];
             if ($key !== $names[$key]) {
-                $renamed[$prefix.$key] = $names[$key];
+                $renamed[$prefix.$segment] = $value;
             }
-            $renamed += $this->renamed($property, $prefix.$key.'.', $seen, true);
+            $renamed += $this->renamed($property, $prefix.$segment.'.', $seen, true);
         }
 
         return $renamed;

@@ -23,8 +23,9 @@ namespace KonradMichalik\Outbound\Spec;
 final readonly class SpecOperation
 {
     /**
-     * @param list<SpecParameter> $parameters path-level first, operation parameters replace same name and location
-     * @param list<list<string>>  $security   the alternatives of the effective `security`, each the scheme names used together; empty when no authentication is required
+     * @param list<SpecParameter> $parameters   path-level first, operation parameters replace same name and location
+     * @param list<list<string>>  $security     the alternatives of the effective `security`, each the scheme names used together; empty when no authentication is required
+     * @param bool                $authOptional whether the effective `security` also allows no authentication next to its schemes
      */
     public function __construct(
         public string $method,
@@ -38,5 +39,6 @@ final readonly class SpecOperation
         public bool $deprecated,
         public string $pointer,
         public array $security = [],
+        public bool $authOptional = false,
     ) {}
 }

@@ -152,7 +152,7 @@ Without `--force`, existing files are skipped and the exit code is 1. The sample
 Generates the connection interface, one resource interface per tag, and DTOs and enums from an OpenAPI 3 document in JSON or YAML. Class: `Command\GenerateCommand`.
 
 ```bash
-outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force] [--allow-private-network]
+outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIRECTORY [--force] [--allow-private-network] [--resolve-refs]
 ```
 
 | Option | Effect |
@@ -163,21 +163,22 @@ outbound:generate --from=FILE|URL --name=NAME --namespace=NAMESPACE --output=DIR
 | `--output` | Target directory |
 | `--force` | Overwrite existing files |
 | `--allow-private-network` | Let a `--from` URL point into a private network, see [`outbound:spec:check`](#outboundspeccheck) |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](#external-references) |
 
 ```bash
 outbound:generate --from=openapi.yaml --name=Crm --namespace='Vendor\Crm' --output=src/Crm
 ```
 
-A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. A component that is a number, a string, a list or a reference to another schema gets no class: where it is used, the type it stands for is written out (`float`, `string`, `list<Tag>`). An `allOf` is merged into one class (a later member wins where two declare the same property), unless a member is a scalar or a list, then the result has that type. A `oneOf` or `anyOf` becomes a union of its members (`Cat|Dog`, `int|string`), with `null` as a member making it nullable. A request body is generated for JSON (also `+json` types and a `charset`), form and multipart; a JSON variant such as `application/merge-patch+json` gets `#[Body(contentType: '…')]`, and any other media type such as `application/zip` or `application/xml` (a wildcard becomes `application/octet-stream`) becomes a `#[Body(format: BodyFormat::Raw, contentType: '…')] string` parameter. There is no discriminator: a response that fits two classes equally well is rejected by the mapper. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
+A `--from` URL is loaded like a `--spec` URL of `outbound:spec:check`, with the same limits. A document without `openapi: 3.x`, such as Swagger 2, is refused with exit code 2. Without `--force`, existing files are skipped and the exit code is 1. A component that is a number, a string, a list or a reference to another schema gets no class: where it is used, the type it stands for is written out (`float`, `string`, `list<Tag>`). An `allOf` is merged into one class (a later member wins where two declare the same property), unless a member is a scalar or a list, then the result has that type. A `oneOf` or `anyOf` becomes a union of its members (`Cat|Dog`, `int|string`), with `null` as a member making it nullable. A request body is generated for JSON (also `+json` types and a `charset`), form and multipart; a JSON variant such as `application/merge-patch+json` gets `#[Body(contentType: '…')]`, and any other media type such as `application/zip` or `application/xml` (a wildcard becomes `application/octet-stream`) becomes a `#[Body(format: BodyFormat::Raw, contentType: '…')] string` parameter. A connection has one authentication, so the generator takes the security scheme that most operations ask for (the first of the spec on a tie, and only schemes it can generate: API key, bearer, OAuth2 client credentials). An operation that needs another scheme, or none, says so in its PHPDoc: `Requires the authentication key or basic, the connection sends bearer.` There is no discriminator: a response that fits two classes equally well is rejected by the mapper. Review the generated code, especially authentication, pagination and caching, which OpenAPI does not describe fully.
 
-DTO properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`, and the generated method carries a [`#[MapKeys]`](attributes.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`). The mapping covers responses only: a request body sends the property names, so write a DTO by hand for a body with such keys. It also does not cover keys with a `.` or `*`, or keys of a self-referencing schema below its first level, which a path cannot express.
+DTO properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`, and the generated method carries a [`#[MapKeys]`](attributes.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`). A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes.md#body), which sends `$codice_geo` as `codice-geo`. The response mapping does not cover keys with a `.` or `*`, and neither mapping covers keys of a self-referencing schema below its first level, which a path cannot express.
 
 ## `outbound:spec:check`
 
 Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. Class: `Command\SpecCheckCommand`.
 
 ```bash
-outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--show-ignored] [--server=INDEX] [--allow-private-network]
+outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--format=text|json|github|checkstyle] [--show-ignored] [--server=INDEX] [--allow-private-network] [--resolve-refs]
 ```
 
 | Argument or option | Effect |
@@ -188,6 +189,7 @@ outbound:spec:check CONNECTION --spec=FILE [--fail-on=breaking|warning|info] [--
 | `--format` | `text` (default), `json`, `github` (workflow annotations) or `checkstyle` (XML), the last three for CI |
 | `--show-ignored` | List the findings a `#[SpecIgnore]` set aside with their reasons, in `text` and `json`. `github` and `checkstyle` never list them |
 | `--allow-private-network` | Let a `--spec` URL point into a private network, such as `localhost` or an intranet host. Without it such a URL is refused |
+| `--resolve-refs` | Also read `$ref` that point to an `https` URL, see [external references](#external-references) |
 | `--server` | Index of the spec's `servers` entry whose path is the base path (default `0`) |
 
 Each finding is `breaking` (calls or the mapping fail), `warning` (probably unintended) or `info` (a hint). The exit code is 0 when no finding reaches `--fail-on`, 1 when one does or when a `#[SpecIgnore]` covers nothing any more, and 2 when the call itself fails: unknown connection, a spec that is not an OpenAPI 3 document or an invalid option.
@@ -223,3 +225,9 @@ Differences you accept are marked with [`#[SpecIgnore]`](attributes.md#specignor
 `--format=checkstyle` writes Checkstyle XML, one `file` per PHP file. Findings without a PHP file are listed under the spec file, with the spec pointer in the message.
 
 A `--spec` URL must use `https`. The download follows no redirect, stops after 10 seconds or 10 MiB and needs the status 200. It is read as JSON when the path ends in `.json` or the server says so, otherwise as YAML. Error messages and reports name the URL without credentials, query and fragment. A host that does not resolve is reported as blocked unless `--allow-private-network` is set. Do not pass `--allow-private-network` for a URL you do not control, in CI especially: it lets that URL make the runner call hosts inside its network.
+
+## External references
+
+A `$ref` into another document (`schemas.yaml#/components/schemas/Pet`) is read from a file below the folder of the spec, without any option. A path that leaves that folder, an absolute path and a `file://` URL are never read. A `$ref` to an `https` URL is only read with `--resolve-refs`, with the limits of a `--from` URL: no redirect, 10 seconds, 10 MiB, no private network unless `--allow-private-network` is set. At most 20 documents are asked for, a failed download counts too, and the references are followed through at most 100,000 nodes, so a document that refers to itself many times cannot grow without bound. A file larger than 10 MiB is refused.
+
+What a reference names under `schemas`, `responses`, `parameters`, `headers` and the other component kinds becomes a component of the spec (a name that is taken gets a number), any other place is copied where it is used. A reference that cannot be read stays as it is and is counted in a note on the error stream, so reports stay clean.

@@ -18,7 +18,9 @@ use KonradMichalik\Outbound\Spec\{MediaType, SpecContract, SpecOperation, SpecPa
 
 use function array_filter;
 use function array_map;
+use function array_merge;
 use function array_pop;
+use function array_unique;
 use function count;
 use function explode;
 use function implode;
@@ -62,6 +64,12 @@ final class OpenApiGenerator
     /** @var list<string> the aliases being resolved, a reference that leads back to one of them ends the chain */
     private array $aliases = [];
 
+    /** @var string|null the security scheme the connection authenticates with */
+    private ?string $authScheme = null;
+
+    /** @var bool whether the operations name the security they need */
+    private bool $operationsAsk = false;
+
     private string $namespace = '';
     private string $connection = '';
 
@@ -73,12 +81,13 @@ final class OpenApiGenerator
     public function generate(array $spec, string $namespace, string $baseName): array
     {
         $this->files = [];
-        $this->contract = (new SpecReader())->read($spec);
+        $this->contract = $contract = (new SpecReader())->read($spec);
+        $this->chooseAuthScheme($contract);
         $this->namespace = trim($namespace, '\\');
         $base = Names::studly($baseName).'Api';
         $this->connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
 
-        foreach ($this->contract->schemas as $name => $schema) {
+        foreach ($contract->schemas as $name => $schema) {
             if (!$this->isAlias($schema)) {
                 $this->schema(Names::className((string) $name), $schema);
             }
@@ -92,6 +101,51 @@ final class OpenApiGenerator
         }
 
         return $this->files;
+    }
+
+    /**
+     * The generatable scheme that most operations ask for, the first generatable one of the spec when none asks for any.
+     */
+    private function chooseAuthScheme(SpecContract $contract): void
+    {
+        $asked = [];
+        foreach ($contract->operations as $operation) {
+            foreach (array_unique(array_merge(...$operation->security)) as $scheme) {
+                $asked[$scheme] = ($asked[$scheme] ?? 0) + 1;
+            }
+        }
+        $this->operationsAsk = [] !== $asked;
+        $this->authScheme = null;
+        foreach ($contract->securitySchemes as $name => $scheme) {
+            $generatable = str_starts_with($this->securityAttribute((string) $name, $scheme), '#[Outbound\\Auth');
+            if ($generatable && (null === $this->authScheme || ($asked[(string) $name] ?? 0) > ($asked[$this->authScheme] ?? 0))) {
+                $this->authScheme = (string) $name;
+            }
+        }
+    }
+
+    /**
+     * What an operation needs where that is not what the connection sends, `null` when they agree.
+     */
+    private function securityNote(SpecOperation $operation): ?string
+    {
+        $chosen = $this->authScheme;
+        if (null === $chosen || !$this->operationsAsk) {
+            return null;
+        }
+        if ($operation->authOptional) {
+            return null;
+        }
+        if ([] === $operation->security) {
+            return sprintf('Requires no authentication, the connection sends %s anyway.', self::slug($chosen));
+        }
+        foreach ($operation->security as $alternative) {
+            if ([$chosen] === $alternative) {
+                return null;
+            }
+        }
+
+        return sprintf('Requires the authentication %s, the connection sends %s.', implode(' or ', array_map(static fn (array $alternative): string => implode(' and ', array_map(self::slug(...), $alternative)), $operation->security)), self::slug($chosen));
     }
 
     private function securityAttribute(string $name, SpecSecurityScheme $scheme): string
@@ -122,19 +176,12 @@ final class OpenApiGenerator
         $url = $contract->serverUrls[0] ?? 'https://api.example.com';
         $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s)]', var_export($url, true))];
         foreach ($contract->securitySchemes as $name => $scheme) {
-            $attributes[] = $this->securityAttribute((string) $name, $scheme);
-        }
-        // A connection carries at most one authentication.
-        $authSeen = false;
-        $attributes = array_values(array_filter($attributes, static function (string $line) use (&$authSeen): bool {
-            if (!str_starts_with($line, '#[Outbound\\Auth')) {
-                return true;
+            $line = $this->securityAttribute((string) $name, $scheme);
+            // A connection carries at most one authentication, the one most operations ask for.
+            if (!str_starts_with($line, '#[Outbound\\Auth') || (string) $name === $this->authScheme) {
+                $attributes[] = $line;
             }
-            $seen = $authSeen;
-            $authSeen = true;
-
-            return !$seen;
-        }));
+        }
         $title = ClassFile::docLine($contract->title ?? $base);
 
         return ClassFile::withAttributes($this->namespace.'\\Api', sprintf("/**\n * %s, generated by outbound:generate.\n */\n%s\ninterface %s {}\n", $title, implode("\n", $attributes), $base), [
@@ -209,8 +256,8 @@ final class OpenApiGenerator
         if (null !== $returnDoc) {
             $docs[] = sprintf('     * @return %s', $returnDoc);
         }
-        $summary = $operation->summary;
-        $docBlock = null !== $summary || [] !== $docs ? "    /**\n".(null !== $summary ? '     * '.ClassFile::docLine($summary)."\n".([] !== $docs ? "     *\n" : '') : '').implode("\n", $docs).([] !== $docs ? "\n" : '')."     */\n" : '';
+        $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([$operation->summary, $this->securityNote($operation)], is_string(...))));
+        $docBlock = [] !== $text || [] !== $docs ? "    /**\n".implode("\n     *\n", $text).([] !== $text && [] !== $docs ? "\n     *\n" : '').implode("\n", $docs)."\n     */\n" : '';
         $verb = Names::studly($operation->method);
 
         return sprintf(
@@ -269,7 +316,8 @@ final class OpenApiGenerator
     private function bodyArguments(string $arguments, array $schema): string
     {
         $omitNull = str_contains($arguments, 'format:') ? '' : (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
-        $all = array_filter([$arguments, $omitNull], static fn (string $argument): bool => '' !== $argument);
+        $keys = (new ResponseKeys($this->contract()->schemas, true))->bodyArguments($schema);
+        $all = array_filter([$arguments, $omitNull, $keys], static fn (string $argument): bool => '' !== $argument);
 
         return [] !== $all ? '('.implode(', ', $all).')' : '';
     }

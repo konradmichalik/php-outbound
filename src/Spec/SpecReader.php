@@ -187,7 +187,8 @@ final class SpecReader
                     $this->successResponse($spec, (array) ($operation['responses'] ?? []), $pointer),
                     true === ($operation['deprecated'] ?? false),
                     $pointer,
-                    SecurityRequirements::read($operation['security'] ?? $spec['security'] ?? null),
+                    SecurityRequirements::read($security = $operation['security'] ?? $spec['security'] ?? null),
+                    SecurityRequirements::optional($security),
                 );
             }
         }

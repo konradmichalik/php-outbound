@@ -1,13 +1,19 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Class cognitive complexity is 113, keep it under 40$#'
+			message: '#^Class cognitive complexity is 67, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Spec/RefBundler.php
+
+		-
+			message: '#^Class cognitive complexity is 125, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:method\(\)" is 29, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:method\(\)" is 25, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Codegen/OpenApiGenerator.php
@@ -55,7 +61,7 @@ parameters:
 			path: src/Contract/ClientReader.php
 
 		-
-			message: '#^Class cognitive complexity is 63, keep it under 40$#'
+			message: '#^Class cognitive complexity is 70, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/ObjectRules.php

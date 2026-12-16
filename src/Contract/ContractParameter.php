@@ -25,6 +25,9 @@ use KonradMichalik\Outbound\Metadata\ParameterKind;
  */
 final readonly class ContractParameter
 {
+    /**
+     * @param array<string, string> $bodyKeys property path => key to send
+     */
     public function __construct(
         public string $name,
         public string $wireName,
@@ -34,5 +37,6 @@ final readonly class ContractParameter
         public QueryStyle $style = QueryStyle::Form,
         public BodyFormat $bodyFormat = BodyFormat::Json,
         public ?string $bodyContentType = null,
+        public array $bodyKeys = [],
     ) {}
 }

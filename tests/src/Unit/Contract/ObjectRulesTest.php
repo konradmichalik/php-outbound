@@ -15,9 +15,9 @@ namespace KonradMichalik\Outbound\Contract;
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{ClientContract, ContractEnum, ContractObject, ContractOperation, ContractProperty, ContractType, Direction, Finding, ObjectRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Contract\{ClientContract, ContractEnum, ContractObject, ContractOperation, ContractParameter, ContractProperty, ContractType, Direction, Finding, ObjectRules, SpecNormalizer, TypeKind};
 use KonradMichalik\Outbound\Enum\KeyCase;
-use KonradMichalik\Outbound\Metadata\ReturnKind;
+use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\SpecContract;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\{NodeDto, OwnerDto, PetDto, StatusEnum};
 use PHPUnit\Framework\Attributes\Test;
@@ -107,6 +107,21 @@ final class ObjectRulesTest extends TestCase
 
         self::assertSame([], $this->check(Direction::Response, $dto, $schema, KeyCase::Camel, ['label' => 'title']));
         self::assertSame(['property-missing-in-spec', 'property-missing-in-spec', 'new-property', 'new-property'], $this->codes($this->check(Direction::Response, $dto, $schema)));
+    }
+
+    #[Test]
+    public function requestKeysAreFollowedThroughTheBodyKeysOfTheOperation(): void
+    {
+        $item = new ContractObject(OwnerDto::class, [self::property('code_geo', TypeKind::String, true)], 'OwnerDto.php', 3);
+        $pet = new ContractObject(PetDto::class, [self::property('code_geo', TypeKind::String, true), new ContractProperty('owners', new ContractType(TypeKind::List, items: new ContractType(TypeKind::Object, class: OwnerDto::class)), true)], 'PetDto.php', 7);
+        $itemSchema = ['type' => 'object', 'required' => ['code-geo'], 'properties' => ['code-geo' => ['type' => 'string']]];
+        $schema = ['type' => 'object', 'required' => ['code-geo', 'owners'], 'properties' => ['code-geo' => ['type' => 'string'], 'owners' => ['type' => 'array', 'items' => $itemSchema]]];
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, bodyKeys: ['code_geo' => 'code-geo', 'owners.*.code_geo' => 'code-geo']);
+        $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', [$body], ReturnKind::Mapped, null);
+        $rules = $this->rules([], KeyCase::None, [$pet, $item]);
+
+        self::assertSame([], $rules->check(Direction::Request, $operation, $body->type, $schema, '#/s'));
+        self::assertNotSame([], $this->check(Direction::Request, $pet, $schema, objects: [$item]));
     }
 
     #[Test]
