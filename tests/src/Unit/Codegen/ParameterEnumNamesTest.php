@@ -41,6 +41,7 @@ final class ParameterEnumNamesTest extends TestCase
 
         self::assertSame(['Dto/Detail.php'], self::dtos($files));
         self::assertStringContainsString('Detail $detail', $files['Api/ThingsResourceApi.php']);
+        self::assertStringContainsString("use Generated\\Things\\Dto\\Detail;\n", $files['Api/ThingsResourceApi.php']);
     }
 
     #[Test]
