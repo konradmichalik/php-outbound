@@ -83,13 +83,18 @@ final readonly class ResultMapper
         if ('' === trim($result->body)) {
             return null;
         }
-        if ('string' === $execution->endpoint->returnType->signature && !self::isJson($result)) {
+        $text = $execution->endpoint->returnType->isText();
+        if ($text && !self::isJson($result)) {
             return $result->body;
         }
 
         try {
             return json_decode($result->body, true, 512, JSON_BIGINT_AS_STRING | JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
+            if ($text && '' === ($result->header('content-type') ?? '')) {
+                return $result->body;
+            }
+
             throw new ApiMappingFailed(sprintf('%s: the response is not valid JSON.', $execution->endpoint->key), 1794700140, $execution->endpoint->key, $result->status, null, $exception);
         }
     }

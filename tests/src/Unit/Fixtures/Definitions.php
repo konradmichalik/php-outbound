@@ -57,6 +57,11 @@ interface ItemsApi extends MyCRMApi
     #[Get('/linked')]
     #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
     public function linked(): iterable;
+
+    /** @return iterable<string> */
+    #[Get('/tags')]
+    #[Paginate(style: PaginationStyle::Page, size: 2, maxPages: 5)]
+    public function tags(): iterable;
 }
 
 /**
