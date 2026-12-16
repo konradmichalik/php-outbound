@@ -32,4 +32,12 @@ final readonly class ReturnType
         public string $signature = 'mixed',
         public bool $nullable = false,
     ) {}
+
+    /**
+     * A page of strings has to be a JSON list, so only a single string may be plain text.
+     */
+    public function isText(): bool
+    {
+        return 'string' === $this->signature && ReturnKind::Iterable !== $this->kind;
+    }
 }

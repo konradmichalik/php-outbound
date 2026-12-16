@@ -133,6 +133,36 @@ final class ResultMapperTest extends TestCase
     }
 
     #[Test]
+    public function aStringReturnTypeKeepsANonJsonBodyWithoutContentType(): void
+    {
+        $this->transport->onKey('ResultApi::text')->respondWith(200, '<feed/>');
+
+        self::assertSame('<feed/>', $this->api()->text());
+    }
+
+    #[Test]
+    public function aBodyThatIsNotJsonFailsToMapWithoutContentType(): void
+    {
+        $this->transport->onKey('ResultApi::user')->respondWith(200, '<feed/>');
+
+        $this->expectException(ApiMappingFailed::class);
+        $this->expectExceptionCode(1794700140);
+
+        $this->api()->user();
+    }
+
+    #[Test]
+    public function aStringEndpointFailsOnABrokenBodyDeclaredAsJson(): void
+    {
+        $this->transport->onKey('ResultApi::text')->respondWith(200, '<feed/>', ['content-type' => 'application/json']);
+
+        $this->expectException(ApiMappingFailed::class);
+        $this->expectExceptionCode(1794700140);
+
+        $this->api()->text();
+    }
+
+    #[Test]
     public function voidDiscardsTheBody(): void
     {
         $this->transport->onKey('ResultApi::nothing')->respondWith(204);

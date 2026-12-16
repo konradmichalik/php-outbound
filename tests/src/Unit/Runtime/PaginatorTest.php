@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
 
-use KonradMichalik\Outbound\Exception\BlockedRequest;
+use KonradMichalik\Outbound\Exception\{ApiMappingFailed, BlockedRequest};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
@@ -44,6 +44,18 @@ final class PaginatorTest extends TestCase
         self::assertSame([1, 2, 3], $ids);
         self::assertSame(3, $mock->count(ItemsApi::class, 'pages'));
         self::assertStringEndsWith('?page=2&size=2', $mock->calls()[1]->request->url);
+    }
+
+    #[Test]
+    public function aPageOfStringsThatIsNotJsonFailsInsteadOfEndingTheIteration(): void
+    {
+        $mock = new MockTransport();
+        $mock->on(ItemsApi::class, 'tags')->respondWith(200, '<html>maintenance</html>');
+
+        $this->expectException(ApiMappingFailed::class);
+        $this->expectExceptionCode(1794700140);
+
+        iterator_to_array($this->api($mock)->tags(), false);
     }
 
     #[Test]
