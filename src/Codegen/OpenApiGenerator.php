@@ -576,7 +576,7 @@ final class OpenApiGenerator
     private function objectType(array $schema, string $context, array &$uses): array
     {
         $additional = $schema['additionalProperties'] ?? null;
-        if (is_array($additional) || true === $additional) {
+        if (is_array($additional) || (true === $additional && !isset($schema['properties']))) {
             [$value, $valueDoc] = $this->phpType(true === $additional ? [] : $additional, $context.'Value', $uses);
 
             return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];

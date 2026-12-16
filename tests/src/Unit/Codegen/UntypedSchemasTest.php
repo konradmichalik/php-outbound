@@ -51,6 +51,9 @@ final class UntypedSchemasTest extends TestCase
         yield 'an empty component' => [['schema' => ['$ref' => '#/components/schemas/Anything']], ['a' => [1]]];
         yield 'a map component' => [['schema' => ['$ref' => '#/components/schemas/TypedCounts']], ['a' => 1]];
         yield 'an object component with additionalProperties' => [['schema' => ['$ref' => '#/components/schemas/Both']], ['a' => 1]];
+        yield 'an integer enum component' => [['schema' => ['$ref' => '#/components/schemas/Status']], 2];
+        yield 'a typed integer enum component' => [['schema' => ['$ref' => '#/components/schemas/TypedStatus']], 2];
+        yield 'a component with additionalProperties true' => [['schema' => ['$ref' => '#/components/schemas/Free']], ['a' => [1]]];
     }
 
     /**
@@ -82,6 +85,14 @@ final class UntypedSchemasTest extends TestCase
     }
 
     #[Test]
+    public function anObjectWithPropertiesStaysAClassNextToAdditionalPropertiesTrue(): void
+    {
+        $files = self::generate(['schema' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']], 'additionalProperties' => true]], 'Generated\\Open');
+
+        self::assertStringContainsString('public function getThings(): GetThingsResult;', $files['Api/ThingsApi.php']);
+    }
+
+    #[Test]
     public function aParameterWithoutTypeDoesNotMakeTheConnectionPermissive(): void
     {
         $files = self::generate(['schema' => ['type' => 'string']], 'Generated\\Parameter', [['name' => 'q', 'in' => 'query', 'schema' => []]]);
@@ -109,6 +120,9 @@ final class UntypedSchemasTest extends TestCase
                 'Tags' => ['items' => ['type' => 'string']],
                 'Counts' => ['additionalProperties' => ['type' => 'integer']],
                 'Anything' => ['description' => 'any value'],
+                'Status' => ['enum' => [1, 2]],
+                'TypedStatus' => ['type' => 'integer', 'enum' => [1, 2]],
+                'Free' => ['additionalProperties' => true],
                 'TypedCounts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
                 'Both' => ['type' => 'object', 'required' => ['a'], 'properties' => ['a' => ['type' => 'integer']], 'additionalProperties' => ['type' => 'integer']],
             ]],
