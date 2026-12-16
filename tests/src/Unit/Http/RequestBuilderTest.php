@@ -58,7 +58,7 @@ final class RequestBuilderTest extends TestCase
     protected function setUp(): void
     {
         $this->transport = new MockTransport();
-        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'customForm', 'plain', 'merge', 'secret', 'ping'] as $method) {
+        foreach (['item', 'file', 'tags', 'day', 'create', 'createCompact', 'login', 'upload', 'archive', 'keys', 'formKeys', 'customForm', 'plain', 'merge', 'secret', 'ping'] as $method) {
             $this->transport->onKey('BuilderApi::'.$method)->respondWith(200, 'ok', ['content-type' => 'text/plain']);
         }
     }
@@ -227,6 +227,22 @@ final class RequestBuilderTest extends TestCase
         $this->api()->customForm(['a' => 'b']);
 
         self::assertSame('application/vnd.form', $this->request()->headers['Content-Type']);
+    }
+
+    #[Test]
+    public function aJsonBodySendsItsKeysUnderTheNamesOfTheMap(): void
+    {
+        $this->api()->keys(['code_geo' => 'x', 'name' => 'n', 'items' => [['sub_id' => 1], ['sub_id' => 2]]]);
+
+        self::assertSame('{"code-geo":"x","name":"n","items":[{"sub-id":1},{"sub-id":2}]}', $this->request()->body);
+    }
+
+    #[Test]
+    public function aFormBodySendsItsKeysUnderTheNamesOfTheMap(): void
+    {
+        $this->api()->formKeys(['code_geo' => 'x']);
+
+        self::assertSame('code-geo=x', $this->request()->body);
     }
 
     #[Test]

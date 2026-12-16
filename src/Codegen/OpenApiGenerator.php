@@ -316,7 +316,8 @@ final class OpenApiGenerator
     private function bodyArguments(string $arguments, array $schema): string
     {
         $omitNull = str_contains($arguments, 'format:') ? '' : (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
-        $all = array_filter([$arguments, $omitNull], static fn (string $argument): bool => '' !== $argument);
+        $keys = (new ResponseKeys($this->contract()->schemas, true))->bodyArguments($schema);
+        $all = array_filter([$arguments, $omitNull, $keys], static fn (string $argument): bool => '' !== $argument);
 
         return [] !== $all ? '('.implode(', ', $all).')' : '';
     }

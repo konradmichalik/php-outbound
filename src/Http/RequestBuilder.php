@@ -17,7 +17,7 @@ use KonradMichalik\Outbound\Auth\Credentials;
 use KonradMichalik\Outbound\Context\{CallContext, ValueResolver};
 use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
 use KonradMichalik\Outbound\Exception\BlockedRequest;
-use KonradMichalik\Outbound\Mapping\Normalizer;
+use KonradMichalik\Outbound\Mapping\{BodyKeys, Normalizer};
 use KonradMichalik\Outbound\Metadata\{ConnectionMetadata, EndpointMetadata, ParameterKind};
 use KonradMichalik\Outbound\Value\{Env, FilePart, Secret, Setting};
 use Stringable;
@@ -155,7 +155,7 @@ final readonly class RequestBuilder
                 continue;
             }
             if (BodyFormat::Form === $parameter->bodyFormat) {
-                $form = $normalizer->forQuery($value);
+                $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->bodyKeys);
 
                 return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => $parameter->bodyContentType ?? 'application/x-www-form-urlencoded']];
             }
@@ -166,7 +166,7 @@ final readonly class RequestBuilder
 
                 return [(string) $value, ['Content-Type' => $parameter->bodyContentType ?? 'application/octet-stream']];
             }
-            $payload = $normalizer->forBody($value, $parameter->omitNull);
+            $payload = BodyKeys::apply($normalizer->forBody($value, $parameter->omitNull), $parameter->bodyKeys);
             if (is_array($payload)) {
                 $payload = $connection->definition->format->encodeBody($payload);
             }
