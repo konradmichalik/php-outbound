@@ -87,6 +87,7 @@ final class OpenApiGenerator
 
     private string $namespace = '';
     private string $connection = '';
+    private ParameterEnums $parameterEnums;
 
     /**
      * @param array<string, mixed> $spec
@@ -109,6 +110,7 @@ final class OpenApiGenerator
                 $this->schema(Names::className((string) $name), $schema);
             }
         }
+        $this->parameterEnums = new ParameterEnums($contract->operations, array_map(static fn (string $path): string => substr($path, 4, -4), array_keys($this->files)));
         // Written last, once the operations have shown whether a type holds `mixed`, but kept first among the files.
         $this->files['Api/'.$base.'.php'] = '';
         $taken = [$base];
@@ -367,7 +369,7 @@ final class OpenApiGenerator
         $parameters = [];
         $docs = [];
         foreach ($operation->parameters as $parameter) {
-            [$type, $doc] = $this->phpType($parameter->schema, Names::studly($name).Names::studly($parameter->name), $uses);
+            [$type, $doc] = $this->parameterType($parameter, Names::studly($name), $uses);
             $variable = Names::camel($parameter->name);
             $required = $parameter->required;
             $attribute = match ($parameter->in) {
@@ -746,6 +748,24 @@ final class OpenApiGenerator
             null === $type && !isset($schema['type']) => 'mixed',
             default => 'string',
         }, null];
+    }
+
+    /**
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function parameterType(SpecParameter $parameter, string $operation, array &$uses): array
+    {
+        $context = $this->parameterEnums->context($operation, $parameter);
+        $schema = $parameter->schema;
+        if (!ParameterEnums::isList($schema)) {
+            return $this->phpType($schema, $context, $uses);
+        }
+        // A list of enum values needs no name of its own, the enum is the item.
+        [$item, $itemDoc] = $this->phpType((array) $schema['items'], $context, $uses);
+
+        return [SchemaType::of($schema)->nullableType('array'), sprintf('list<%s>', $itemDoc ?? $item)];
     }
 
     /**
