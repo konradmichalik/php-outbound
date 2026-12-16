@@ -15,8 +15,11 @@ namespace KonradMichalik\Outbound\Contract;
 
 use Closure;
 
+use function array_diff;
 use function array_filter;
 use function array_map;
+use function is_array;
+use function is_scalar;
 use function sprintf;
 
 /**
@@ -32,8 +35,12 @@ use function sprintf;
  */
 final readonly class UnionRules
 {
+    /**
+     * @param array<class-string, ContractEnum> $enums the enums of the client
+     */
     public function __construct(
         private SpecNormalizer $normalizer,
+        private array $enums,
     ) {}
 
     /**
@@ -52,13 +59,31 @@ final readonly class UnionRules
         }
         $clientTypes = TypeKind::Union === $type->kind ? $type->members : [$type];
         $keyword = isset($schema['oneOf']) ? 'oneOf' : 'anyOf';
-        $paired = UnionPairs::of($direction, $clientTypes, $specTypes);
+        $paired = UnionPairs::of($direction, $clientTypes, $specTypes, fn (int $client, int $spec): bool => $this->covers($direction, $clientTypes[$client], $members[$spec]));
         $findings = [];
         foreach ($paired['pairs'] as $specIndex => $clientIndex) {
             $findings = [...$findings, ...$member($clientTypes[$clientIndex], $members[$specIndex], null === $union ? $pointer : sprintf('%s/%s/%d', $pointer, $keyword, $specIndex))];
         }
 
         return [...$findings, ...$this->unmatched($direction, $operation, $paired, [$specTypes, $clientTypes], $pointer)];
+    }
+
+    /**
+     * An enum of the client fits an enum of the spec closely when it covers the values in the direction of the transfer:
+     * it only sends values the spec accepts, or it has a case for every value the spec responds with. Types without values always do.
+     *
+     * @param array<mixed> $schema
+     */
+    private function covers(Direction $direction, ContractType $client, array $schema): bool
+    {
+        $enum = $this->enums[$client->class ?? ''] ?? null;
+        $values = $this->normalizer->locate($schema, '')[0]['enum'] ?? null;
+        if (null === $enum || !is_array($values)) {
+            return true;
+        }
+        $values = array_filter($values, is_scalar(...));
+
+        return [] === (Direction::Request === $direction ? array_diff($enum->cases, $values) : array_diff($values, $enum->cases));
     }
 
     /**

@@ -87,6 +87,61 @@ final class UnionPairsTest extends TestCase
     }
 
     #[Test]
+    public function aTypeOfTheSameKindPairsBeforeOneThatOnlyFits(): void
+    {
+        $result = UnionPairs::of(Direction::Request, [new ContractType(TypeKind::Enum), new ContractType(TypeKind::String)], [new ContractType(TypeKind::String), new ContractType(TypeKind::Enum)]);
+
+        self::assertSame([0 => 1, 1 => 0], $result['pairs']);
+        self::assertSame([], $result['unused']);
+    }
+
+    #[Test]
+    public function aTakenTypeOfTheSameKindPairsBeforeAFreeOneOfAnother(): void
+    {
+        $result = UnionPairs::of(Direction::Response, [new ContractType(TypeKind::Enum), new ContractType(TypeKind::String)], [new ContractType(TypeKind::String), new ContractType(TypeKind::String)]);
+
+        self::assertSame([0 => 1, 1 => 1], $result['pairs']);
+        self::assertSame([0], $result['unused']);
+    }
+
+    #[Test]
+    public function closeFitsPairAcrossAllMembersBeforeLooseOnes(): void
+    {
+        $result = UnionPairs::of(Direction::Request, [new ContractType(TypeKind::Enum), new ContractType(TypeKind::String)], [new ContractType(TypeKind::Enum), new ContractType(TypeKind::Enum)], static fn (int $client, int $spec): bool => 1 === $spec);
+
+        self::assertSame([0 => 1, 1 => 0], $result['pairs']);
+        self::assertSame([], $result['unused']);
+    }
+
+    #[Test]
+    public function theCallerDecidesWhichTypesFitClosely(): void
+    {
+        $enums = [new ContractType(TypeKind::Enum), new ContractType(TypeKind::Enum)];
+
+        $result = UnionPairs::of(Direction::Request, $enums, $enums, static fn (int $client, int $spec): bool => $client !== $spec);
+
+        self::assertSame([0 => 1, 1 => 0], $result['pairs']);
+    }
+
+    #[Test]
+    public function theFirstOfEquallyFittingTypesPairs(): void
+    {
+        $result = UnionPairs::of(Direction::Response, [new ContractType(TypeKind::String), new ContractType(TypeKind::String)], [new ContractType(TypeKind::String)]);
+
+        self::assertSame([0 => 0], $result['pairs']);
+        self::assertSame([1], $result['unused']);
+    }
+
+    #[Test]
+    public function aRequestTypeThatAMemberAcceptsIsNotUnused(): void
+    {
+        $result = UnionPairs::of(Direction::Request, [new ContractType(TypeKind::String), new ContractType(TypeKind::Enum), new ContractType(TypeKind::Integer)], [new ContractType(TypeKind::String)]);
+
+        self::assertSame([0 => 0], $result['pairs']);
+        self::assertSame([2], $result['unused']);
+    }
+
+    #[Test]
     public function oneClassOfTheClientStandsForOneMemberOnly(): void
     {
         $result = UnionPairs::of(Direction::Response, [self::object(Cat::class)], [self::schema('#/components/schemas/Cat'), self::schema('#/components/schemas/cat')]);
