@@ -129,6 +129,30 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aPathParameterWithAHyphenIsFilledIn(): void
+    {
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Entities', 'version' => '1'],
+            'servers' => [['url' => 'https://entities.example.com']],
+            'paths' => ['/entities/{sp-entityid}' => ['get' => ['tags' => ['registry'], 'operationId' => 'getEntity',
+                'parameters' => [['name' => 'sp-entityid', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]],
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string']]]]],
+            ]]],
+        ];
+        $namespace = 'Generated\\Entities'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Entities'), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\RegistryApi';
+        $mock = new MockTransport();
+        $mock->on($api, 'getEntity')->respondWithJson('found');
+
+        Outbound::create()->withTransport($mock)->register($api)->invoker()->call($api, 'getEntity', ['sp-1']);
+
+        self::assertSame('https://entities.example.com/entities/sp-1', $mock->calls()[0]->request->url);
+    }
+
+    #[Test]
     public function keysThatCannotBePropertyNamesAreMappedOnTheResponse(): void
     {
         $result = self::callGenerated(

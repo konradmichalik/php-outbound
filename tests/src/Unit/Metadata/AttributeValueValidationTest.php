@@ -66,7 +66,9 @@ final class AttributeValueValidationTest extends TestCase
         yield 'cursor style without cursorPath' => [F\CursorWithoutPathApi::class, 1794700236];
         yield 'breaker threshold 0' => [F\ZeroThresholdBreakerApi::class, 1794700234];
         yield 'breaker cooldown 0' => [F\ZeroCooldownBreakerApi::class, 1794700234];
-        yield 'placeholder that is not a name' => [F\BracedPathApi::class, 1794700235];
+        yield 'empty placeholder' => [F\BracedPathApi::class, 1794700235];
+        yield 'placeholder with a slash' => [F\SlashedPlaceholderApi::class, 1794700235];
+        yield 'placeholder with a question mark' => [F\QueryInPlaceholderApi::class, 1794700235];
         yield 'rate limit interval that is garbage' => [F\GarbageIntervalLimitApi::class, 1794700009];
         yield 'rate limit interval of zero' => [F\ZeroIntervalLimitApi::class, 1794700009];
         yield 'login body empty' => [F\EmptyBodyLoginApi::class, 1794700237];
