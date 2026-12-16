@@ -69,7 +69,7 @@ A host that does not resolve is reported as blocked unless `--allow-private-netw
 
 ## How the comparison works
 
-Each method is paired with the spec operation of the same verb and path. The check covers the operation, its parameters, request body and success response, and the DTOs and enums they lead to.
+Each method is paired with the spec operation of the same verb and path, a trailing slash aside. The check covers the operation, its parameters, request body and success response, and the DTOs and enums they lead to.
 
 | Area | Finding codes | Details |
 | --- | --- | --- |
@@ -142,4 +142,3 @@ These are reported as `not-checked` or not compared:
 - A client type it cannot see through, such as a plain interface or `mixed`.
 - An `allOf` with a `oneOf` or `anyOf` among its members.
 - A request body, parameter or success response that is a reference to another document, or a reference that points nowhere. The message names the reference.
-

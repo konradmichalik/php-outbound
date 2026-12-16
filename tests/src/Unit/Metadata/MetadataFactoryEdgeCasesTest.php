@@ -156,5 +156,8 @@ final class MetadataFactoryEdgeCasesTest extends TestCase
         yield 'no slashes' => ['items', 'x', '/items/x'];
         yield 'empty path' => ['/v1', '', '/v1'];
         yield 'both empty' => ['', '', ''];
+        yield 'a trailing slash of the path is kept' => ['/items', '/x/', '/items/x/'];
+        yield 'a slash alone is the resource itself' => ['/items', '/', '/items'];
+        yield 'a trailing slash of the prefix is not' => ['/items/', '', '/items'];
     }
 }

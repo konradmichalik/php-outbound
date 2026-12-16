@@ -766,6 +766,39 @@ final class CodegenTest extends TestCase
     }
 
     #[Test]
+    public function aGeneratedClientRequestsTheTrailingSlashOfTheSpecPath(): void
+    {
+        $response = ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'string']]]]];
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Devices', 'version' => '1'],
+            'servers' => [['url' => 'https://devices.example.com']],
+            'paths' => [
+                '/dispositivi/' => ['post' => ['tags' => ['dispositivi'], 'operationId' => 'createDevice', 'responses' => $response]],
+                '/dispositivi/{id}' => ['get' => ['tags' => ['dispositivi'], 'operationId' => 'getDevice',
+                    'parameters' => [['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]], 'responses' => $response]],
+            ],
+        ];
+        $namespace = 'Generated\\Devices'.bin2hex(random_bytes(4));
+        $files = (new OpenApiGenerator())->generate($spec, $namespace, 'Devices');
+        self::load($files, $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\DispositiviApi';
+        $mock = new MockTransport();
+        $mock->on($api, 'createDevice')->respondWithJson('created');
+        $mock->on($api, 'getDevice')->respondWithJson('found');
+        $invoker = Outbound::create()->withTransport($mock)->register($api)->invoker();
+
+        $invoker->call($api, 'createDevice', []);
+        $invoker->call($api, 'getDevice', ['d-1']);
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'devices'), (new SpecReader())->read($spec));
+
+        self::assertSame('https://devices.example.com/dispositivi/', $mock->calls()[0]->request->url);
+        self::assertSame('https://devices.example.com/dispositivi/d-1', $mock->calls()[1]->request->url);
+        self::assertSame([], array_map(static fn (Finding $finding): string => $finding->code.': '.$finding->message, $findings));
+    }
+
+    #[Test]
     public function specCheckAcceptsAGeneratedDate(): void
     {
         $namespace = 'Generated\\Days'.bin2hex(random_bytes(4));

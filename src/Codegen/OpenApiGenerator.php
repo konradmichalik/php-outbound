@@ -1006,7 +1006,8 @@ final class OpenApiGenerator
             $segments = self::sharedSegments($segments, $parts);
         }
         $segments = array_values(array_filter($segments ?? [], static fn (string $segment): bool => !str_starts_with($segment, '{')));
-        if (1 === count($paths) && [] !== $segments) {
+        // `'/'` means the resource itself, so a path of the prefix plus a slash needs a shorter prefix.
+        if ([] !== $segments && (1 === count($paths) || in_array('/'.implode('/', $segments).'/', $paths, true))) {
             array_pop($segments);
         }
 
