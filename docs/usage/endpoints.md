@@ -2,7 +2,7 @@
 
 # Defining endpoints
 
-Declare an API as interfaces: a connection, its resources, endpoints with parameters, and the types they return. Every attribute with all parameters: [Attributes](../reference/attributes.md).
+Declare an API as interfaces: a connection, its resources, endpoints with parameters, and the types they return. Every attribute with all parameters: [Attributes](../reference/attributes/README.md).
 
 ## Connection and resources
 
@@ -43,7 +43,7 @@ use KonradMichalik\Outbound\Value\Env;
 )]
 ```
 
-Values that would misbehave at runtime fail the container build with `InvalidDefinition`; the limits are listed per parameter in [Attributes](../reference/attributes.md).
+Values that would misbehave at runtime fail the container build with `InvalidDefinition`; the limits are listed per parameter in [Attributes](../reference/attributes/README.md).
 
 ## Endpoints and parameters
 

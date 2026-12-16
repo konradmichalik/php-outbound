@@ -55,7 +55,7 @@ With `--format=github` every finding becomes an annotation of the run. A finding
 
 ## Accept known differences
 
-Differences you accept are marked with [`#[SpecIgnore]`](attributes-mapping.md#specignore). Ignored findings no longer count towards `--fail-on`. The summary says how many there were (`1 breaking, 0 warning, 0 info, 2 ignored.`, `summary.ignored` in JSON).
+Differences you accept are marked with [`#[SpecIgnore]`](attributes/mapping.md#specignore). Ignored findings no longer count towards `--fail-on`. The summary says how many there were (`1 breaking, 0 warning, 0 info, 2 ignored.`, `summary.ignored` in JSON).
 
 `--show-ignored` lists them as `ignored` lines with `[reason: ...]` in text and as an `ignored` array in JSON, with the same fields as `findings` plus `reason`. When several ignores cover one finding, their reasons are joined with a semicolon. It changes neither the exit code nor the CI formats.
 
@@ -111,7 +111,7 @@ The authentication of the connection, or of a method that has its own (`#[Auth\B
 
 ### Unions
 
-A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Infer]`](attributes-mapping.md#infer) callback names the classes in its `@return class-string<A>|class-string<B>`.
+A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Infer]`](attributes/mapping.md#infer) callback names the classes in its `@return class-string<A>|class-string<B>`.
 
 | Finding | Severity | When |
 | --- | --- | --- |

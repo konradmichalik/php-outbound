@@ -2,7 +2,7 @@
 
 # Features
 
-Add timeouts, retries, caching, limits, pagination, formats and parallel calls to an API, each with an attribute. All parameters: [Attributes](../reference/attributes.md).
+Add timeouts, retries, caching, limits, pagination, formats and parallel calls to an API, each with an attribute. All parameters: [Attributes](../reference/attributes/README.md).
 
 Unless an example declares its own connection, the examples extend this one and use these imports:
 
