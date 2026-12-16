@@ -127,7 +127,7 @@ final class ReadableOutputTest extends TestCase
             'delete' => ['operationId' => 'dropThing', 'security' => [['legacy' => []]], ...$ok],
         ], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], 'oauth' => self::implicitFlow(), 'legacy' => self::implicitFlow()]);
 
-        self::assertStringContainsString(" *\n * Unless noted otherwise, an operation requires the authentication oauth, the connection sends key.\n */", $files['Api/ThingsApi.php']);
+        self::assertStringContainsString(" *\n * listThings, addThing: requires the authentication oauth, the connection sends key.\n */", $files['Api/ThingsApi.php']);
         self::assertStringNotContainsString('Requires the authentication oauth,', $files['Api/ThingsResourceApi.php']);
         self::assertSame(1, substr_count($files['Api/ThingsResourceApi.php'], 'Requires the authentication legacy, the connection sends key.'));
     }
@@ -141,8 +141,22 @@ final class ReadableOutputTest extends TestCase
             'put' => ['operationId' => 'putThing', 'security' => [['key' => []]], ...$ok],
         ], ['key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], 'oauth' => self::implicitFlow()]);
 
-        self::assertStringNotContainsString('Unless noted otherwise', $files['Api/ThingsApi.php']);
+        self::assertStringNotContainsString('requires the authentication', $files['Api/ThingsApi.php']);
         self::assertStringContainsString('Requires the authentication oauth, the connection sends key.', $files['Api/ThingsResourceApi.php']);
+    }
+
+    #[Test]
+    public function textOfTheSpecCannotStartADocBlockTag(): void
+    {
+        $spec = self::spec(['get' => ['description' => '@deprecated Use something else', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Mode']]]]]]]);
+        $spec['tags'] = [['name' => 'things', 'description' => '@internal Admin endpoints']];
+        $spec['components'] = ['schemas' => ['Mode' => ['type' => 'string', 'enum' => ['on'], 'description' => "Modes\n@deprecated"]]];
+
+        $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Readable', 'Things');
+
+        self::assertStringContainsString(' * \\@internal Admin endpoints', $files['Api/ThingsResourceApi.php']);
+        self::assertStringContainsString('     * \\@deprecated Use something else', $files['Api/ThingsResourceApi.php']);
+        self::assertDoesNotMatchRegularExpression('/^\s*\* @(deprecated|internal)/m', $files['Api/ThingsResourceApi.php'].$files['Dto/Mode.php']);
     }
 
     #[Test]

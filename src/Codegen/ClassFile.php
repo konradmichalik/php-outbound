@@ -60,7 +60,7 @@ final class ClassFile
     {
         $text = (string) preg_replace('/(?![\t\n])\p{Cc}|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', mb_scrub(str_replace("\r", '', $text)));
 
-        return trim(str_replace('*/', '*\\/', $text));
+        return trim((string) preg_replace('/^@/m', '\\\\@', str_replace('*/', '*\\/', $text)));
     }
 
     /**
