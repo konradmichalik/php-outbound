@@ -1,4 +1,4 @@
-[Docs](../README.md) › [Reference](../reference.md) › [Attributes](attributes.md) › Connection and endpoints
+[Docs](../../README.md) › [Reference](../../reference.md) › [Attributes](../attributes.md) › Connection and endpoints
 
 # Connection and endpoints
 
@@ -28,14 +28,14 @@ interface CrmApi {}
 | `sendLanguage` | `bool` | `true` | Send the language of the current context as `Accept-Language` |
 | `dateFormat` | `string` | `DateTimeInterface::ATOM` | Format of dates in requests, and the first format tried when mapping response dates. A `Value\Date` is always sent as `Y-m-d` |
 | `booleansAsStrings` | `bool` | `true` | Booleans in query parameters and form bodies as `true`/`false`; `false` sends `1`/`0` |
-| `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit from [`Runtime\Settings`](../extending.md#replaceable-seams) |
+| `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit from [`Runtime\Settings`](../../extending.md#replaceable-seams) |
 | `verifyTls` | `bool` | `true` | Only effective in the Development context |
 | `idempotencyHeader` | `string` | `'Idempotency-Key'` | Header name used by `idempotencyKey: true` |
 | `quoteIdempotencyKey` | `bool` | `true` | Send the idempotency key in double quotes |
 | `rateLimitHeaders` | `array{remaining?: string, reset?: string}` | `['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset']` | Response headers announcing the remaining quota |
 | `permissiveTypes` | `bool` | `false` | Allows `mixed` in mapped types, for responses handed on as raw arrays |
 
-See also: [Connection and resources](../usage/endpoints.md#connection-and-resources), [Security model](../background.md#security-model)
+See also: [Connection and resources](../../usage/endpoints.md#connection-and-resources), [Security model](../../background.md#security-model)
 
 ## `#[Resource]`
 
@@ -66,7 +66,7 @@ public function ping(): void;
 
 The attribute has no parameters. The endpoint must not have required parameters.
 
-See also: [`outbound:health`](commands-inspect.md#outboundhealth)
+See also: [`outbound:health`](../commands-inspect.md#outboundhealth)
 
 Endpoints: each method carries exactly one verb attribute.
 
@@ -95,4 +95,4 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 
 GET requests carry no body, so `#[Body]` and `#[Multipart]` fail the build there.
 
-See also: [Endpoints and parameters](../usage/endpoints.md#endpoints-and-parameters), [Timeouts and retries](../usage/features.md#timeouts-and-retries)
+See also: [Endpoints and parameters](../../usage/endpoints.md#endpoints-and-parameters), [Timeouts and retries](../../usage/features.md#timeouts-and-retries)
