@@ -34,6 +34,6 @@ enum PaginationStyle: string
     /** `rel="next"` from the `Link` header (RFC 8288). */
     case LinkHeader = 'link';
 
-    /** The next-page link the response format finds in the document (JSON:API, Hydra). */
+    /** The next-page link the document format finds in the document (JSON:API, Hydra). */
     case Format = 'format';
 }

@@ -59,14 +59,14 @@ final class ValinorMapper implements ResponseMapper
     {
         $source = $data;
         if (is_array($data)) {
-            $source = Source::array(KeyCase::Camel === $connection->definition->keyCase ? self::camelCaseKeys($data) : $data);
+            $source = Source::array(KeyCase::Camel === $connection->definition->responseKeyCase ? self::camelCaseKeys($data) : $data);
             if (null !== $mapKeys) {
                 $source = $source->map($mapKeys->map);
             }
         }
 
         try {
-            return $this->resolving($this->builder($connection->definition->dateFormat, $connection->definition->permissiveTypes), $discriminators)->mapper()->map($signature, $source);
+            return $this->resolving($this->builder($connection->definition->dateFormat, $connection->definition->allowMixed), $discriminators)->mapper()->map($signature, $source);
         } catch (MappingError $error) {
             // Valinor's own texts quote the response value, which may be personal data; so do its exceptions.
             $messages = [];

@@ -36,7 +36,7 @@ final class MetadataFactoryEdgeCasesTest extends TestCase
     {
         $registry = Registry::build([LowestValuesApi::class]);
 
-        self::assertSame(1, $registry->endpoint(LowestValuesApi::class, 'cached')->cache?->lifetime);
+        self::assertSame(1, $registry->endpoint(LowestValuesApi::class, 'cached')->cache?->ttl);
         self::assertSame(0, $registry->endpoint(LowestValuesApi::class, 'retried')->retry?->maxRetries);
         self::assertSame([100, 599], $registry->endpoint(LowestValuesApi::class, 'retried')->retry->statusCodes);
         self::assertSame(ReturnKind::Iterable, $registry->endpoint(LowestValuesApi::class, 'paged')->returnType->kind);

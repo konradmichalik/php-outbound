@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
-use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyFormat};
+use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyEncoding};
 use KonradMichalik\Outbound\Spec\{MediaType, SpecContract, SpecOperation, SpecParameter, SpecReader, SpecRequestBody, SpecResponse, SpecSecurityScheme};
 use KonradMichalik\Outbound\Value\{Date, Secret};
 
@@ -371,7 +371,7 @@ final class OpenApiGenerator
         $https = array_filter($contract->serverUrls, static fn (string $url): bool => str_starts_with($url, 'https://'));
         $url = reset($https) ?: ($contract->serverUrls[0] ?? 'https://api.example.com');
         $http = str_starts_with($url, 'http://');
-        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->permissive ? ', permissiveTypes: true' : '')];
+        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->permissive ? ', allowMixed: true' : '')];
         foreach ($contract->securitySchemes as $name => $scheme) {
             $line = $this->securityAttribute((string) $name, $scheme);
             // A connection carries at most one authentication, the one most operations ask for.
@@ -572,7 +572,7 @@ final class OpenApiGenerator
      */
     private function bodyArguments(string $arguments, array $schema): string
     {
-        $omitNull = str_contains($arguments, 'format:') ? '' : (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
+        $omitNull = str_contains($arguments, 'encoding:') ? '' : (new NullFreeSchema($this->contract()->schemas))->bodyOption($schema);
         $keys = (new ResponseKeys($this->contract()->schemas, true))->bodyArguments($schema);
         $all = array_filter([$arguments, $omitNull, $keys], static fn (string $argument): bool => '' !== $argument);
 
@@ -599,18 +599,18 @@ final class OpenApiGenerator
             return ['code' => '#[Outbound\\Multipart] array $parts', 'doc' => '     * @param array<string, string|\\KonradMichalik\\Outbound\\Value\\FilePart> $parts'];
         }
         if (!MediaType::isJson($type) && 'application/x-www-form-urlencoded' !== $type) {
-            $uses[] = BodyFormat::class;
+            $uses[] = BodyEncoding::class;
 
-            return ['code' => sprintf('#[Outbound\\Body(format: BodyFormat::Raw, contentType: %s)] string $%s', var_export($type, true), self::free('body', $taken)), 'doc' => null];
+            return ['code' => sprintf('#[Outbound\\Body(encoding: BodyEncoding::Raw, contentType: %s)] string $%s', var_export($type, true), self::free('body', $taken)), 'doc' => null];
         }
         [$phpType, $doc] = $this->phpType($schema, $context.'Body', $uses);
         $arguments = match (true) {
-            'application/x-www-form-urlencoded' === $type => 'format: BodyFormat::Form',
+            'application/x-www-form-urlencoded' === $type => 'encoding: BodyEncoding::Form',
             'application/json' !== $type => sprintf('contentType: %s', var_export($type, true)),
             default => '',
         };
-        if ('format: BodyFormat::Form' === $arguments) {
-            $uses[] = BodyFormat::class;
+        if ('encoding: BodyEncoding::Form' === $arguments) {
+            $uses[] = BodyEncoding::class;
         }
         $variable = self::free($this->bodyVariable($schema, $phpType), $taken);
 
@@ -658,7 +658,7 @@ final class OpenApiGenerator
     }
 
     /**
-     * A type the mapper fills. The mapper accepts `mixed` only with permissive types, so the connection is marked.
+     * A type the mapper fills. The mapper accepts `mixed` only with `allowMixed`, so the connection is marked.
      *
      * @param array{0: string, 1: ?string} $type PHP type and PHPDoc type
      *
@@ -703,7 +703,7 @@ final class OpenApiGenerator
             return [$class, null];
         }
 
-        return ['array', 'array<string, string>'];
+        return ['array', 'array<string, mixed>'];
     }
 
     /**

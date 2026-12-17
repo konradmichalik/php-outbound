@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\Authentication;
-use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Discriminator, Endpoint, HealthCheck, InvalidatesCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Discriminator, Endpoint, HealthCheck, InvalidateCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\Setting;
 use ReflectionAttribute;
@@ -194,9 +194,9 @@ final readonly class MetadataFactory
 
         ValueValidator::values($key, $retry, $timeout, $cache, $paginate);
 
-        $invalidates = Attributes::first($method, InvalidatesCache::class);
+        $invalidates = Attributes::first($method, InvalidateCache::class);
         PathAndTagValidator::tags($key, '#[Cache]', $cache->tags ?? [], $method);
-        PathAndTagValidator::tags($key, '#[InvalidatesCache]', $invalidates->tags ?? [], $method);
+        PathAndTagValidator::tags($key, '#[InvalidateCache]', $invalidates->tags ?? [], $method);
 
         $healthCheck = null !== Attributes::first($method, HealthCheck::class);
         if ($healthCheck && $method->getNumberOfRequiredParameters() > 0) {

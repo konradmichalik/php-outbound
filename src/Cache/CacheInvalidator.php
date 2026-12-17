@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Cache;
 /**
  * CacheInvalidator.
  *
- * Flushes tags after a successful write endpoint with #[InvalidatesCache]. In
+ * Flushes tags after a successful write endpoint with #[InvalidateCache]. In
  * TYPO3 this flushes all caches, so pages showing the data are cleared too.
  *
  * @api

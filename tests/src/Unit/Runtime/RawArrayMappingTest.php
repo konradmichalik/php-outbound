@@ -27,7 +27,7 @@ require_once __DIR__.'/../Fixtures/RawDefinitions.php';
  * RawArrayMappingTest.
  *
  * Responses handed on unchanged to existing code are typed as arrays of mixed values,
- * which a connection allows with permissiveTypes; every other connection stays strict.
+ * which a connection allows with allowMixed; every other connection stays strict.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
