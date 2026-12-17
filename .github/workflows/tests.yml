@@ -82,9 +82,9 @@ jobs:
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       # Fails when runtime code imports an optional package, tests of optional features skip themselves
-      # (sebastian/diff stays as a dependency of PHPUnit, so only YAML and dependency injection are absent)
+      # (sebastian/diff is left out: PHPUnit requires it, so composer refuses to remove it)
       - name: Remove the optional packages
-        run: composer remove --dev --no-interaction symfony/dependency-injection symfony/yaml sebastian/diff
+        run: composer remove --dev --no-interaction symfony/dependency-injection symfony/yaml
 
       - name: Run tests
         run: composer test
