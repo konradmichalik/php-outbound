@@ -87,8 +87,8 @@ final class LintCommand extends Command
                     $warnings[] = sprintf('%s: #[InvalidatesCache] tag "%s" is not set by any #[Cache], so flushing it clears nothing.', $endpoint->key, $template);
                 }
             }
-            if (null !== $endpoint->retry && !$endpoint->idempotent && !$endpoint->retry->force) {
-                $warnings[] = sprintf('%s: #[Retry] has no effect, the endpoint is not idempotent. Use idempotencyKey: true or force: true if repeating is safe.', $endpoint->key);
+            if (null !== $endpoint->retry && !$endpoint->idempotent && !$endpoint->retry->allowNonIdempotent) {
+                $warnings[] = sprintf('%s: #[Retry] has no effect, the endpoint is not idempotent. Use idempotencyKey: true or allowNonIdempotent: true if repeating is safe.', $endpoint->key);
             }
             if (null !== $endpoint->paginate && $endpoint->paginate->maxPages > 50) {
                 $warnings[] = sprintf('%s: maxPages %d can block a web request for long.', $endpoint->key, $endpoint->paginate->maxPages);

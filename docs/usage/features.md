@@ -36,7 +36,7 @@ interface ContactsApi extends CrmApi
 
 - Each attempt may take 3 s in web requests and 30 s in CLI; `#[Timeout]` overrides it. All calls of one web request share a budget of 8 s
 - `#[Retry]` backs off exponentially with jitter. A `Retry-After` above 1 s (web) or 60 s (CLI) gives up instead of blocking the page
-- A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `force: true` on `#[Retry]`, so a timeout never creates a contact twice
+- A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `allowNonIdempotent: true` on `#[Retry]`, so a timeout never creates a contact twice
 
 ## Caching
 
