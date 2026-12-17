@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Normalizer;
 
 use JsonSerializable;
+use KonradMichalik\Outbound\Attribute\Sensitive;
 use Stringable;
 
 enum Priority: int
@@ -55,5 +56,29 @@ final readonly class Filter
         public ?string $note,
         public bool $active,
         public array $tags = [],
+    ) {}
+}
+
+final readonly class Account
+{
+    /**
+     * @param list<string> $recoveryCodes
+     */
+    public function __construct(
+        public string $user,
+        #[Sensitive]
+        public ?string $password,
+        public Credentials $credentials,
+        #[Sensitive]
+        public array $recoveryCodes = [],
+    ) {}
+}
+
+final readonly class Credentials
+{
+    public function __construct(
+        #[Sensitive]
+        public string $token,
+        public bool $active,
     ) {}
 }

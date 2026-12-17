@@ -102,11 +102,26 @@ See also: [API conventions](../../usage/features.md#api-conventions)
 
 ## `#[Sensitive]`
 
-Redacts the argument in logs and debug output. Allowed on: parameter. It masks the value of a scalar or list `#[Query]` parameter, a `#[Header]` and a body. It does not mask path arguments, which are part of the URL, or the members of an object given to a Form-style `#[Query]`, which are written under their own names. Do not use it for those.
+Redacts the argument in logs and debug output. Allowed on: parameter, property. It masks the value of a scalar or list `#[Query]` parameter, a `#[Header]` and a body. It does not mask path arguments, which are part of the URL, or the members of an object given to a Form-style `#[Query]`, which are written under their own names. Do not use it for those.
 
 ```php
 #[Post('/verify')]
 public function verify(#[Body] #[Sensitive] VerificationDto $verification): void;
 ```
+
+On a property of a DTO, for example a password in a request body, it marks the value as one to keep out of output shown to people:
+
+```php
+final readonly class LoginDto
+{
+    public function __construct(
+        public string $user,
+        #[Sensitive]
+        public string $password,
+    ) {}
+}
+```
+
+What is masked: `outbound:call` prints the response of a call, and a marked property of a response DTO appears as `[redacted]` there, at any depth. The request log, the call records and `outbound:debug` never contain a body, so there is nothing to mask in them. `outbound:call --dry-run` builds its arguments from JSON, which are plain arrays without a DTO type, so a marked property is not masked there: mark the whole `#[Body]` argument to mask it. The value that is sent is never changed. A `JsonSerializable` DTO is printed as it serializes itself. Code that prints a DTO itself has to handle the attribute, for example by reading it through reflection. An unknown enum case in a response is logged with its raw value by the enum fallback, also for a marked property.
 
 The attribute has no parameters.

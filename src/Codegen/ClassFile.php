@@ -86,8 +86,8 @@ final class ClassFile
     }
 
     /**
-     * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string}> $properties
-     * @param list<string>                                                                                 $implements
+     * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string, sensitive?: bool}> $properties
+     * @param list<string>                                                                                                   $implements
      */
     public static function dto(string $namespace, string $class, array $properties, ?string $description = null, array $implements = [], ?string $origin = null): string
     {
@@ -102,18 +102,23 @@ final class ClassFile
                 $doc = self::docType($property['doc'] ?? ltrim($property['type'], '?'), $type);
                 $docs[] = rtrim(sprintf('     * @param %s $%s %s', $doc, $property['name'], $text ?? ''));
             }
-            $parameters[] = sprintf('        public %s $%s%s,', $type, $property['name'], $property['optional'] ? ' = null' : '');
+            $parameters[] = sprintf('        %spublic %s $%s%s,', self::sensitive($property), $type, $property['name'], $property['optional'] ? ' = null' : '');
         }
         $docBlock = [] !== $docs ? "    /**\n".implode("\n", $docs)."\n     */\n" : '';
 
-        return self::file($namespace, sprintf(
+        $body = sprintf(
             "%sfinal readonly class %s%s\n{\n%s    public function __construct(\n%s\n    ) {}\n}\n",
             self::classDoc(null === $description ? null : self::docText($description), $origin),
             $class,
             [] !== $implements ? ' implements '.implode(', ', $implements) : '',
             $docBlock,
             implode("\n", $parameters),
-        ));
+        );
+
+        // A DTO named like an attribute, as a type of a property, keeps the name.
+        $types = preg_split('/\W+/', implode(' ', [...array_column($properties, 'type'), ...array_column($properties, 'doc')])) ?: [];
+
+        return self::withAttributes($namespace, $body, [], $class, ...$types);
     }
 
     public static function contract(string $namespace, string $class): string
@@ -183,6 +188,14 @@ final class ClassFile
         sort($uses);
 
         return self::file($namespace, $body, $uses);
+    }
+
+    /**
+     * @param array{sensitive?: bool} $property
+     */
+    private static function sensitive(array $property): string
+    {
+        return ($property['sensitive'] ?? false) ? '#[Outbound\\Sensitive] ' : '';
     }
 
     /**
