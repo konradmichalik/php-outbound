@@ -64,6 +64,10 @@ final class AttributeValueValidationTest extends TestCase
         yield 'page size 0' => [F\ZeroPageSizeApi::class, 1794700233];
         yield 'maxPages 0' => [F\ZeroMaxPagesApi::class, 1794700233];
         yield 'cursor style without cursorPath' => [F\CursorWithoutPathApi::class, 1794700236];
+        yield 'offsetParam on the Page style' => [F\OffsetParamOnPageApi::class, 1794700270];
+        yield 'limitParam on the Cursor style' => [F\LimitParamOnCursorApi::class, 1794700270];
+        yield 'pageParam on the Offset style' => [F\PageParamOnOffsetApi::class, 1794700271];
+        yield 'sizeParam on the Offset style' => [F\SizeParamOnOffsetApi::class, 1794700271];
         yield 'breaker threshold 0' => [F\ZeroThresholdBreakerApi::class, 1794700234];
         yield 'breaker cooldown 0' => [F\ZeroCooldownBreakerApi::class, 1794700234];
         yield 'empty placeholder' => [F\BracedPathApi::class, 1794700235];

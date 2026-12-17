@@ -151,7 +151,7 @@ parameters:
 			path: src/Metadata/ValueValidator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ValueValidator\:\:values\(\)" is 18, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ValueValidator\:\:values\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Metadata/ValueValidator.php

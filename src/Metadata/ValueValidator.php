@@ -18,7 +18,6 @@ use DateTimeImmutable;
 use KonradMichalik\Outbound\Attribute\Auth\{Authentication, OAuth2ClientCredentials, TokenLogin};
 use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Paginate, RateLimit, Retry, Timeout};
 use KonradMichalik\Outbound\Auth\TokenProvider;
-use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\Setting;
 use Throwable;
@@ -70,12 +69,7 @@ final class ValueValidator
             }
         }
         if ($paginate instanceof Paginate) {
-            if ($paginate->size < 1 || $paginate->maxPages < 1) {
-                throw new InvalidDefinition(sprintf('%s: #[Paginate] needs a size and maxPages of at least 1.', $key), 1794700233);
-            }
-            if (PaginationStyle::Cursor === $paginate->style && (null === $paginate->cursorPath || '' === $paginate->cursorPath)) {
-                throw new InvalidDefinition(sprintf('%s: #[Paginate] with the Cursor style needs a cursorPath.', $key), 1794700236);
-            }
+            PaginateValidator::check($key, $paginate);
         }
     }
 
