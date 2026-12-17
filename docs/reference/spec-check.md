@@ -93,7 +93,7 @@ A DTO is read once, with the `#[Discriminator]` resolvers of the first operation
 
 An enum class fits a `string` schema. One backed by integers also fits an `integer` schema (also as the items of a list or the values of a map). Its cases are compared with the `enum` values where the spec has them.
 
-For an enum backed by strings, the values of a `string` schema count as strings, as `outbound:generate` writes them, also where the spec lists them as numbers or booleans.
+For an enum backed by strings, the values of a `string` schema count as strings, as `outbound:spec:generate` writes them, also where the spec lists them as numbers or booleans.
 
 ### Authentication
 
@@ -132,7 +132,7 @@ The union members of a DTO property and of a body that is an object are followed
 
 ### `allOf` and `$ref`
 
-An `allOf` is merged into one schema like `outbound:generate` does and checked as that. Its findings point at the member that declares the property.
+An `allOf` is merged into one schema like `outbound:spec:generate` does and checked as that. Its findings point at the member that declares the property.
 
 A `$ref` into the same document that does not point at a schema of `components/schemas`, for example at the property of another response, is read as a component of its own. Findings name it as `#/components/schemas/<name>`, a pointer the document does not contain.
 

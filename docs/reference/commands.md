@@ -12,7 +12,7 @@ The Symfony Console commands in `KonradMichalik\Outbound\Command` inspect, call 
 | [`outbound:health`](commands-inspect.md#outboundhealth) | Run every `#[HealthCheck]` endpoint |
 | [`outbound:cache:flush`](commands-run.md#outboundcacheflush) | Flush the cache tag of a connection |
 | [`outbound:make:dto`](commands-run.md#outboundmakedto) | Write DTO classes from a sample response |
-| [`outbound:generate`](generate.md) | Generate interfaces and DTOs from an OpenAPI document |
+| [`outbound:spec:generate`](generate.md) | Generate interfaces and DTOs from an OpenAPI document |
 | [`outbound:spec:check`](spec-check.md) | Compare the interfaces of a connection with an OpenAPI document |
 
 The classes are plain `Command` classes without a name in this package; integrations register them under the names above. Each explains its arguments with `--help`, and they only see interfaces registered with Outbound. `outbound:call --scope=...` needs a `Context\ScopeRunner`.

@@ -124,6 +124,6 @@ Sends no credentials. On a method it lifts the authentication of the connection 
 public function status(): StatusDto;
 ```
 
-`outbound:generate` writes it for an operation with an empty `security`, and the attribute of the scheme for an operation that asks for one other scheme the generator can write. `outbound:spec:check` compares each method with its own authentication.
+`outbound:spec:generate` writes it for an operation with an empty `security`, and the attribute of the scheme for an operation that asks for one other scheme the generator can write. `outbound:spec:check` compares each method with its own authentication.
 
 See also: [Connection and resources](../usage/endpoints.md#connection-and-resources)

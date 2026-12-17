@@ -45,20 +45,20 @@ outbound:cache:flush crm
 Writes DTO classes for a saved sample response: nested objects become DTOs of their own, lists of objects get an item DTO with the PHPDoc item type Valinor needs. Class: `Command\MakeDtoCommand`.
 
 ```bash
-outbound:make:dto <class> --from=FILE --namespace=NAMESPACE --output=DIRECTORY [--camel] [--force]
+outbound:make:dto <class> --sample=FILE --namespace=NAMESPACE --output=DIRECTORY [--key-case=none|camel] [--force]
 ```
 
 | Argument or option | Effect |
 | --- | --- |
 | `class` | Name of the root DTO class (required) |
-| `--from` | JSON file with a sample response |
+| `--sample` | JSON file with a sample response |
 | `--namespace` | Namespace of the generated classes |
 | `--output` | Target directory |
-| `--camel` | Convert snake_case keys to camelCase properties |
+| `--key-case` | How keys become property names: `none` (default) keeps them, `camel` turns snake_case and kebab-case keys into camelCase, as `keyCase` of `#[Connection]` does |
 | `--force` | Overwrite existing files |
 
 ```bash
-outbound:make:dto ContactDto --from=contact.json --namespace='Vendor\Crm\Dto' --output=src/Dto --camel
+outbound:make:dto ContactDto --sample=contact.json --namespace='Vendor\Crm\Dto' --output=src/Dto --key-case=camel
 ```
 
 Without `--force`, existing files are skipped and the exit code is 1. The sample shows one answer only, so review optional and nullable properties.
