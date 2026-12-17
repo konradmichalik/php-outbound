@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
+use function array_filter;
 use function array_map;
 use function is_array;
 use function strlen;
@@ -858,6 +859,21 @@ final class CodegenTest extends TestCase
             'info union-member-missing: MomentsResourceApi::createMoment: the spec allows date, the client has no type for it',
             'info union-member-missing: MomentsResourceApi::createMoment: the spec allows date, the client has no type for it',
         ], array_map(static fn (Finding $finding): string => $finding->severity->value.' '.$finding->code.': '.$finding->message, $findings));
+    }
+
+    #[Test]
+    public function specCheckDoesNotReportNullableForTheRequestsOfGeneratedPetstoreCode(): void
+    {
+        /** @var array<string, mixed> $spec */
+        $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
+        $namespace = 'Generated\\Nullable'.bin2hex(random_bytes(4));
+        self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Petstore'), $namespace);
+        $apis = array_map(static fn (string $api): string => $namespace.'\\Api\\'.$api, ['PetApi', 'StoreApi', 'UserApi']);
+
+        /** @var list<class-string> $apis */
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build($apis), 'petstore'), (new SpecReader())->read($spec));
+
+        self::assertSame([], array_filter(array_map(static fn (Finding $finding): string => $finding->code, $findings), static fn (string $code): bool => 'property-nullable' === $code));
     }
 
     #[Test]

@@ -101,7 +101,7 @@ final readonly class BodyRules
         $specType = $this->normalizer->type($schema);
 
         return TypeCompatibility::matches($body->type, $specType)
-            ? $this->objects->check(Direction::Request, $client, $body->type, $schema, $pointer)
+            ? $this->objects->check(Direction::Request, $client, $body->type, $schema, $pointer, omitNull: $body->omitNull)
             : [Finding::at(Severity::Breaking, 'body-type', sprintf('%s sends the body as %s, the spec declares %s', $client->symbol, $body->type->label(), $specType->label()), $client, $pointer)];
     }
 
