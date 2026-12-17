@@ -55,18 +55,18 @@ final class ValinorMapper implements ResponseMapper
         private readonly ?Cache $cache = null,
     ) {}
 
-    public function map(string $signature, mixed $data, ConnectionMetadata $connection, ?MapKeys $mapKeys, string $endpoint, array $infers = []): mixed
+    public function map(string $signature, mixed $data, ConnectionMetadata $connection, ?MapKeys $mapKeys, string $endpoint, array $discriminators = []): mixed
     {
         $source = $data;
         if (is_array($data)) {
-            $source = Source::array(KeyCase::Camel === $connection->definition->keyCase ? self::camelCaseKeys($data) : $data);
+            $source = Source::array(KeyCase::Camel === $connection->definition->responseKeyCase ? self::camelCaseKeys($data) : $data);
             if (null !== $mapKeys) {
                 $source = $source->map($mapKeys->map);
             }
         }
 
         try {
-            return $this->inferring($this->builder($connection->definition->dateFormat, $connection->definition->permissiveTypes), $infers)->mapper()->map($signature, $source);
+            return $this->resolving($this->builder($connection->definition->dateFormat, $connection->definition->allowMixed), $discriminators)->mapper()->map($signature, $source);
         } catch (MappingError $error) {
             // Valinor's own texts quote the response value, which may be personal data; so do its exceptions.
             $messages = [];
@@ -117,12 +117,12 @@ final class ValinorMapper implements ResponseMapper
     }
 
     /**
-     * @param array<class-string, array{class-string, string}> $infers
+     * @param array<class-string, array{class-string, string}> $discriminators
      */
-    private function inferring(MapperBuilder $builder, array $infers): MapperBuilder
+    private function resolving(MapperBuilder $builder, array $discriminators): MapperBuilder
     {
-        foreach ($infers as $name => $callback) {
-            $builder = $builder->infer($name, $callback);
+        foreach ($discriminators as $class => $resolver) {
+            $builder = $builder->infer($class, $resolver);
         }
 
         return $builder;

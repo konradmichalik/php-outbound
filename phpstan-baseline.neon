@@ -67,7 +67,7 @@ parameters:
 			path: src/Contract/ClientReader.php
 
 		-
-			message: '#^Class cognitive complexity is 76, keep it under 40$#'
+			message: '#^Class cognitive complexity is 77, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Contract/ObjectRules.php
@@ -151,7 +151,7 @@ parameters:
 			path: src/Metadata/ValueValidator.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ValueValidator\:\:values\(\)" is 18, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\ValueValidator\:\:values\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Metadata/ValueValidator.php
@@ -181,7 +181,7 @@ parameters:
 			path: src/Proxy/ProxyGenerator.php
 
 		-
-			message: '#^Class cognitive complexity is 53, keep it under 40$#'
+			message: '#^Class cognitive complexity is 52, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Runtime/CacheLayer.php
@@ -193,7 +193,7 @@ parameters:
 			path: src/Runtime/CacheLayer.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:open\(\)" is 20, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\CacheLayer\:\:open\(\)" is 19, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/CacheLayer.php

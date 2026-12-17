@@ -177,7 +177,7 @@ final class NormalizerTest extends TestCase
     #[Test]
     public function queryBooleansCanBeNumeric(): void
     {
-        $normalizer = new Normalizer(booleansAsStrings: false);
+        $normalizer = new Normalizer(booleansAsDigits: true);
 
         self::assertSame(['on' => '1', 'off' => '0'], $normalizer->forQuery(['on' => true, 'off' => false]));
         self::assertSame(['on' => true, 'off' => false], $normalizer->forBody(['on' => true, 'off' => false]));

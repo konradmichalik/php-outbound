@@ -152,7 +152,7 @@ interface BodyOnGetApi extends BrokenApi
 interface CachedPostApi extends BrokenApi
 {
     #[Post('/a')]
-    #[Cache(lifetime: 10)]
+    #[Cache(ttl: 10)]
     public function a(): string;
 }
 
@@ -174,7 +174,7 @@ interface PaginateWithoutIterableApi extends BrokenApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://catalog.example.com')]
-#[Cache(lifetime: 60)]
+#[Cache(ttl: 60)]
 interface CachedCatalogApi
 {
     #[Get('/items/{id}')]

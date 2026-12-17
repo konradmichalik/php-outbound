@@ -36,7 +36,7 @@ use function trim;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final readonly class JsonApi implements ResponseFormat
+final readonly class JsonApi implements DocumentFormat
 {
     public function __construct(
         public int $includeDepth = 3,

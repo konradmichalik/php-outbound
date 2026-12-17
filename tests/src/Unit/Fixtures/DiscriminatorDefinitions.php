@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer;
+namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\Discriminator;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Attribute\{Connection, Get, Infer};
+use KonradMichalik\Outbound\Attribute\{Connection, Discriminator, Get};
 
 use function sprintf;
 
@@ -120,23 +120,23 @@ final readonly class Owner
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Connection(baseUri: 'https://infer.example.com')]
-interface InferApi
+#[Connection(baseUri: 'https://discriminator.example.com')]
+interface DiscriminatorApi
 {
     #[Get('/pet')]
-    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]
+    #[Discriminator(Pet::class, [PetResolver::class, 'resolve'])]
     public function pet(): Pet;
 
     /**
      * @return list<Pet>
      */
     #[Get('/pets')]
-    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]
+    #[Discriminator(Pet::class, [PetResolver::class, 'resolve'])]
     public function pets(): array;
 
     #[Get('/owner')]
-    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]
-    #[Infer(Toy::class, [ToyResolver::class, 'resolve'])]
+    #[Discriminator(Pet::class, [PetResolver::class, 'resolve'])]
+    #[Discriminator(Toy::class, [ToyResolver::class, 'resolve'])]
     public function owner(): Owner;
 
     #[Get('/bare')]
@@ -146,10 +146,10 @@ interface InferApi
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Connection(baseUri: 'https://infer.example.com')]
-interface BrokenInferApi
+#[Connection(baseUri: 'https://discriminator.example.com')]
+interface BrokenDiscriminatorApi
 {
     #[Get('/pet')]
-    #[Infer(Pet::class, [PetResolver::class, 'missing'])]
+    #[Discriminator(Pet::class, [PetResolver::class, 'missing'])]
     public function pet(): Pet;
 }

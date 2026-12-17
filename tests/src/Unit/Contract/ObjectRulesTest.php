@@ -211,6 +211,47 @@ final class ObjectRulesTest extends TestCase
     }
 
     #[Test]
+    public function anOptionalNullablePropertyIsNotReportedWhenTheRequestDropsNull(): void
+    {
+        $nullable = new ContractProperty('id', new ContractType(TypeKind::Integer, true), false);
+        $optional = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]];
+        $required = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer']]];
+        $rules = $this->rules([], KeyCase::None, [self::dto([$nullable])]);
+        $type = new ContractType(TypeKind::Object, class: PetDto::class);
+
+        self::assertSame([], $rules->check(Direction::Request, $this->operation(), $type, $optional, '#/s', omitNull: true));
+        self::assertSame(['property-nullable'], $this->codes($this->rules([], KeyCase::None, [self::dto([$nullable])])->check(Direction::Request, $this->operation(), $type, $required, '#/s', omitNull: true)));
+    }
+
+    #[Test]
+    public function aDroppedNullReachesNestedObjectsAndNeverChangesAResponse(): void
+    {
+        $nullable = new ContractProperty('id', new ContractType(TypeKind::Integer, true), false);
+        $owner = new ContractObject(OwnerDto::class, [$nullable], 'OwnerDto.php', 3);
+        $pet = new ContractObject(PetDto::class, [new ContractProperty('owner', new ContractType(TypeKind::Object, class: OwnerDto::class), true)], 'PetDto.php', 7);
+        $ownerSchema = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]];
+        $schema = ['type' => 'object', 'required' => ['owner'], 'properties' => ['owner' => $ownerSchema]];
+        $type = new ContractType(TypeKind::Object, class: PetDto::class);
+
+        self::assertSame([], $this->rules([], KeyCase::None, [$pet, $owner])->check(Direction::Request, $this->operation(), $type, $schema, '#/s', omitNull: true));
+        self::assertSame(['property-nullable'], $this->codes($this->rules([], KeyCase::None, [$pet, $owner])->check(Direction::Request, $this->operation(), $type, $schema, '#/s')));
+        $strict = new ContractObject(OwnerDto::class, [new ContractProperty('id', new ContractType(TypeKind::Integer), false)], 'OwnerDto.php', 3);
+        $responseSchema = ['type' => 'object', 'required' => ['owner'], 'properties' => ['owner' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer', 'nullable' => true]]]]];
+        self::assertSame(['property-nullable'], $this->codes($this->rules([], KeyCase::None, [$pet, $strict])->check(Direction::Response, $this->operation(), $type, $responseSchema, '#/s', omitNull: true)));
+    }
+
+    #[Test]
+    public function aDroppedNullReachesTheObjectsOfAList(): void
+    {
+        $owner = new ContractObject(OwnerDto::class, [new ContractProperty('id', new ContractType(TypeKind::Integer, true), false)], 'OwnerDto.php', 3);
+        $list = new ContractType(TypeKind::List, items: new ContractType(TypeKind::Object, class: OwnerDto::class));
+        $schema = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]];
+
+        self::assertSame([], $this->rules([], KeyCase::None, [$owner])->check(Direction::Request, $this->operation(), $list, $schema, '#/s', omitNull: true));
+        self::assertSame(['property-nullable'], $this->codes($this->rules([], KeyCase::None, [$owner])->check(Direction::Request, $this->operation(), $list, $schema, '#/s')));
+    }
+
+    #[Test]
     public function nullableItemsAreComparedAtTheCollectionBoundary(): void
     {
         $list = new ContractProperty('tags', new ContractType(TypeKind::List, items: new ContractType(TypeKind::String)), true);
