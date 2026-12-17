@@ -34,7 +34,7 @@ try {
 }
 ```
 
-Only the exact status is mapped, there are no ranges such as `4XX`, and other errors cost nothing. A body that is no JSON object or does not fit the DTO leaves `error` at `null`; the exception is thrown as without `error`. The body stays out of the message and the log. `outbound:spec:generate` writes `error:` for every documented 4xx and 5xx response with an object schema. Property names of the DTO have to equal the keys of the body (after the connection's key case), so a schema with keys that would need `#[MapKeys]` gets no `error:`.
+A status can be declared once per endpoint: two `#[OnStatus]` for the same status, whether `returns` or `error`, fail the build. Only the exact status is mapped, there are no ranges such as `4XX`, and other errors cost nothing. A body that is no JSON object or does not fit the DTO leaves `error` at `null`; the exception is thrown as without `error`. The body stays out of the message and the log. `outbound:spec:generate` writes `error:` for every documented 4xx and 5xx response with an object schema. Property names of the DTO have to equal the keys of the body (after the connection's key case), so a schema with keys that would need `#[MapKeys]` gets no `error:`.
 
 See also: [Return types](../../usage/endpoints.md#return-types)
 

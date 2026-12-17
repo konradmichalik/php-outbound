@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Get, Paginate, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Get, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 
 require_once __DIR__.'/Definitions.php';
@@ -303,4 +303,221 @@ interface ZeroIntervalLimitApi extends ZeroIntervalLimitBase
 {
     #[Get('/a')]
     public function a(): string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface PageParamOnCursorApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Cursor, cursorPath: 'next', pageParam: 'p')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface FirstPageOnCursorApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Cursor, cursorPath: 'next', firstPage: 0)]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface PageParamOnLinkHeaderApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::LinkHeader, pageParam: 'p')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface FirstPageOnLinkHeaderApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::LinkHeader, firstPage: 0)]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface PageParamOnFormatApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Format, pageParam: 'p')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface FirstPageOnFormatApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Format, firstPage: 0)]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface FirstPageOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, firstPage: 0)]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorParamOnPageApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(cursorParam: 'after')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorPathOnPageApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(cursorPath: 'next')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorParamOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, cursorParam: 'after')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorPathOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, cursorPath: 'next')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorParamOnLinkHeaderApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::LinkHeader, cursorParam: 'after')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorPathOnLinkHeaderApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::LinkHeader, cursorPath: 'next')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorParamOnFormatApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Format, cursorParam: 'after')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface CursorPathOnFormatApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Format, cursorPath: 'next')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface ReadParametersApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(pageParam: 'p', sizeParam: 'n', firstPage: 0)]
+    #[Get('/page')]
+    public function page(): iterable;
+
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, offsetParam: 'start', limitParam: 'max')]
+    #[Get('/offset')]
+    public function offset(): iterable;
+
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Cursor, cursorPath: 'next', cursorParam: 'after', sizeParam: 'n')]
+    #[Get('/cursor')]
+    public function cursor(): iterable;
+
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::LinkHeader, sizeParam: 'n')]
+    #[Get('/link')]
+    public function linkHeader(): iterable;
+
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Format, sizeParam: 'n')]
+    #[Get('/format')]
+    public function format(): iterable;
+
+    #[Get('/two')]
+    #[OnStatus(404, returns: null)]
+    #[OnStatus(410, returns: null)]
+    public function twoStatuses(): ?string;
 }

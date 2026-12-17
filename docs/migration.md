@@ -2,6 +2,17 @@
 
 What changes between versions and how to update your code.
 
+## Upgrading from 0.7 to 0.8
+
+0.8 turns two declarations that were accepted but could not take effect into build failures. Run `outbound:lint` or build the container once after the update.
+
+| Declaration | Now |
+| --- | --- |
+| `#[Paginate]` with `pageParam` or `firstPage` on `Cursor`, `LinkHeader` or `Format`, with `firstPage` on `Offset`, or with `cursorParam` or `cursorPath` on `Page`, `Offset`, `LinkHeader` or `Format`, set to a value other than the default | Fails the build (1794700360, 1794700361). Remove the parameter, the style never read it |
+| Two `#[OnStatus]` for the same status on one endpoint | Fails the build (1794700362). Before, the first one won, and with `returns` plus `error` the `returns` always won. Remove the one that never ran |
+
+See [`#[Paginate]`](reference/attributes/behaviour.md#paginate) and [`#[OnStatus]`](reference/attributes/mapping.md#onstatus).
+
 ## Upgrading from 0.6 to 0.7
 
 0.7 renames attributes, options and commands that said less than they did, and moves four packages out of `require`. The old names are removed, there is no alias. PHP reports an old named argument as an unknown named parameter when the attribute is instantiated, and a renamed class as a missing class. Generated clients must be regenerated or edited.
