@@ -79,10 +79,10 @@ parameters:
 			path: src/Contract/SpecNormalizer.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\DependencyInjection\\OutboundServices\:\:interfaceIn\(\)" is 13, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Metadata\\InterfaceScanner\:\:interfaceIn\(\)" is 13, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: src/DependencyInjection/OutboundServices.php
+			path: src/Metadata/InterfaceScanner.php
 
 		-
 			message: '#^Class cognitive complexity is 52, keep it under 40$#'
