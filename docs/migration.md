@@ -1,0 +1,78 @@
+# Migration
+
+What changes between versions and how to update your code.
+
+## Upgrading from 0.6 to 0.7
+
+0.7 renames attributes, options and commands that said less than they did, and moves four packages out of `require`. The old names are removed, there is no alias. PHP reports an old named argument as an unknown named parameter when the attribute is instantiated, and a renamed class as a missing class. Generated clients must be regenerated or edited.
+
+Search your code for the names in the "Before" columns, then run `outbound:lint` and flush all caches so the generated proxies and the container are rebuilt.
+
+### Attributes and classes
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `#[Connection(booleansAsStrings: true)]` | `#[Connection(booleansAsDigits: false)]` | The meaning is inverted. `booleansAsStrings: false` (digits) becomes `booleansAsDigits: true`. Code that never set it keeps sending `true` and `false` |
+| `#[Connection(keyCase: …)]` | `#[Connection(responseKeyCase: …)]` | |
+| `#[Connection(permissiveTypes: true)]` | `#[Connection(allowMixed: true)]` | Generated clients carry the old name and need a regeneration |
+| `Format\ResponseFormat` | `Format\DocumentFormat` | Custom implementations implement the new interface. `#[Connection(format: …)]` keeps its name |
+| `Enum\BodyFormat` | `Enum\BodyEncoding` | |
+| `#[Body(format: …)]` | `#[Body(encoding: …)]` | Positional use, `#[Body(BodyFormat::Raw, '…')]`, only needs the enum renamed |
+| `#[Body(keys: …)]` | `#[Body(mapKeys: …)]` | `Body::$keys` is now `$mapKeys` |
+| `#[Cache(lifetime: …)]` | `#[Cache(ttl: …)]` | `Cache::$lifetime` is now `$ttl` |
+| `#[TokenLogin(url: …)]` | `#[TokenLogin(tokenUrl: …)]` | `TokenLogin::$url` is now `$tokenUrl` |
+| `#[InvalidatesCache]` | `#[InvalidateCache]` | |
+| `#[Infer(name: …, callback: …)]` | `#[Discriminator(class: …, resolver: …)]` | `EndpointMetadata::$infers` is now `$discriminators`, the same for the `$infers` argument of `ResponseMapper::map()` |
+| `#[Retry(force: true)]` | `#[Retry(allowNonIdempotent: true)]` | `Retry::$force` is gone. The `outbound:lint` hint text changed with it. `idempotent: true` on the endpoint stays |
+| `#[Paginate(style: Offset, pageParam: 'offset', sizeParam: 'limit')]` | `#[Paginate(style: PaginationStyle::Offset, offsetParam: 'offset', limitParam: 'limit')]` | `Offset` no longer reads `pageParam` and `sizeParam`, and its defaults are now `offset` and `limit` instead of `page` and `size`. Mixing them up fails the container build, see [`#[Paginate]`](reference/attributes/behaviour.md#paginate) |
+
+### Commands
+
+The core ships the command classes, the integrations register them under a name. The new names are reachable only once your integration registers them.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `outbound:generate --from=<spec> --name=<name>` | `outbound:spec:generate <name> --spec=<spec>` | The name is now a required argument and `--spec` is required. See [generate](reference/generate.md) |
+| `outbound:make:dto --from=<json>` | `outbound:make:dto --sample=<json>` | |
+| `outbound:make:dto --camel` | `outbound:make:dto --key-case=camel` | Accepts `none` and `camel`, other values fail with the list of accepted values |
+
+Scripts and CI jobs that call the old options fail.
+
+### Rate limit and `StateStore`
+
+The local `#[RateLimit]` keeps its counters in the `StateStore` now, so two `Outbound` instances that share a store share the limit. See the [`StateStore` row](extending.md#replaceable-seams).
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Outbound` argument `rateLimitStorage`, `RateLimitGuard` argument `$storage` | removed | Integrations drop their rate limiter storage and share the limit through `withStateStore()` |
+| `symfony/rate-limiter` required | not required | |
+
+Retry-After is one second longer when the limit frees up exactly on a whole second.
+
+### Optional packages
+
+Four packages are no longer installed with this one. If you used the feature, require the package in your project.
+
+| Package | Needed for | If you used it |
+| --- | --- | --- |
+| `symfony/yaml` | Reading YAML OpenAPI documents, also a YAML document referenced from a JSON spec. JSON works without it | `composer require symfony/yaml`. Without it the command ends with exit code 2 and names the package |
+| `sebastian/diff` | `outbound:spec:generate --diff` (formerly `outbound:generate --diff`) | `composer require sebastian/diff`. Without it the option ends with exit code 2 and names the package |
+| `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in `src/DependencyInjection/` | `composer require symfony/dependency-injection`. `symfony/framework-bundle`, the Symfony bundle and TYPO3 already bring it |
+| `symfony/rate-limiter` | Nothing in this package anymore | Remove it if only this package needed it |
+
+`Outbound::create()->api(…)` runs without `symfony/dependency-injection`. Installed versions outside `^7.4 || ^8.1` of `symfony/yaml` and `symfony/dependency-injection`, or below 6.0 of `sebastian/diff`, conflict with this package. The full list is in the [README](../README.md#requirements).
+
+### From 0.6.1
+
+`CacheLockHandle::$waited` was removed in 0.6.1. Integrations that implement `CacheLock` and pass the argument must drop it.
+
+### New in 0.7
+
+Nothing here needs a change in existing code.
+
+- [`#[Fallback]`](reference/attributes/mapping.md#fallback) maps an unknown enum value to one case
+- [`--tag`](reference/generate.md#select-tags) writes only the interfaces of selected tags
+- [`readOnly` and `writeOnly`](reference/generate.md#read-only-and-write-only-properties) properties are split into request and response DTOs
+- Generated interfaces carry `@deprecated` for deprecated operations
+- [`#[Sensitive]`](reference/attributes/parameters.md#sensitive) is generated for `format: password` parameters
+- [`Call::withHeaders()`](extending.md#decorating-the-transport) lets a transport decorator add request headers
