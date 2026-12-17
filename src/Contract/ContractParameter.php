@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
+use KonradMichalik\Outbound\Enum\{BodyEncoding, QueryStyle};
 use KonradMichalik\Outbound\Metadata\ParameterKind;
 
 /**
@@ -35,7 +35,7 @@ final readonly class ContractParameter
         public ContractType $type,
         public bool $required,
         public QueryStyle $style = QueryStyle::Form,
-        public BodyFormat $bodyFormat = BodyFormat::Json,
+        public BodyEncoding $bodyFormat = BodyEncoding::Json,
         public ?string $bodyContentType = null,
         public array $bodyKeys = [],
         public bool $omitNull = false,

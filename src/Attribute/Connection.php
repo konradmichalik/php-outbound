@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Attribute;
 use Attribute;
 use DateTimeInterface;
 use KonradMichalik\Outbound\Enum\KeyCase;
-use KonradMichalik\Outbound\Format\{PlainJson, ResponseFormat};
+use KonradMichalik\Outbound\Format\{DocumentFormat, PlainJson};
 use KonradMichalik\Outbound\Value\ValueSource;
 
 /**
@@ -51,7 +51,7 @@ final readonly class Connection
         public ?string $name = null,
         public array $headers = [],
         public KeyCase $responseKeyCase = KeyCase::None,
-        public ResponseFormat $format = new PlainJson(),
+        public DocumentFormat $format = new PlainJson(),
         public array $allowedHosts = [],
         public bool $allowPrivateNetwork = false,
         public bool $sendLanguage = true,

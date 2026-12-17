@@ -19,7 +19,7 @@ use Throwable;
  * ApiValidationFailed.
  *
  * The API answered 400 or 422. Field errors are taken from the error document
- * when the response format provides them.
+ * when the document format provides them.
  *
  * @api
  *

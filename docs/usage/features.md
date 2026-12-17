@@ -100,7 +100,7 @@ interface ShopApi {}
 - `PlainJson` (default) reads RFC 9457 problem details
 - `JsonApi` flattens resources and resolves `included` up to `includeDepth`
 - `Hydra` reads API Platform responses with and without the `hydra:` prefix
-- Custom formats implement `ResponseFormat`
+- Custom formats implement `DocumentFormat`
 
 ## Deferred calls
 

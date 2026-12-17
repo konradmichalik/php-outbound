@@ -43,7 +43,7 @@ Objects are normalized and written according to the style; null values and empty
 
 ## `#[Body]`
 
-Sends the argument as request body, normalized and wrapped by the response format of the connection. Allowed on: parameter.
+Sends the argument as request body, normalized and wrapped by the document format of the connection. Allowed on: parameter.
 
 ```php
 #[Post('')]
@@ -52,14 +52,14 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `format` | `BodyFormat` | `BodyFormat::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded`, `Raw` sends a string as it is |
+| `encoding` | `BodyEncoding` | `BodyEncoding::Json` | `Json` encodes through the connection format, `Form` sends `application/x-www-form-urlencoded`, `Raw` sends a string as it is |
 | `contentType` | `?string` | `null` | The `Content-Type` header. `Json` defaults to the connection format, `Form` to `application/x-www-form-urlencoded`, `Raw` to `application/octet-stream`. Use it for `application/merge-patch+json` or `application/zip` |
 | `omitNull` | `bool` | `false` | Leaves `null` members out of JSON objects at every level, so a DTO with unset optional properties does not send `"field": null`. A `null` inside a list stays. `Form` bodies ignore it. `outbound:spec:check` does not report `property-nullable` for an optional property of such a body, nor of a DTO sent as a query parameter, which always drops `null` |
 | `keys` | `array<string, string>` | `[]` | Property path => key to send, for a body whose keys are no PHP names. The path uses the same syntax as [`#[MapKeys]`](mapping.md#mapkeys): property names, `*` for a list item or a dictionary value. Only the last segment is renamed, the order is kept and dictionary keys are never touched. Two members that end up under one key, for example `['a' => 'b']` next to a member `b`, throw a `BlockedRequest` instead of dropping one. `Raw` and multipart bodies ignore it |
 
 ```php
 #[Put('/archive')]
-public function upload(#[Body(BodyFormat::Raw, 'application/zip')] string $bytes): void;
+public function upload(#[Body(BodyEncoding::Raw, 'application/zip')] string $bytes): void;
 ```
 
 ```php

@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 use DateInterval;
 use KonradMichalik\Outbound\Attribute\Auth\{ApiKey, Authentication, Basic, Bearer, OAuth2ClientCredentials, TokenLogin};
 use KonradMichalik\Outbound\Contract\{ClientAuth, ClientContract, ClientReader, ContractOperation, TypeKind};
-use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyFormat, KeyCase};
+use KonradMichalik\Outbound\Enum\{ApiKeyLocation, BodyEncoding, KeyCase};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, Registry, ReturnKind};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ClientContract\Base\Label;
@@ -211,7 +211,7 @@ final class ClientReaderTest extends TestCase
         $body = $this->operation('PetApi::add')->parameters[0];
 
         self::assertSame(ParameterKind::Body, $body->kind);
-        self::assertSame(BodyFormat::Json, $body->bodyFormat);
+        self::assertSame(BodyEncoding::Json, $body->bodyFormat);
         self::assertSame(PetDto::class, $body->type->class);
     }
 

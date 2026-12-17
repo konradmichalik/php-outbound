@@ -81,7 +81,7 @@ The property of the discriminator has to be a valid PHP name, otherwise the unio
 A request body is generated for JSON (also `+json` types and a `charset`), form and multipart.
 
 - A JSON variant such as `application/merge-patch+json` gets `#[Body(contentType: '…')]`.
-- Any other media type, such as `application/zip` or `application/xml`, becomes a `#[Body(format: BodyFormat::Raw, contentType: '…')] string` parameter. A wildcard becomes `application/octet-stream`.
+- Any other media type, such as `application/zip` or `application/xml`, becomes a `#[Body(encoding: BodyEncoding::Raw, contentType: '…')] string` parameter. A wildcard becomes `application/octet-stream`.
 
 ## Headers
 
