@@ -16,15 +16,14 @@ namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 use InvalidArgumentException;
 use KonradMichalik\Outbound\Exception\MissingPackage;
 use KonradMichalik\Outbound\Spec\SpecLoader;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Component\Yaml\Yaml;
 
 use function bin2hex;
-use function class_exists;
 use function file_put_contents;
 use function is_array;
 use function mkdir;
@@ -42,6 +41,8 @@ use function unlink;
  */
 final class SpecLoaderTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     #[Test]
     public function readsYamlAndJsonFiles(): void
     {
@@ -317,13 +318,6 @@ final class SpecLoaderTest extends TestCase
         $this->expectExceptionMessage('Cannot read /does/not/exist.yaml: no such file');
 
         (new SpecLoader())->load('/does/not/exist.yaml');
-    }
-
-    private function requireYaml(): void
-    {
-        if (!class_exists(Yaml::class)) {
-            self::markTestSkipped('symfony/yaml is not installed.');
-        }
     }
 
     private function codeOf(string $source): int

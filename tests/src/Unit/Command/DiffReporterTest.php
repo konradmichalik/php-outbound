@@ -15,14 +15,13 @@ namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\DiffReporter;
 use KonradMichalik\Outbound\Exception\MissingPackage;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use SebastianBergmann\Diff\Differ;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 use function bin2hex;
-use function class_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function is_dir;
@@ -40,6 +39,8 @@ use function unlink;
  */
 final class DiffReporterTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     private string $directory;
 
     protected function setUp(): void
@@ -160,12 +161,5 @@ final class DiffReporterTest extends TestCase
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('1 changed, 1 new, 0 identical.', $output->fetch());
-    }
-
-    private function requireDiffer(): void
-    {
-        if (!class_exists(Differ::class)) {
-            self::markTestSkipped('sebastian/diff is not installed.');
-        }
     }
 }

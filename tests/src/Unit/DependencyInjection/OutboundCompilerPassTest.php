@@ -17,6 +17,7 @@ use KonradMichalik\Outbound\DependencyInjection\{OutboundCompilerPass, OutboundS
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Fallback\{BrokenApi, OrdersApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Percent\PercentApi;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi};
@@ -35,7 +36,13 @@ require_once __DIR__.'/../Fixtures/FallbackDefinitions.php';
  */
 final class OutboundCompilerPassTest extends TestCase
 {
+    use RequiresOptionalPackages;
     private const PETSTORE = __DIR__.'/../../Fixtures/Petstore';
+
+    protected function setUp(): void
+    {
+        $this->requireDependencyInjection();
+    }
 
     #[Test]
     public function discoveredInterfacesBecomeProxyServicesWithBakedMetadata(): void

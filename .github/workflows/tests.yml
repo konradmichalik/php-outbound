@@ -55,3 +55,36 @@ jobs:
 
       - name: Run tests
         run: composer test
+
+  minimal:
+    name: Tests (PHP ${{ matrix.php-version }} & minimal installation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.2', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      # Fails when runtime code imports an optional package, tests of optional features skip themselves
+      # (sebastian/diff is left out: PHPUnit requires it, so composer refuses to remove it)
+      - name: Remove the optional packages
+        run: composer remove --dev --no-interaction symfony/dependency-injection symfony/yaml
+
+      - name: Run tests
+        run: composer test

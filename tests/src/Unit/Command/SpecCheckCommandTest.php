@@ -17,6 +17,7 @@ use KonradMichalik\Outbound\Command\SpecCheckCommand;
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\SpecIgnore\ThingApi;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -39,11 +40,14 @@ require_once __DIR__.'/../Fixtures/SpecIgnoreDefinitions.php';
  */
 final class SpecCheckCommandTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     private const SPEC = __DIR__.'/../../Fixtures/Petstore/openapi.yaml';
 
     #[Test]
     public function theOwnSpecPassesByDefaultAndFailsOnInfo(): void
     {
+        $this->requireYaml();
         $tester = $this->tester();
 
         self::assertSame(0, $tester->execute(['connection' => 'petstore', '--spec' => self::SPEC]));
@@ -56,6 +60,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function driftFailsAtTheChosenSeverity(): void
     {
+        $this->requireYaml();
         $path = $this->driftedSpec(static function (array $spec): array {
             $spec['paths']['/pet/{petId}']['get']['deprecated'] = true;
             unset($spec['paths']['/store/inventory']);
@@ -76,6 +81,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function warningsOnlyFailWhenAskedTo(): void
     {
+        $this->requireYaml();
         $path = $this->driftedSpec(static function (array $spec): array {
             $spec['paths']['/pet/{petId}']['get']['deprecated'] = true;
 
@@ -94,6 +100,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function jsonReportCarriesTheSummaryAndEveryFindingField(): void
     {
+        $this->requireYaml();
         $path = $this->driftedSpec(static function (array $spec): array {
             unset($spec['paths']['/store/inventory']);
 
@@ -151,6 +158,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function anErrorIsPrintedAsAnErrorAndItsMessageIsNotParsedAsMarkup(): void
     {
+        $this->requireYaml();
         $tester = $this->tester();
 
         $tester->execute(['connection' => '<info>nope', '--spec' => self::SPEC], ['decorated' => true]);
@@ -161,6 +169,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function theCiFormatsKeepTheExitCode(): void
     {
+        $this->requireYaml();
         $github = $this->tester();
         $checkstyle = $this->tester();
 
@@ -188,6 +197,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function aFileThatIsNoOpenApiDocumentExitsWithTwo(): void
     {
+        $this->requireYaml();
         $path = (string) tempnam(sys_get_temp_dir(), 'spec');
         file_put_contents($path, 'just text');
         try {
@@ -203,6 +213,7 @@ final class SpecCheckCommandTest extends TestCase
     #[Test]
     public function ignoredFindingsAreCountedAndAnIgnoreThatCoversNothingFailsTheRun(): void
     {
+        $this->requireYaml();
         $path = (string) tempnam(sys_get_temp_dir(), 'spec');
         file_put_contents($path, Yaml::dump(['openapi' => '3.0.3', 'info' => ['title' => 't', 'version' => '1'], 'paths' => ['/v1/other' => ['get' => ['responses' => ['200' => ['description' => 'ok']]]]]], 6, 2));
         try {
