@@ -667,7 +667,7 @@ final class CodegenTest extends TestCase
         self::assertArrayHasKey('Dto/PetGroupsValue.php', $files);
         self::assertStringContainsString('@param array<string, int>|null $labels', $files['Dto/Pet.php']);
         self::assertStringContainsString('@param array<string, PetGroupsValue>|null $groups', $files['Dto/Pet.php']);
-        self::assertStringContainsString('@param array<string, string>|null $extra', $files['Dto/Pet.php']);
+        self::assertStringContainsString('@param array<string, mixed>|null $extra', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetOwner $owner = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString('public ?PetState $state = null,', $files['Dto/Pet.php']);
         self::assertStringContainsString("namespace Generated\\Shop\\Dto;\n\n/**\n * Declared in the spec at schema `Pet`, property `state`.\n */\nenum PetState: string\n{\n    case Open = 'open';\n    case Done = 'done';\n    case Value1 = '1';\n}", $files['Dto/PetState.php']);

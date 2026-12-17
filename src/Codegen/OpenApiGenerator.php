@@ -703,7 +703,7 @@ final class OpenApiGenerator
             return [$class, null];
         }
 
-        return ['array', 'array<string, string>'];
+        return ['array', 'array<string, mixed>'];
     }
 
     /**
