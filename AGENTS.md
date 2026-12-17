@@ -15,7 +15,7 @@ Guidance for coding agents working in this repository.
 
 - `src/Attribute/`: `#[Connection]`, `#[Resource]`, verbs, parameter roles, `#[Retry]`, `#[Timeout]`, `#[Cache]`, `#[RateLimit]`, `#[CircuitBreaker]`, `#[Paginate]`, `Auth\*` and more
 - `src/Metadata/`: `MetadataFactory` (reflection, `extends` resolution, precedence method > resource > connection), with `ParameterReader`, `ReturnTypeReader` and `Attributes` for what it reads and `ValueValidator` and `PathAndTagValidator` for what it rejects; `Registry`, `Naming`, `InterfaceScanner` (finds the `#[Connection]` and `#[Resource]` interfaces below a directory without a container; `OutboundServices::discover()` registers what it returns)
-- `src/DependencyInjection/`: `OutboundCompilerPass` and `OutboundServices::discover()` register interfaces and build the registry at compile time
+- `src/DependencyInjection/`: `OutboundCompilerPass` and `OutboundServices::discover()` register interfaces and build the registry at compile time. The package `symfony/dependency-injection` is optional (`suggest`, `require-dev`, `conflict` below 7.4), so nothing outside this folder may use it
 - `src/Proxy/`: proxy code generation and storage; generated code contains only reflection names and types, never attribute values
 - `src/Runtime/`: `EndpointInvoker` -> `CallFactory` -> `CacheLayer` -> `Dispatcher` -> `ResultMapper` / `Paginator`
 - `src/Observer/`: `CallObserver` receives one `CallRecord` per finished call from `CacheLayer`, for profilers

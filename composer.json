@@ -32,7 +32,6 @@
 		"cuyz/valinor": "^2.8.1",
 		"psr/log": "^2.0 || ^3.0",
 		"symfony/console": "^7.4 || ^8.1",
-		"symfony/dependency-injection": "^7.4 || ^8.1",
 		"symfony/http-client": "^7.4.27 || ~8.1.15 || ^8.2.2",
 		"symfony/http-client-contracts": "^3.5",
 		"symfony/http-foundation": "^7.4.23 || ^8.1.11",
@@ -56,18 +55,21 @@
 		"shipmonk/composer-dependency-analyser": "^1.8",
 		"spaze/phpstan-disallowed-calls": "^4.0",
 		"symfony/config": "^7.4 || ^8.1",
+		"symfony/dependency-injection": "^7.4 || ^8.1",
 		"symfony/yaml": "^7.4 || ^8.1",
 		"tomasvotruba/cognitive-complexity": "^1.0",
 		"tomasvotruba/type-coverage": "^2.5"
 	},
 	"conflict": {
 		"sebastian/diff": "<6.0",
+		"symfony/dependency-injection": "<7.4 || >=8.0 <8.1",
 		"symfony/yaml": "<7.4 || >=8.0 <8.1"
 	},
 	"suggest": {
 		"ext-posix": "Lets FileProxyStore verify that its proxy directory belongs to the current user.",
 		"phpunit/phpunit": "Required for OutboundTestTrait.",
 		"sebastian/diff": "Needed for outbound:generate --diff.",
+		"symfony/dependency-injection": "Required for OutboundCompilerPass and OutboundServices, which register interfaces in a Symfony container.",
 		"symfony/yaml": "Needed to read YAML OpenAPI specs."
 	},
 	"autoload": {

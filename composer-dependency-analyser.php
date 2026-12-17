@@ -18,6 +18,8 @@ return (new Configuration())
     ->ignoreUnknownClassesRegex('~^KonradMichalik\\\\Outbound\\\\Tests\\\\Unit\\\\Fixtures\\\\~')
     // The test helpers in src/Testing are public API for the tests of integrations.
     ->ignoreErrorsOnPackageAndPath('phpunit/phpunit', __DIR__.'/src/Testing', [ErrorType::DEV_DEPENDENCY_IN_PROD])
+    // The container integration is optional: src/DependencyInjection is only loaded by projects that have a Symfony container.
+    ->ignoreErrorsOnPackageAndPath('symfony/dependency-injection', __DIR__.'/src/DependencyInjection', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     // SpecLoader and DiffReporter check for their package with class_exists() and name the Composer command when it is missing.
     ->ignoreErrorsOnPackageAndPath('symfony/yaml', __DIR__.'/src/Spec/SpecLoader.php', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     ->ignoreErrorsOnPackageAndPath('sebastian/diff', __DIR__.'/src/Command/DiffReporter.php', [ErrorType::DEV_DEPENDENCY_IN_PROD])

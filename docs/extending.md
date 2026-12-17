@@ -119,7 +119,7 @@ $outbound = $outbound->withTransport(
 
 ## Framework integration
 
-`DependencyInjection\OutboundCompilerPass` registers every interface with `#[Connection]` or `#[Resource]` found by the resource scan of a Symfony container, and `OutboundServices::discover()` covers interfaces outside it. Invalid declarations fail the container build.
+`DependencyInjection\OutboundCompilerPass` registers every interface with `#[Connection]` or `#[Resource]` found by the resource scan of a Symfony container, and `OutboundServices::discover()` covers interfaces outside it. Invalid declarations fail the container build. Both classes need `symfony/dependency-injection`, which is optional: `symfony/framework-bundle` and TYPO3 bring it along, other projects install it themselves.
 
 The Symfony Console commands are plain `Command` classes: register them in your application with the services they need, see [Console commands](reference/commands.md).
 
