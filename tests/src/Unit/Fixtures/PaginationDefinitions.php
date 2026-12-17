@@ -27,8 +27,13 @@ interface PagesApi
 {
     /** @return iterable<int, ItemDto> */
     #[Get('/offset')]
-    #[Paginate(style: PaginationStyle::Offset, size: 2, maxPages: 5, pageParam: 'start', sizeParam: 'limit')]
+    #[Paginate(style: PaginationStyle::Offset, size: 2, maxPages: 5, offsetParam: 'start')]
     public function offset(): iterable;
+
+    /** @return iterable<int, ItemDto> */
+    #[Get('/offset-default')]
+    #[Paginate(style: PaginationStyle::Offset, size: 2, maxPages: 5)]
+    public function offsetDefaults(): iterable;
 
     /** @return iterable<int, ItemDto> */
     #[Get('/zero')]

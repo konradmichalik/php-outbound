@@ -10,7 +10,7 @@ Defaults are in-memory implementations, so cache, breaker and rate limit state l
 |------|-----------|---------|
 | Transport | `Transport\Transport` | Symfony HttpClient |
 | Response cache | `Cache\ResponseCache` | `InMemoryResponseCache` |
-| Shared state (breaker, quotas, local rate limit, tokens) | `Resilience\StateStore` | `InMemoryStateStore` |
+| Shared state (breaker, quotas, local rate limit, tokens) | `Resilience\StateStore` | `InMemoryStateStore`. Tokens are stored unencrypted, so choose a backend that is excluded from dumps that leave the server |
 | Miss lock | `Cache\CacheLock` | `InMemoryCacheLock` |
 | Tag flush after writes | `Cache\CacheInvalidator` | `ResponseCacheInvalidator` |
 | Page cache tags | `Cache\CacheTagReporter` | `NullCacheTagReporter` |
@@ -50,6 +50,71 @@ $outbound = $outbound->withCallObserver(new class implements CallObserver {
         printf("%s %s %s in %.0f ms\n", $record->method, $record->url, $record->status ?? $record->error, $record->duration * 1000);
     }
 });
+```
+
+## Decorating the transport
+
+A `Transport` that wraps another one sees every attempt, retries included, with the body exactly as it is sent. A call answered from the response cache never reaches the transport. `Call::withHeaders()` is the only supported way to change a request: URL, method and body stay as built, so the host guard, the cache key and the private network check are unaffected. Do not set `Host`, `Content-Length` or `Content-Type`, header names are matched case-sensitively when merged.
+
+The names passed as `sensitive` are added to `$call->request->sensitiveKeys` of the call the inner transport receives. A transport further down that logs headers should mask those names. The runtime itself logs no headers.
+
+Signing the body with an HMAC:
+
+```php
+use KonradMichalik\Outbound\Transport\{Call, Transport};
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
+final readonly class SigningTransport implements Transport
+{
+    public function __construct(
+        private Transport $inner,
+        private string $secret,
+    ) {}
+
+    public function request(Call $call): ResponseInterface
+    {
+        $body = $call->request->body ?? '';
+        if (!is_string($body)) {
+            throw new LogicException('A multipart body is streamed and cannot be signed.');
+        }
+
+        return $this->inner->request($call->withHeaders(
+            ['X-Body-Mac' => hash_hmac('sha256', $body, $this->secret)],
+            sensitive: ['X-Body-Mac'],
+        ));
+    }
+}
+```
+
+A multipart body is an iterable that is consumed while sending, so a signer cannot hash it without sending it. Sign such requests over the URL and headers, or not at all.
+
+Tracing with a new span per attempt:
+
+```php
+final readonly class TracingTransport implements Transport
+{
+    public function __construct(
+        private Transport $inner,
+        private string $traceId,
+    ) {}
+
+    public function request(Call $call): ResponseInterface
+    {
+        $traceparent = sprintf('00-%s-%s-01', $this->traceId, bin2hex(random_bytes(8)));
+
+        return $this->inner->request($call->withHeaders(['traceparent' => $traceparent]));
+    }
+}
+```
+
+Compose them like any transport:
+
+```php
+use KonradMichalik\Outbound\Transport\SymfonyTransport;
+
+$outbound = $outbound->withTransport(
+    new TracingTransport(new SigningTransport(new SymfonyTransport(), $secret), $traceId),
+);
 ```
 
 ## Framework integration

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
-use KonradMichalik\Outbound\Enum\BodyFormat;
+use KonradMichalik\Outbound\Enum\BodyEncoding;
 use KonradMichalik\Outbound\Metadata\ParameterKind;
 use KonradMichalik\Outbound\Spec\{MediaType, Pointer, SpecOperation, SpecRequestBody};
 
@@ -82,7 +82,7 @@ final readonly class BodyRules
 
         [$name, $schema] = $declared;
 
-        return ParameterKind::Body === $body->kind && BodyFormat::Json === $body->bodyFormat ? $this->checkType($client, $body, $schema, '' === $name ? $pointer : sprintf('%s/content/%s/schema', $pointer, Pointer::escape($name))) : [];
+        return ParameterKind::Body === $body->kind && BodyEncoding::Json === $body->bodyFormat ? $this->checkType($client, $body, $schema, '' === $name ? $pointer : sprintf('%s/content/%s/schema', $pointer, Pointer::escape($name))) : [];
     }
 
     /**
@@ -101,7 +101,7 @@ final readonly class BodyRules
         $specType = $this->normalizer->type($schema);
 
         return TypeCompatibility::matches($body->type, $specType)
-            ? $this->objects->check(Direction::Request, $client, $body->type, $schema, $pointer)
+            ? $this->objects->check(Direction::Request, $client, $body->type, $schema, $pointer, omitNull: $body->omitNull)
             : [Finding::at(Severity::Breaking, 'body-type', sprintf('%s sends the body as %s, the spec declares %s', $client->symbol, $body->type->label(), $specType->label()), $client, $pointer)];
     }
 
@@ -123,9 +123,9 @@ final readonly class BodyRules
         }
 
         return $body->bodyContentType ?? match ($body->bodyFormat) {
-            BodyFormat::Json => 'application/json',
-            BodyFormat::Form => 'application/x-www-form-urlencoded',
-            BodyFormat::Raw => 'application/octet-stream',
+            BodyEncoding::Json => 'application/json',
+            BodyEncoding::Form => 'application/x-www-form-urlencoded',
+            BodyEncoding::Raw => 'application/octet-stream',
         };
     }
 

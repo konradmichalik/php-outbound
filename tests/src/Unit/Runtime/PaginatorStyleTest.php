@@ -51,6 +51,15 @@ final class PaginatorStyleTest extends TestCase
     }
 
     #[Test]
+    public function offsetStyleSendsOffsetAndLimitByDefault(): void
+    {
+        $this->transport->on(PagesApi::class, 'offsetDefaults')->respondWithJson([['id' => 1], ['id' => 2]])->respondWithJson([]);
+
+        self::assertSame([1, 2], $this->ids($this->api()->offsetDefaults()));
+        self::assertSame([['limit' => '2', 'offset' => '0'], ['limit' => '2', 'offset' => '2']], $this->queries('offsetDefaults'));
+    }
+
+    #[Test]
     public function offsetsAdvanceByTheNumberOfItemsReceived(): void
     {
         $this->transport->on(PagesApi::class, 'offset')->respondWithJson([['id' => 1], ['id' => 2]])->respondWithJson([['id' => 3]])->respondWithJson([]);

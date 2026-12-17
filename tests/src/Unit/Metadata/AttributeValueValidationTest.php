@@ -34,6 +34,19 @@ require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
  */
 final class AttributeValueValidationTest extends TestCase
 {
+    #[Test]
+    public function messagesNameTheAttributeArgumentsByTheirCurrentNames(): void
+    {
+        foreach ([[F\ZeroLifetimeApi::class, '#[Cache] needs a ttl'], [F\PlainHttpLoginApi::class, 'the tokenUrl must be']] as [$interface, $text]) {
+            try {
+                Registry::build([$interface]);
+                self::fail('Expected an InvalidDefinition.');
+            } catch (InvalidDefinition $e) {
+                self::assertStringContainsString($text, $e->getMessage());
+            }
+        }
+    }
+
     /**
      * @param class-string $interface
      */
@@ -64,6 +77,10 @@ final class AttributeValueValidationTest extends TestCase
         yield 'page size 0' => [F\ZeroPageSizeApi::class, 1794700233];
         yield 'maxPages 0' => [F\ZeroMaxPagesApi::class, 1794700233];
         yield 'cursor style without cursorPath' => [F\CursorWithoutPathApi::class, 1794700236];
+        yield 'offsetParam on the Page style' => [F\OffsetParamOnPageApi::class, 1794700270];
+        yield 'limitParam on the Cursor style' => [F\LimitParamOnCursorApi::class, 1794700270];
+        yield 'pageParam on the Offset style' => [F\PageParamOnOffsetApi::class, 1794700271];
+        yield 'sizeParam on the Offset style' => [F\SizeParamOnOffsetApi::class, 1794700271];
         yield 'breaker threshold 0' => [F\ZeroThresholdBreakerApi::class, 1794700234];
         yield 'breaker cooldown 0' => [F\ZeroCooldownBreakerApi::class, 1794700234];
         yield 'empty placeholder' => [F\BracedPathApi::class, 1794700235];
@@ -94,6 +111,6 @@ final class AttributeValueValidationTest extends TestCase
     {
         $registry = Registry::build([F\ProductsApi::class, F\ItemsApi::class]);
 
-        self::assertSame(60, $registry->endpoint(F\ProductsApi::class, 'find')->cache?->lifetime);
+        self::assertSame(60, $registry->endpoint(F\ProductsApi::class, 'find')->cache?->ttl);
     }
 }

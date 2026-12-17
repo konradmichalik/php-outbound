@@ -33,7 +33,7 @@ final readonly class Cache
      * @param list<string> $tags
      */
     public function __construct(
-        public int $lifetime,
+        public int $ttl,
         public array $tags = [],
         public int $staleOnError = 0,
     ) {}

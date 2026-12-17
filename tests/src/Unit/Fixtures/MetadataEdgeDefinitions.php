@@ -38,7 +38,7 @@ interface LowestBreakerApi {}
 #[Resource]
 interface LowestValuesApi extends LowestBreakerApi
 {
-    #[Cache(lifetime: 1, staleOnError: 0)]
+    #[Cache(ttl: 1, staleOnError: 0)]
     #[Get('/cache')]
     public function cached(): string;
 

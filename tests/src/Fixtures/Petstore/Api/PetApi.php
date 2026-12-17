@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundPetstore\Api;
 
-use KonradMichalik\Outbound\Attribute\{Body, Cache, Delete, Get, Header, InvalidatesCache, OnStatus, Post, Put, Query, Resource, Sensitive};
+use KonradMichalik\Outbound\Attribute\{Body, Cache, Delete, Get, Header, InvalidateCache, OnStatus, Post, Put, Query, Resource, Sensitive};
 use KonradMichalik\Outbound\Value\Deferred;
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
 
@@ -24,7 +24,7 @@ use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
 interface PetApi extends PetstoreApi
 {
     #[Get('/{petId}')]
-    #[Cache(lifetime: 60, tags: ['petstore_pet_{petId}'], staleOnError: 300)]
+    #[Cache(ttl: 60, tags: ['petstore_pet_{petId}'], staleOnError: 300)]
     #[OnStatus(404, returns: null)]
     public function find(int $petId): ?PetDto;
 
@@ -34,7 +34,7 @@ interface PetApi extends PetstoreApi
 
     /** @return list<PetDto> */
     #[Get('/findByStatus')]
-    #[Cache(lifetime: 30, tags: ['petstore_pets'])]
+    #[Cache(ttl: 30, tags: ['petstore_pets'])]
     public function findByStatus(#[Query] PetStatus $status = PetStatus::Available): array;
 
     /**
@@ -46,14 +46,14 @@ interface PetApi extends PetstoreApi
     public function findByTags(#[Query] array $tags): array;
 
     #[Post]
-    #[InvalidatesCache(tags: ['petstore_pets'])]
+    #[InvalidateCache(tags: ['petstore_pets'])]
     public function add(#[Body] PetDto $pet): PetDto;
 
     #[Put]
-    #[InvalidatesCache(tags: ['petstore_pets'])]
+    #[InvalidateCache(tags: ['petstore_pets'])]
     public function update(#[Body] PetDto $pet): PetDto;
 
     #[Delete('/{petId}')]
-    #[InvalidatesCache(tags: ['petstore_pet_{petId}', 'petstore_pets'])]
+    #[InvalidateCache(tags: ['petstore_pet_{petId}', 'petstore_pets'])]
     public function delete(int $petId, #[Header('api_key')] #[Sensitive] ?string $apiKey = null): void;
 }

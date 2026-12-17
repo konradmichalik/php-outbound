@@ -217,7 +217,7 @@ final class Outbound
         );
         $calls = new CallFactory(new RequestBuilder($values, $this->context), $authenticator, $this->store, $this->execution, $this->settings);
         $layer = new CacheLayer($dispatcher, $this->cache, $this->reporter, $this->invalidator ?? new ResponseCacheInvalidator($this->cache), $this->cacheLock, $budget, $this->store, $this->context, $this->clock, $this->logger, new CallRecorder($this->observer, $this->clock));
-        $results = new ResultMapper($this->mapper, $this->logger);
+        $results = new ResultMapper($this->mapper instanceof ValinorMapper ? $this->mapper->withLogger($this->logger) : $this->mapper, $this->logger);
 
         return new EndpointInvoker($this->registry, $calls, $layer, $results, new Paginator($calls, $layer, $results, $this->logger));
     }

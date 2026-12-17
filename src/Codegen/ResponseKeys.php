@@ -110,7 +110,7 @@ final readonly class ResponseKeys
     {
         $renamed = null === $schema ? [] : $this->renamed($schema, '', [], true);
 
-        return [] === $renamed ? '' : sprintf('keys: [%s]', self::map($renamed));
+        return [] === $renamed ? '' : sprintf('mapKeys: [%s]', self::map($renamed));
     }
 
     /**

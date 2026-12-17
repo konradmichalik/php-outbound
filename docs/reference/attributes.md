@@ -18,11 +18,12 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[Sensitive]`](attributes/parameters.md#sensitive) | parameter | Redact in logs and debug output |
 | [`#[OnStatus]`](attributes/mapping.md#onstatus) | method | Turn a status code into a return value |
 | [`#[MapKeys]`](attributes/mapping.md#mapkeys) | method | Map response keys onto DTO properties |
-| [`#[Infer]`](attributes/mapping.md#infer) | method | Pick the class of an interface from the response |
+| [`#[Discriminator]`](attributes/mapping.md#discriminator) | method | Pick the class of an interface from the response |
+| [`#[Fallback]`](attributes/mapping.md#fallback) | enum case | Map an unknown enum value to this case |
 | [`#[Timeout]`](attributes/behaviour.md#timeout) | class, method | Duration of a single attempt |
 | [`#[Retry]`](attributes/behaviour.md#retry) | class, method | Exponential backoff |
 | [`#[Cache]`](attributes/behaviour.md#cache) | class, method | Cache the decoded response |
-| [`#[InvalidatesCache]`](attributes/behaviour.md#invalidatescache) | method | Flush cache tags after a write |
+| [`#[InvalidateCache]`](attributes/behaviour.md#invalidatecache) | method | Flush cache tags after a write |
 | [`#[RateLimit]`](attributes/behaviour.md#ratelimit) | class | Outgoing limit of the connection |
 | [`#[CircuitBreaker]`](attributes/behaviour.md#circuitbreaker) | class | Fail fast after repeated failures |
 | [`#[Paginate]`](attributes/behaviour.md#paginate) | method | Load pages lazily |
