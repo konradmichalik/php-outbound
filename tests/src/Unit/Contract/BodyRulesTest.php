@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Contract;
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use KonradMichalik\Outbound\Contract\{BodyRules, ClientContract, ContractObject, ContractOperation, ContractParameter, ContractProperty, ContractType, Finding, ObjectRules, SpecNormalizer, TypeKind};
-use KonradMichalik\Outbound\Enum\{BodyFormat, KeyCase};
+use KonradMichalik\Outbound\Enum\{BodyEncoding, KeyCase};
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecRequestBody};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\PetDto;
@@ -82,7 +82,7 @@ final class BodyRulesTest extends TestCase
     #[Test]
     public function aFormBodyAgainstAJsonOnlySpecIsAFormatMismatch(): void
     {
-        $findings = $this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object), true, bodyFormat: BodyFormat::Form), new SpecRequestBody(['application/json' => []], true));
+        $findings = $this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object), true, bodyFormat: BodyEncoding::Form), new SpecRequestBody(['application/json' => []], true));
 
         self::assertSame(['body-format'], $this->codes($findings));
         self::assertSame('PetApi::add sends application/x-www-form-urlencoded, the spec accepts application/json', $findings[0]->message);
@@ -91,7 +91,7 @@ final class BodyRulesTest extends TestCase
     #[Test]
     public function aRawBodyIsMatchedByItsContentTypeOnly(): void
     {
-        $raw = new ContractParameter('bytes', 'bytes', ParameterKind::Body, new ContractType(TypeKind::String), true, bodyFormat: BodyFormat::Raw, bodyContentType: 'application/zip');
+        $raw = new ContractParameter('bytes', 'bytes', ParameterKind::Body, new ContractType(TypeKind::String), true, bodyFormat: BodyEncoding::Raw, bodyContentType: 'application/zip');
 
         self::assertSame([], $this->check($raw, new SpecRequestBody(['application/zip' => ['type' => 'string', 'format' => 'binary']], true)));
         self::assertSame(['body-format'], $this->codes($this->check($raw, new SpecRequestBody(['application/json' => []], true))));

@@ -22,7 +22,7 @@ interface CrmApi {}
 | `name` | `?string` | `null` | Connection name; `null` uses the interface name without `Api` in snake_case. Must match `[a-z][a-z0-9_]*` and be unique |
 | `headers` | `array<string, string\|ValueSource>` | `[]` | Default headers sent with every request |
 | `keyCase` | `KeyCase` | `KeyCase::None` | `None` takes response keys as they are, `Camel` converts snake_case and kebab-case keys to camelCase before mapping |
-| `format` | `ResponseFormat` | `new PlainJson()` | Response format: `PlainJson`, `JsonApi`, `Hydra` or a custom `ResponseFormat` |
+| `format` | `DocumentFormat` | `new PlainJson()` | Document format: `PlainJson`, `JsonApi`, `Hydra` or a custom `DocumentFormat` |
 | `allowedHosts` | `list<string>` | `[]` | Hosts the base URI and next-page links may point to; empty means the host of the base URI |
 | `allowPrivateNetwork` | `bool` | `false` | Opt-out of the private network block, for intranet APIs; also permits plain `http` |
 | `sendLanguage` | `bool` | `true` | Send the language of the current context as `Accept-Language` |
@@ -92,7 +92,7 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 | `idempotent` | `?bool` | `null` | Overrides the idempotency derived from the HTTP method. GET, PUT, DELETE and QUERY count as idempotent |
 | `idempotencyKey` | `bool` | `false` | Send an `Idempotency-Key` header, reused across retries; header name per `idempotencyHeader` on the connection. Also makes the endpoint idempotent unless `idempotent` is set |
 | `ifMatch` | `bool` | `false` | Send the last known ETag of this resource as `If-Match` |
-| `accept` | `?string` | `null` | `Accept` header of this endpoint, e.g. `'application/xml'`, over an `Accept` in the connection's `headers`; a `#[Header('Accept')]` parameter overrides it. The response format of the connection sets it otherwise |
+| `accept` | `?string` | `null` | `Accept` header of this endpoint, e.g. `'application/xml'`, over an `Accept` in the connection's `headers`; a `#[Header('Accept')]` parameter overrides it. The document format of the connection sets it otherwise |
 
 GET requests carry no body, so `#[Body]` and `#[Multipart]` fail the build there.
 
