@@ -77,6 +77,47 @@ final class GenerateCommandTest extends TestCase
     }
 
     #[Test]
+    public function aTagWritesOnlyItsInterfaceAndTheTypesItReaches(): void
+    {
+        $this->requireYaml();
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--tag' => ['store']]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertFileExists($this->directory.'/out/Api/StoreApi.php');
+        self::assertFileExists($this->directory.'/out/Dto/Order.php');
+        self::assertFileDoesNotExist($this->directory.'/out/Api/PetApi.php');
+        self::assertFileDoesNotExist($this->directory.'/out/Dto/Pet.php');
+    }
+
+    #[Test]
+    public function anUnknownTagFailsWithTheTagsOfTheSpecAndWritesNothing(): void
+    {
+        $this->requireYaml();
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--tag' => ['pet', 'cats']]);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('Unknown tag "cats". The spec has the tags: pet, store, user.', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
+    }
+
+    #[Test]
+    public function anEmptyTagIsRefused(): void
+    {
+        $this->requireYaml();
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--tag' => ['pet', ' ']]);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('--tag needs a tag name.', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
+    }
+
+    #[Test]
     public function diffFindsNothingRightAfterGenerating(): void
     {
         $this->requireYaml();

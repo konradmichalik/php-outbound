@@ -122,7 +122,7 @@ final readonly class InterfaceWriter
         $name = Names::method($operation);
         $path = substr($operation->path, strlen($prefix));
         $parameters = [];
-        $docs = [];
+        $docs = self::deprecation($operation);
         foreach ($operation->parameters as $parameter) {
             [$type, $doc] = $this->types->parameterType($operation, $parameter, Names::studly($name), $uses);
             $variable = Names::camel($parameter->name);
@@ -132,6 +132,7 @@ final readonly class InterfaceWriter
                 'header' => sprintf('#[Outbound\\Header(%s)] ', var_export($parameter->name, true)),
                 default => self::queryAttribute($variable !== $parameter->name ? 'name: '.var_export($parameter->name, true) : '', $this->style($parameter)),
             };
+            $attribute = $this->sensitive($parameter).$attribute;
             if (null !== $doc) {
                 $docs[] = sprintf('     * @param %s $%s', $doc, $variable);
             }
@@ -252,6 +253,14 @@ final readonly class InterfaceWriter
         return [] !== $json || [] === $types ? null : implode(', ', $types);
     }
 
+    /**
+     * @return list<string>
+     */
+    private static function deprecation(SpecOperation $operation): array
+    {
+        return $operation->deprecated ? ['     * @deprecated'] : [];
+    }
+
     private static function lead(SpecOperation $operation): ?string
     {
         $summary = null === $operation->summary ? '' : ClassFile::docLine($operation->summary);
@@ -274,6 +283,16 @@ final readonly class InterfaceWriter
         $arguments = implode(', ', array_filter([$name, $style], static fn (string $part): bool => '' !== $part));
 
         return '' === $arguments ? '#[Outbound\\Query] ' : '#[Outbound\\Query('.$arguments.')] ';
+    }
+
+    private function sensitive(SpecParameter $parameter): string
+    {
+        $schema = $parameter->schema;
+        for ($depth = 0; $depth < 10 && is_string($schema['$ref'] ?? null); ++$depth) {
+            $schema = $this->contract->schemas[TypeResolver::referenceName($schema['$ref'])] ?? [];
+        }
+
+        return 'password' === ($schema['format'] ?? null) ? '#[Outbound\\Sensitive] ' : '';
     }
 
     private function style(SpecParameter $parameter): string
