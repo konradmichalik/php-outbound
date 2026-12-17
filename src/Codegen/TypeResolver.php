@@ -1,0 +1,422 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "php-outbound" Composer package.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Outbound\Codegen;
+
+use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecResponse};
+use KonradMichalik\Outbound\Value\Date;
+
+use function array_filter;
+use function array_map;
+use function array_pop;
+use function array_unique;
+use function array_values;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_scalar;
+use function is_string;
+use function preg_match;
+use function sprintf;
+use function strrpos;
+use function strtolower;
+use function strval;
+use function substr;
+
+/**
+ * TypeResolver.
+ *
+ * Turns the schemas of a spec into PHP types, one run of the generator at a time. It writes the DTOs and enums that
+ * the types need, and remembers where in the spec the type being resolved is declared and whether a type holds `mixed`.
+ * `components()` has to run before the types of operations are resolved.
+ *
+ * @internal
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+final class TypeResolver
+{
+    /** The PHP type of a string by its `format`: a day only is sent without time. */
+    private const DATE_TYPES = ['date' => '\\'.Date::class, 'date-time' => '\\DateTimeImmutable'];
+
+    /** @var list<string> the aliases being resolved, a reference that leads back to one of them ends the chain */
+    private array $aliases = [];
+
+    /** @var bool whether a generated type holds `mixed`, which the mapper only accepts with permissive types */
+    private bool $permissive = false;
+
+    private ParameterEnums $parameterEnums;
+
+    /** @var list<string> the class names of the components in lower case, which an inline type never takes */
+    private array $reserved = [];
+
+    /** @var array<string, string> the context by the class name in lower case that an inline type took */
+    private array $inline = [];
+
+    /** @var string where in the spec the type being generated is declared, `` for a component */
+    private string $origin = '';
+
+    /** @var list<string> the property names that lead from there to the type being generated */
+    private array $originPath = [];
+
+    /**
+     * @param array<string, array{property: string, variants: array<string, string>}> $unions     the discriminated unions by component name
+     * @param array<string, list<string>>                                             $implements the interfaces a variant implements by component name
+     */
+    public function __construct(
+        private readonly SpecContract $contract,
+        private readonly string $namespace,
+        private readonly GeneratedFiles $files,
+        private readonly array $unions,
+        private readonly array $implements,
+    ) {}
+
+    /**
+     * Generates the DTOs and enums of the components. Types declared inline follow while the operations are written.
+     */
+    public function components(): void
+    {
+        $this->reserved = $this->componentClasses();
+        $this->inline = [];
+        foreach ($this->contract->schemas as $name => $schema) {
+            if (!isset($this->unions[$name]) && !$this->isAlias($schema)) {
+                $this->schema(Names::className((string) $name), $schema);
+            }
+        }
+        $this->parameterEnums = new ParameterEnums($this->contract->operations, array_map(static fn (string $path): string => substr($path, 4, -4), $this->files->paths()));
+    }
+
+    /**
+     * Whether a type the mapper fills holds `mixed`, so the connection has to allow it.
+     */
+    public function isPermissive(): bool
+    {
+        return $this->permissive;
+    }
+
+    public static function referenceName(string $reference): string
+    {
+        return substr($reference, (int) strrpos($reference, '/') + 1);
+    }
+
+    public function declaredAt(string $origin): void
+    {
+        $this->origin = $origin;
+        $this->originPath = [];
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    public function phpType(array $schema, string $context, array &$uses): array
+    {
+        if (is_array($schema['allOf'] ?? null) && null === SchemaComposition::reference($schema)) {
+            $schema = $this->composition()->flatten($schema);
+        }
+        $type = SchemaType::of($schema);
+        [$php, $doc] = $this->baseType($schema, $type->name, $context, $uses);
+
+        return [$type->nullableType($php), $doc];
+    }
+
+    /**
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    public function returnType(?SpecResponse $response, string $context, array &$uses): array
+    {
+        if (null === $response) {
+            return ['void', null];
+        }
+        if (null !== $response->jsonSchema) {
+            return $this->mapped($this->phpType($response->jsonSchema, $context.'Result', $uses));
+        }
+
+        return $response->hasContent ? ['string', null] : ['void', null];
+    }
+
+    /**
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    public function parameterType(SpecOperation $operation, SpecParameter $parameter, string $name, array &$uses): array
+    {
+        $context = $this->parameterEnums->context($name, $parameter);
+        $this->declaredAt(implode(', ', array_map(static fn (string $declaring): string => '`'.$declaring.'`', $this->parameterEnums->declaredBy($operation, $parameter))).', parameter `'.$parameter->name.'`');
+        $schema = $parameter->schema;
+        if (!ParameterEnums::isList($schema)) {
+            return $this->phpType($schema, $context, $uses);
+        }
+        // A list of enum values needs no name of its own, the enum is the item.
+        [$item, $itemDoc] = $this->phpType((array) $schema['items'], $context, $uses);
+
+        return [SchemaType::of($schema)->nullableType('array'), sprintf('list<%s>', $itemDoc ?? $item)];
+    }
+
+    /**
+     * A type the mapper fills. The mapper accepts `mixed` only with `allowMixed`, so the connection is marked.
+     *
+     * @param array{0: string, 1: ?string} $type PHP type and PHPDoc type
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    private function mapped(array $type): array
+    {
+        $this->permissive = $this->permissive || 1 === preg_match('/\\bmixed\\b/', $type[1] ?? $type[0]);
+
+        return $type;
+    }
+
+    /**
+     * @param array<mixed> $values
+     *
+     * @return list<string> the scalar enum values, a spec may hold anything
+     */
+    private static function enumCases(array $values): array
+    {
+        return array_values(array_unique(array_map(strval(...), array_filter($values, is_scalar(...)))));
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private static function description(array $schema): ?string
+    {
+        return is_string($schema['description'] ?? null) ? $schema['description'] : null;
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function objectType(array $schema, string $context, array &$uses): array
+    {
+        $additional = $schema['additionalProperties'] ?? null;
+        if (is_array($additional) || (true === $additional && !isset($schema['properties']))) {
+            [$value, $valueDoc] = $this->phpType(true === $additional ? [] : $additional, $context.'Value', $uses);
+
+            return ['array', sprintf('array<string, %s>', $valueDoc ?? $value)];
+        }
+        if (is_array($schema['properties'] ?? null)) {
+            $class = $this->inlineName($context);
+            $this->schema($class, $schema, $this->origin());
+            $uses[] = $this->namespace.'\\Dto\\'.$class;
+
+            return [$class, null];
+        }
+
+        return ['array', 'array<string, mixed>'];
+    }
+
+    /**
+     * The class names that the components of the spec generate: a type alias has none.
+     *
+     * @return list<string>
+     */
+    private function componentClasses(): array
+    {
+        $classes = [];
+        foreach ($this->contract->schemas as $name => $schema) {
+            if (isset($this->unions[$name]) || !$this->isAlias($schema)) {
+                $classes[] = strtolower(Names::className((string) $name));
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The name for a type declared inline: its context, numbered where a component or another inline type has the name. PHP does not tell class names apart by case.
+     */
+    private function inlineName(string $context): string
+    {
+        for ($number = 1;; ++$number) {
+            $name = 1 === $number ? $context : $context.$number;
+            $key = strtolower($name);
+            if (!in_array($key, $this->reserved, true) && ($this->inline[$key] ?? $context) === $context) {
+                $this->inline[$key] = $context;
+
+                return $name;
+            }
+        }
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function isAlias(array $schema): bool
+    {
+        return AliasSchema::is(null === SchemaComposition::reference($schema) ? $this->composition()->flatten($schema) : $schema);
+    }
+
+    private function composition(): SchemaComposition
+    {
+        return new SchemaComposition($this->contract->schemas);
+    }
+
+    /**
+     * The members of a oneOf or anyOf as one union. `null` as a member makes it nullable, and a type that all members share is that type alone.
+     *
+     * @param array<mixed> $members
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function unionType(array $members, string $context, array &$uses): array
+    {
+        $variants = [];
+        $nullable = false;
+        $enum = ParameterEnums::enumMember($members);
+        foreach (array_values($members) as $index => $member) {
+            if (!is_array($member)) {
+                continue;
+            }
+            if ('null' === ($member['type'] ?? null)) {
+                $nullable = true;
+
+                continue;
+            }
+            $variants[] = $this->phpType($member, $index === $enum ? $context : $context.'Variant'.($index + 1), $uses);
+        }
+
+        return PhpType::union($variants, $nullable);
+    }
+
+    /**
+     * A component that is a number, a string or a list is no class: the type it stands for is used instead.
+     *
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function referencedType(string $reference, string $context, array &$uses): array
+    {
+        $name = self::referenceName($reference);
+        $target = $this->contract->schemas[$name] ?? null;
+        if (null !== $target && !isset($this->unions[$name]) && $this->isAlias($target)) {
+            if (in_array($name, $this->aliases, true)) {
+                return ['mixed', null];
+            }
+            $this->aliases[] = $name;
+            // The alias is declared in the components, wherever the operation or property that refers to it is.
+            [$outerOrigin, $outerPath] = [$this->origin, $this->originPath];
+            $this->declaredAt('schema `'.$name.'`');
+            $type = $this->phpType($target, Names::className($name), $uses);
+            [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
+            array_pop($this->aliases);
+
+            return $type;
+        }
+        $class = Names::className($name);
+        $uses[] = $this->namespace.'\\Dto\\'.$class;
+
+        return [$class, null];
+    }
+
+    /**
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    private function baseType(array $schema, ?string $type, string $context, array &$uses): array
+    {
+        if (is_string($schema['$ref'] ?? null)) {
+            return $this->referencedType($schema['$ref'], $context, $uses);
+        }
+        $reference = SchemaComposition::reference($schema);
+        if (null !== $reference) {
+            return $this->referencedType($reference, $context, $uses);
+        }
+        $variants = $schema['oneOf'] ?? $schema['anyOf'] ?? null;
+        if (is_array($variants)) {
+            return $this->unionType($variants, $context, $uses);
+        }
+        if ('array' === $type) {
+            [$item, $itemDoc] = $this->phpType((array) ($schema['items'] ?? []), $context.'Item', $uses);
+
+            return ['array', sprintf('list<%s>', $itemDoc ?? $item)];
+        }
+        if ('object' === $type) {
+            return $this->objectType($schema, $context, $uses);
+        }
+        if ('string' === $type && is_array($schema['enum'] ?? null)) {
+            $class = $this->inlineName($context);
+            $this->files->put('Dto/'.$class.'.php', ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema), $this->origin()));
+            $uses[] = $this->namespace.'\\Dto\\'.$class;
+
+            return [$class, null];
+        }
+
+        return [match (true) {
+            'integer' === $type => 'int',
+            'number' === $type => 'float',
+            'boolean' === $type => 'bool',
+            'string' === $type && in_array($schema['format'] ?? null, ['date-time', 'date'], true) => self::DATE_TYPES[$schema['format']],
+            null === $type && !isset($schema['type']) => 'mixed',
+            default => 'string',
+        }, null];
+    }
+
+    /**
+     * Where in the spec the type being generated is declared, null for a component.
+     */
+    private function origin(): ?string
+    {
+        if ('' === $this->origin) {
+            return null;
+        }
+
+        return [] === $this->originPath ? $this->origin : $this->origin.', property `'.implode('.', $this->originPath).'`';
+    }
+
+    /**
+     * @param array<mixed> $schema
+     */
+    private function schema(string $class, array $schema, ?string $origin = null): void
+    {
+        $schema = $this->composition()->flatten($schema);
+        [$outerOrigin, $outerPath] = [$this->origin, $this->originPath];
+        if (null === $origin) {
+            $this->declaredAt('schema `'.$class.'`');
+        }
+        if ('string' === SchemaType::of($schema)->name && is_array($schema['enum'] ?? null)) {
+            $this->files->put('Dto/'.$class.'.php', ClassFile::enum($this->namespace.'\\Dto', $class, self::enumCases($schema['enum']), self::description($schema), $origin));
+            [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
+
+            return;
+        }
+        $required = (array) ($schema['required'] ?? []);
+        $properties = [];
+        $uses = [];
+        $names = PropertyNames::of($schema);
+        foreach ((array) ($schema['properties'] ?? []) as $name => $property) {
+            if (!is_array($property)) {
+                continue;
+            }
+            $this->originPath[] = (string) $name;
+            [$type, $doc] = $this->mapped($this->phpType($property, $class.Names::studly((string) $name), $uses));
+            array_pop($this->originPath);
+            $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property)];
+        }
+        $this->files->put('Dto/'.$class.'.php', ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: $this->implements[$class] ?? [], origin: $origin));
+        [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
+    }
+}

@@ -7,16 +7,28 @@ parameters:
 			path: src/Spec/RefBundler.php
 
 		-
-			message: '#^Class cognitive complexity is 190, keep it under 40$#'
+			message: '#^Class cognitive complexity is 42, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
-			path: src/Codegen/OpenApiGenerator.php
+			path: src/Codegen/AuthWriter.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\OpenApiGenerator\:\:method\(\)" is 24, keep it under 10$#'
+			message: '#^Class cognitive complexity is 84, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Codegen/InterfaceWriter.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Codegen\\InterfaceWriter\:\:method\(\)" is 24, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: src/Codegen/OpenApiGenerator.php
+			path: src/Codegen/InterfaceWriter.php
+
+		-
+			message: '#^Class cognitive complexity is 58, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Codegen/TypeResolver.php
 
 		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\CallCommand\:\:execute\(\)" is 22, keep it under 10$#'
