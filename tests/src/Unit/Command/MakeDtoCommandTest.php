@@ -160,7 +160,7 @@ final class MakeDtoCommandTest extends TestCase
             $keyCase->invoke(null, 'snake');
             self::fail('An unknown key case must be refused.');
         } catch (InvalidArgumentException $exception) {
-            self::assertSame(1794700260, $exception->getCode());
+            self::assertSame(1794700280, $exception->getCode());
             self::assertSame('--key-case must be one of: none, camel.', $exception->getMessage());
         }
     }

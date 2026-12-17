@@ -80,6 +80,6 @@ final class MakeDtoCommand extends Command
 
     private static function keyCase(string $value): KeyCase
     {
-        return KeyCase::tryFrom($value) ?? throw new InvalidArgumentException(sprintf('--key-case must be one of: %s.', implode(', ', array_map(static fn (KeyCase $case): string => $case->value, KeyCase::cases()))), 1794700260);
+        return KeyCase::tryFrom($value) ?? throw new InvalidArgumentException(sprintf('--key-case must be one of: %s.', implode(', ', array_map(static fn (KeyCase $case): string => $case->value, KeyCase::cases()))), 1794700280);
     }
 }
