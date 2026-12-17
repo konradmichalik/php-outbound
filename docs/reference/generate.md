@@ -91,6 +91,10 @@ Header parameters named `Accept`, `Content-Type` or `Authorization` are not gene
 
 An operation whose success response has no JSON media type returns `string` and asks for the media types the spec lists (`#[Get('/data', accept: 'application/xml')]`). One that has a JSON media type, or a wildcard such as `*/*`, keeps the `Accept` of the connection.
 
+## Sensitive parameters
+
+A path, query or header parameter whose schema has `format: password` gets `#[Sensitive]`, so the value is redacted in logs and debug output. Request body properties are not marked.
+
 ## Authentication
 
 A connection has one authentication, so the generator takes the security scheme that most operations ask for. On a tie it takes the first of the spec. It only writes schemes it can generate: API key, bearer and OAuth2 client credentials.
