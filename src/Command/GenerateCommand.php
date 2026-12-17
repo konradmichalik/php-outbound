@@ -19,13 +19,13 @@ use KonradMichalik\Outbound\Exception\MissingPackage;
 use KonradMichalik\Outbound\Spec\SpecLoader;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
-use Symfony\Component\Console\Input\{InputInterface, InputOption};
+use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * GenerateCommand.
  *
- *     outbound:generate --from=openapi.yaml --name=Petstore --namespace='Vendor\Site\Petstore' --output=Classes/Petstore
+ *     outbound:spec:generate Petstore --spec=openapi.yaml --namespace='Vendor\Site\Petstore' --output=Classes/Petstore
  *
  * @internal
  *
@@ -37,13 +37,13 @@ final class GenerateCommand extends Command
     {
         $this->setHelp(<<<'HELP'
             Generates the connection interface, one resource interface per tag and DTOs and enums
-            from an OpenAPI 3 document, a JSON or YAML file or an https URL. --name gives the connection interface
-            (Petstore becomes PetstoreApi, connection "petstore"); interfaces go to the \Api,
+            from an OpenAPI 3 document, a JSON or YAML file or an https URL. The name argument gives the connection
+            interface (Petstore becomes PetstoreApi, connection "petstore"); interfaces go to the \Api,
             DTOs to the \Dto sub-namespace.
 
-              <info>%command.full_name% --from=openapi.yaml --name=Petstore --namespace='Vendor\Site\Petstore' --output=Classes/Petstore</info>
+              <info>%command.full_name% Petstore --spec=openapi.yaml --namespace='Vendor\Site\Petstore' --output=Classes/Petstore</info>
 
-              <info>%command.full_name% --from=https://example.com/openapi.json --name=Crm --namespace='Vendor\Crm' --output=src/Crm</info>
+              <info>%command.full_name% Crm --spec=https://example.com/openapi.json --namespace='Vendor\Crm' --output=src/Crm</info>
 
             Without --force, existing files are skipped and the exit code is 1. Review the
             generated code, especially authentication, pagination and caching, which OpenAPI does
@@ -52,11 +52,11 @@ final class GenerateCommand extends Command
             --diff writes nothing: it shows what would change in the existing files and which
             files are new, and exits with 1 when there is a difference.
             HELP);
-        $this->addOption('from', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, a JSON or YAML file or an https URL')
-            ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Name of the API, e.g. Petstore (gives PetstoreApi and connection "petstore")')
+        $this->addArgument('name', InputArgument::REQUIRED, 'Name of the API, e.g. Petstore (gives PetstoreApi and connection "petstore")')
+            ->addOption('spec', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, a JSON or YAML file or an https URL')
             ->addOption('namespace', null, InputOption::VALUE_REQUIRED, 'Root namespace; interfaces go to \\Api, DTOs to \\Dto')
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Target directory')
-            ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --from to be downloaded from a private network')
+            ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --spec to be downloaded from a private network')
             ->addOption('resolve-refs', null, InputOption::VALUE_NONE, 'Also read $ref to https URLs of other documents')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Overwrite existing files')
             ->addOption('diff', null, InputOption::VALUE_NONE, 'Compare the output with the existing files and write nothing');
@@ -69,16 +69,21 @@ final class GenerateCommand extends Command
 
             return Command::INVALID;
         }
-        $from = OptionText::of($input->getOption('from'));
+        $source = OptionText::of($input->getOption('spec'));
+        if ('' === $source) {
+            $output->writeln('<error>--spec is required.</error>');
+
+            return Command::INVALID;
+        }
         try {
-            $spec = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($from, true === $input->getOption('resolve-refs'));
+            $spec = (new SpecLoader(allowPrivateNetwork: true === $input->getOption('allow-private-network')))->load($source, true === $input->getOption('resolve-refs'));
         } catch (InvalidArgumentException $exception) {
             $output->writeln('<error>'.OutputFormatter::escape($exception->getMessage()).'</error>');
 
             return Command::INVALID;
         }
         UnresolvedRefs::report($output, $spec);
-        $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getOption('name')));
+        $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getArgument('name')));
 
         if (true === $input->getOption('diff')) {
             try {

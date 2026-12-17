@@ -87,13 +87,13 @@ Header parameters named `Accept`, `Content-Type` or `Authorization` are left out
 
 A day and a timestamp are different kinds: `Value\Date` pairs with `format: date`, `\DateTimeInterface` with `format: date-time`, and either one fits a plain `string`. A `\DateTimeInterface` may read a `format: date` response. A connection whose `dateFormat` writes a day only, such as `'Y-m-d'`, still counts its `\DateTimeInterface` values as timestamps: declare them as `Value\Date`, or set them aside with `#[SpecIgnore]`.
 
-A DTO is read once, with the `#[Infer]` callbacks of the first operation that reaches it.
+A DTO is read once, with the `#[Discriminator]` resolvers of the first operation that reaches it.
 
 ### Enums
 
 An enum class fits a `string` schema. One backed by integers also fits an `integer` schema (also as the items of a list or the values of a map). Its cases are compared with the `enum` values where the spec has them.
 
-For an enum backed by strings, the values of a `string` schema count as strings, as `outbound:generate` writes them, also where the spec lists them as numbers or booleans.
+For an enum backed by strings, the values of a `string` schema count as strings, as `outbound:spec:generate` writes them, also where the spec lists them as numbers or booleans.
 
 ### Authentication
 
@@ -113,7 +113,7 @@ The authentication of the connection, or of a method that has its own (`#[Auth\B
 
 ### Unions
 
-A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Infer]`](attributes/mapping.md#infer) callback names the classes in its `@return class-string<A>|class-string<B>`.
+A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Discriminator]`](attributes/mapping.md#discriminator) resolver names the classes in its `@return class-string<A>|class-string<B>`.
 
 | Finding | Severity | When |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ The union members of a DTO property and of a body that is an object are followed
 
 ### `allOf` and `$ref`
 
-An `allOf` is merged into one schema like `outbound:generate` does and checked as that. Its findings point at the member that declares the property.
+An `allOf` is merged into one schema like `outbound:spec:generate` does and checked as that. Its findings point at the member that declares the property.
 
 A `$ref` into the same document that does not point at a schema of `components/schemas`, for example at the property of another response, is read as a component of its own. Findings name it as `#/components/schemas/<name>`, a pointer the document does not contain.
 

@@ -26,7 +26,6 @@ use KonradMichalik\Outbound\Runtime\{CacheLayer, CallFactory, CallRecorder, Conv
 use KonradMichalik\Outbound\Support\{Clock, SystemClock};
 use KonradMichalik\Outbound\Transport\{SymfonyTransport, Transport};
 use Psr\Log\{LoggerInterface, NullLogger};
-use Symfony\Component\RateLimiter\Storage\{InMemoryStorage, StorageInterface};
 
 use function get_current_user;
 use function getmyuid;
@@ -71,7 +70,6 @@ final class Outbound
         private Settings $settings,
         private ProxyStore $proxyStore,
         private ResponseMapper $mapper,
-        private StorageInterface $rateLimitStorage,
         private CacheLock $cacheLock,
         private CallObserver $observer,
         private ?CacheInvalidator $invalidator = null,
@@ -92,7 +90,6 @@ final class Outbound
             new Settings(),
             new FileProxyStore(sys_get_temp_dir().'/outbound-proxies-'.substr(hash('xxh128', __DIR__.':'.get_current_user().':'.getmyuid()), 0, 12)),
             new ValinorMapper(),
-            new InMemoryStorage(),
             new InMemoryCacheLock(),
             new NullCallObserver(),
         );
@@ -207,7 +204,7 @@ final class Outbound
         $budget = new RequestBudget($this->settings, $this->execution, $this->clock);
         $tokens = new TokenProvider($this->transport, $this->store, $values, $this->context, $this->clock, $budget);
         $authenticator = new Authenticator($values, $tokens, $this->context);
-        $rateLimit = new RateLimitGuard($this->store, $this->execution, $this->clock, $this->rateLimitStorage, $this->context);
+        $rateLimit = new RateLimitGuard($this->store, $this->execution, $this->clock, $this->context);
         $dispatcher = new Dispatcher(
             $this->transport,
             new CircuitBreaker($this->store, $this->clock, $this->logger, $this->context),
@@ -220,7 +217,7 @@ final class Outbound
         );
         $calls = new CallFactory(new RequestBuilder($values, $this->context), $authenticator, $this->store, $this->execution, $this->settings);
         $layer = new CacheLayer($dispatcher, $this->cache, $this->reporter, $this->invalidator ?? new ResponseCacheInvalidator($this->cache), $this->cacheLock, $budget, $this->store, $this->context, $this->clock, $this->logger, new CallRecorder($this->observer, $this->clock));
-        $results = new ResultMapper($this->mapper, $this->logger);
+        $results = new ResultMapper($this->mapper instanceof ValinorMapper ? $this->mapper->withLogger($this->logger) : $this->mapper, $this->logger);
 
         return new EndpointInvoker($this->registry, $calls, $layer, $results, new Paginator($calls, $layer, $results, $this->logger));
     }

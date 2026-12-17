@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\DependencyInjection;
 
 use KonradMichalik\Outbound\DependencyInjection\{OutboundCompilerPass, OutboundServices};
+use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Fallback\{BrokenApi, OrdersApi};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\Percent\PercentApi;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, PetstoreApi, StoreApi};
 use PHPUnit\Framework\Attributes\Test;
@@ -23,6 +25,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Definition, Reference};
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+
+require_once __DIR__.'/../Fixtures/FallbackDefinitions.php';
 
 /**
  * OutboundCompilerPassTest.
@@ -133,6 +137,31 @@ final class OutboundCompilerPassTest extends TestCase
         $builder->compile();
 
         self::assertTrue($builder->getDefinition(PercentApi::class)->isPublic());
+    }
+
+    #[Test]
+    public function anEnumWithTwoFallbackCasesFailsTheContainerBuild(): void
+    {
+        $builder = new ContainerBuilder();
+        $builder->register(Registry::class, Registry::class);
+        OutboundServices::register($builder, OrdersApi::class, BrokenApi::class);
+
+        $this->expectException(InvalidDefinition::class);
+        $this->expectExceptionCode(1794700260);
+
+        (new OutboundCompilerPass())->process($builder);
+    }
+
+    #[Test]
+    public function enumsWithOneFallbackCaseCompile(): void
+    {
+        $builder = new ContainerBuilder();
+        $builder->register(Registry::class, Registry::class);
+        OutboundServices::register($builder, OrdersApi::class);
+
+        (new OutboundCompilerPass())->process($builder);
+
+        self::assertSame([OrdersApi::class], $builder->getDefinition(OrdersApi::class)->getArguments());
     }
 
     /**

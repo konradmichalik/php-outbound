@@ -13,14 +13,15 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Resilience;
 
+use DateInterval;
+use DateTimeImmutable;
 use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext};
 use KonradMichalik\Outbound\Exception\ApiRateLimited;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
 use KonradMichalik\Outbound\Support\Clock;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\{InMemoryStorage, StorageInterface};
 
 use function ceil;
+use function floor;
 use function is_int;
 use function is_numeric;
 use function max;
@@ -30,8 +31,8 @@ use function strtolower;
 /**
  * RateLimitGuard.
  *
- * Applies the connection's #[RateLimit] with symfony/rate-limiter and honours a
- * quota the server announced in its rate-limit headers. A web request fails
+ * Applies the connection's #[RateLimit] as a sliding window in the StateStore
+ * and honours a quota the server announced in its rate-limit headers. A web request fails
  * immediately when a limit is exhausted; CLI waits.
  *
  * @internal
@@ -42,8 +43,7 @@ final class RateLimitGuard
 {
     private const QUOTA_RECHECK = 5.0;
 
-    /** @var array<string, RateLimiterFactory> */
-    private array $factories = [];
+    private readonly SlidingWindowLimiter $limiter;
 
     /** @var array<string, array{resetAt: ?int, readAt: float}> */
     private array $quotas = [];
@@ -52,9 +52,10 @@ final class RateLimitGuard
         private readonly StateStore $store,
         private readonly ExecutionContext $context,
         private readonly Clock $clock,
-        private readonly StorageInterface $storage = new InMemoryStorage(),
         private readonly ?CallContext $calls = null,
-    ) {}
+    ) {
+        $this->limiter = new SlidingWindowLimiter($store, $clock);
+    }
 
     public function acquire(ConnectionMetadata $connection, string $endpoint): void
     {
@@ -64,17 +65,14 @@ final class RateLimitGuard
             return;
         }
         $scope = $this->scope($connection);
-        $factory = $this->factories[$scope] ??= new RateLimiterFactory(
-            ['id' => 'outbound_'.$scope, 'policy' => 'sliding_window', 'limit' => $limit->limit, 'interval' => $limit->per],
-            $this->storage,
-        );
-        $limiter = $factory->create($scope);
+        $interval = (new DateTimeImmutable('@0'))->add(DateInterval::createFromDateString($limit->per) ?: new DateInterval('PT1M'))->getTimestamp();
         for ($attempt = 0; $attempt < 3; ++$attempt) {
-            $result = $limiter->consume();
-            if ($result->isAccepted()) {
+            $now = $this->clock->now();
+            $free = $this->limiter->consume('limit_'.$scope, $limit->limit, $interval);
+            if (null === $free) {
                 return;
             }
-            $wait = max(0.0, $result->getRetryAfter()->getTimestamp() - $this->clock->now());
+            $wait = floor($now + $free) + 1 - $now;
             if ($this->context->isWeb()) {
                 throw new ApiRateLimited(sprintf('Connection %s: local rate limit of %d per %s reached.', $connection->name, $limit->limit, $limit->per), 1794700100, $endpoint, null, null, (int) ceil($wait));
             }

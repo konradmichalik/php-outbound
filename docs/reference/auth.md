@@ -89,7 +89,7 @@ interface CrmApi {}
 | `clientSecret` | `string\|ValueSource` | required | Client secret, sent as `client_secret` |
 | `scope` | `?string` | `null` | Sent as `scope` when set |
 
-The token is kept until 30 seconds before `expires_in`; without `expires_in` it counts as valid for 300 seconds. A 401 discards the token, and the call is repeated once with a new one.
+The token is kept until 30 seconds before `expires_in`; without `expires_in` it counts as valid for 300 seconds. A 401 discards the token, and the call is repeated once with a new one. The token is stored unencrypted in the configured `StateStore`; choose a backend that is excluded from dumps that leave the server.
 
 ## `#[Auth\TokenLogin]`
 
@@ -98,7 +98,7 @@ Posts the credentials as JSON to a login endpoint and sends the token from the a
 ```php
 #[Connection(baseUri: 'https://crm.example.com/api')]
 #[Auth\TokenLogin(
-    url: '/api/auth/token',
+    tokenUrl: '/api/auth/token',
     body: ['username' => new Env('CRM_USER'), 'password' => new Env('CRM_PASSWORD')],
     ttl: 43200,
 )]
@@ -107,12 +107,12 @@ interface CrmApi {}
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `url` | `string\|ValueSource` | required | Login endpoint. A string must start with `/` (resolved against the base URI) or `https://`. A `Setting` needs `allowedHosts` on the connection that include its host |
+| `tokenUrl` | `string\|ValueSource` | required | Login endpoint. A string must start with `/` (resolved against the base URI) or `https://`. A `Setting` needs `allowedHosts` on the connection that include its host |
 | `body` | `array<array-key, string\|ValueSource>` | required | Fields of the JSON body. Must not be empty, every key a non-empty string. Every value counts as sensitive |
 | `tokenField` | `string` | `'token'` | Field of the answer holding the token. Must not be empty |
 | `ttl` | `int` | `3600` | Seconds the token is used. Above 30, because the token is renewed 30 seconds before it expires |
 
-A 401 discards the token, and the call is repeated once after a new login.
+A 401 discards the token, and the call is repeated once after a new login. The token is stored unencrypted in the configured `StateStore`; choose a backend that is excluded from dumps that leave the server.
 
 ## `#[Auth\None]`
 
@@ -124,6 +124,6 @@ Sends no credentials. On a method it lifts the authentication of the connection 
 public function status(): StatusDto;
 ```
 
-`outbound:generate` writes it for an operation with an empty `security`, and the attribute of the scheme for an operation that asks for one other scheme the generator can write. `outbound:spec:check` compares each method with its own authentication.
+`outbound:spec:generate` writes it for an operation with an empty `security`, and the attribute of the scheme for an operation that asks for one other scheme the generator can write. `outbound:spec:check` compares each method with its own authentication.
 
 See also: [Connection and resources](../usage/endpoints.md#connection-and-resources)

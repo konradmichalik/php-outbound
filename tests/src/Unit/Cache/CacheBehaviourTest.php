@@ -84,13 +84,13 @@ final class CacheBehaviourTest extends TestCase
     }
 
     #[Test]
-    public function aMissReadsTheCacheExactlyOnce(): void
+    public function aMissReadsTheCacheAgainAfterTakingTheLock(): void
     {
         $this->mock->on(ProductsApi::class, 'find')->respondWithJson(['id' => 1]);
 
         $this->api()->find(1);
 
-        self::assertSame(1, $this->cache->reads);
+        self::assertSame(2, $this->cache->reads);
     }
 
     #[Test]
@@ -178,7 +178,7 @@ final class CacheBehaviourTest extends TestCase
     }
 
     #[Test]
-    public function afterWaitingForTheLockTheFreshEntryOfTheOtherProcessIsUsed(): void
+    public function anEntryStoredBeforeTheLockWasAcquiredIsUsedEvenWithoutWaiting(): void
     {
         $cache = $this->cache;
         $lock = new RecordingLock(static function (string $key) use ($cache): void {
@@ -264,7 +264,7 @@ final class CacheBehaviourTest extends TestCase
         $tester = new CommandTester(new LintCommand($registry, new EndpointLocator($registry)));
         $tester->execute([]);
 
-        self::assertStringContainsString('ProductsApi::remove: #[InvalidatesCache] tag "never_cached_{id}" is not set by any #[Cache]', $tester->getDisplay());
+        self::assertStringContainsString('ProductsApi::remove: #[InvalidateCache] tag "never_cached_{id}" is not set by any #[Cache]', $tester->getDisplay());
         self::assertStringNotContainsString('"products" is not set', $tester->getDisplay());
     }
 
@@ -408,7 +408,7 @@ final class RecordingLock implements CacheLock
     public array $timeouts = [];
 
     /**
-     * @param (Closure(string): void)|null $otherProcess Runs while "waiting", as if another process held the lock
+     * @param (Closure(string): void)|null $otherProcess Runs before the lock is handed out, as if another process stored an entry meanwhile
      */
     public function __construct(private readonly ?Closure $otherProcess = null) {}
 
@@ -425,6 +425,6 @@ final class RecordingLock implements CacheLock
 
         return new CacheLockHandle(function (): void {
             ++$this->released;
-        }, null !== $this->otherProcess);
+        });
     }
 }

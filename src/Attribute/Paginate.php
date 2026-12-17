@@ -30,8 +30,10 @@ use KonradMichalik\Outbound\Enum\PaginationStyle;
 final readonly class Paginate
 {
     /**
-     * @param string|null $itemsPath  Dot path of the items in the page document; null uses the format's collection
-     * @param string|null $cursorPath Dot path of the next cursor for PaginationStyle::Cursor
+     * @param string      $offsetParam Query parameter of the offset, only for PaginationStyle::Offset
+     * @param string      $limitParam  Query parameter of the limit, only for PaginationStyle::Offset
+     * @param string|null $itemsPath   Dot path of the items in the page document; null uses the format's collection
+     * @param string|null $cursorPath  Dot path of the next cursor for PaginationStyle::Cursor
      */
     public function __construct(
         public PaginationStyle $style = PaginationStyle::Page,
@@ -43,5 +45,7 @@ final readonly class Paginate
         public ?string $itemsPath = null,
         public ?string $cursorPath = null,
         public string $cursorParam = 'cursor',
+        public string $offsetParam = 'offset',
+        public string $limitParam = 'limit',
     ) {}
 }
