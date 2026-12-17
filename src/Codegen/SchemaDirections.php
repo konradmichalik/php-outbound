@@ -17,6 +17,10 @@ use KonradMichalik\Outbound\Contract\Direction;
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation};
 
 use function array_filter;
+use function array_intersect;
+use function array_keys;
+use function array_map;
+use function array_unique;
 use function array_values;
 use function count;
 use function in_array;
@@ -30,7 +34,11 @@ use function strtolower;
  * reached from a success response is received, found transitively through `$ref`, `allOf`, lists and properties.
  * A schema that carries `readOnly` or `writeOnly` properties, directly or in a schema it refers to, and that travels
  * both ways, is split: the DTO keeps the response shape and a second one is the request shape. Any other schema keeps
- * one DTO, which leaves out the properties of the direction it does not travel.
+ * one DTO, which leaves out the properties of the direction it does not travel. A base that `allOf` only merges is no
+ * type that is sent or received, so it is not split.
+ *
+ * A discriminated union is no class, it passes on what its variants carry. The variants are split like any other
+ * schema, and a union with a split variant has an interface for requests that the request classes implement.
  *
  * @internal
  *
@@ -50,38 +58,44 @@ final class SchemaDirections
     /** @var list<string> the components that need a request variant */
     private array $split = [];
 
+    /** @var array<string, list<string>> the variants of the discriminated unions that have one among the split components, by component name */
+    private array $splitUnions = [];
+
     /** @var array<string, string> the class for requests by component name */
     private array $inputs = [];
 
     private readonly SchemaReferences $references;
 
     /**
-     * @param callable(string, array<mixed>): ?bool $isAlias for a component whether it stands for another type and has no class, null for a union and for the members of one, which are never split
+     * @param callable(array<mixed>): bool                                            $isAlias for a component whether it stands for another type and has no class
+     * @param array<string, array{property: string, variants: array<string, string>}> $unions  the discriminated unions by component name
      */
-    public function __construct(private readonly SpecContract $contract, callable $isAlias)
+    public function __construct(private readonly SpecContract $contract, callable $isAlias, array $unions)
     {
         $classes = [];
         $aliases = [];
         foreach ($contract->schemas as $key => $schema) {
             $name = (string) $key;
-            $alias = $isAlias($name, $schema);
-            if (null !== $alias) {
-                $alias ? $aliases[] = $name : $classes[] = $name;
+            if (isset($unions[$name]) || $isAlias($schema)) {
+                $aliases[] = $name;
+            } else {
+                $classes[] = $name;
             }
         }
         $this->references = new SchemaReferences($contract->schemas);
-        $this->sent = $this->reach(Direction::Request);
-        $this->received = $this->reach(Direction::Response);
+        $this->sent = $this->references->used($this->roots(Direction::Request));
+        $this->received = $this->references->used($this->roots(Direction::Response));
         $this->carrying = $this->carrying($classes, $aliases);
-        foreach ($classes as $name) {
-            if (isset($this->carrying[$name], $this->sent[$name], $this->received[$name])) {
-                $this->split[] = $name;
+        $this->split = $this->splitComponents($classes);
+        foreach ($unions as $name => $union) {
+            if ([] !== array_intersect($union['variants'], $this->split)) {
+                $this->splitUnions[$name] = array_values(array_unique($union['variants']));
             }
         }
     }
 
     /**
-     * Names the class for requests of every split component: `<Name>Input`, numbered where another class has the name.
+     * Names the class for requests of every split component and the interface for requests of every split union: `<Name>Input`, numbered where another class has the name.
      *
      * @param list<string> $reserved the class names in use, in lower case
      *
@@ -90,7 +104,7 @@ final class SchemaDirections
     public function nameInputs(array $reserved): array
     {
         $given = [];
-        foreach ($this->split as $name) {
+        foreach ([...$this->split, ...array_keys($this->splitUnions)] as $name) {
             $class = Names::className($name).'Input';
             for ($number = 2; in_array(strtolower($class), $reserved, true); ++$number) {
                 $class = Names::className($name).'Input'.$number;
@@ -111,6 +125,33 @@ final class SchemaDirections
     }
 
     /**
+     * The interfaces for requests of the split unions, which `nameInputs()` has named.
+     *
+     * @return list<string>
+     */
+    public function unionInterfaces(): array
+    {
+        return array_map(fn (string $name): string => $this->inputs[$name], array_keys($this->splitUnions));
+    }
+
+    /**
+     * The interfaces for requests that a class implements, by the name of the class: every variant of a split union implements it, in the form that is sent.
+     *
+     * @return array<string, list<string>>
+     */
+    public function requestInterfaces(): array
+    {
+        $interfaces = [];
+        foreach ($this->splitUnions as $name => $variants) {
+            foreach ($variants as $variant) {
+                $interfaces[$this->classFor($variant, Direction::Request)][] = $this->inputs[$name];
+            }
+        }
+
+        return $interfaces;
+    }
+
+    /**
      * The class of a component: the one for requests if it has one and the direction is a request.
      */
     public function classFor(string $name, ?Direction $direction): string
@@ -119,11 +160,11 @@ final class SchemaDirections
     }
 
     /**
-     * Whether the component has a DTO of its own for requests.
+     * Whether the component has a DTO of its own for requests, or the union an interface of its own.
      */
     public function isSplit(string $name): bool
     {
-        return in_array($name, $this->split, true);
+        return in_array($name, $this->split, true) || isset($this->splitUnions[$name]);
     }
 
     /**
@@ -166,22 +207,32 @@ final class SchemaDirections
     }
 
     /**
-     * @return array<string, true> the components that the request bodies and parameters, or the success responses, reach
+     * @param list<string> $classes
+     *
+     * @return list<string> the classes that are sent and received as a type, and carry a flag
      */
-    private function reach(Direction $direction): array
+    private function splitComponents(array $classes): array
     {
-        $roots = [];
-        foreach ($this->contract->operations as $operation) {
-            $roots = [...$roots, ...self::roots($operation, $direction)];
-        }
-
-        return $this->references->reachable($roots);
+        return array_values(array_filter($classes, fn (string $name): bool => isset($this->carrying[$name], $this->sent[$name], $this->received[$name])));
     }
 
     /**
      * @return list<array<mixed>>
      */
-    private static function roots(SpecOperation $operation, Direction $direction): array
+    private function roots(Direction $direction): array
+    {
+        $roots = [];
+        foreach ($this->contract->operations as $operation) {
+            $roots = [...$roots, ...self::operationRoots($operation, $direction)];
+        }
+
+        return $roots;
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private static function operationRoots(SpecOperation $operation, Direction $direction): array
     {
         if (Direction::Response === $direction) {
             return null === $operation->successResponse?->jsonSchema ? [] : [$operation->successResponse->jsonSchema];
