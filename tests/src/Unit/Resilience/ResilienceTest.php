@@ -67,6 +67,7 @@ final class ResilienceTest extends TestCase
         $clock = new FakeClock();
         (new RateLimitGuard($store, new SapiExecutionContext(true), $clock))->acquire($connection, 'E');
 
+        self::assertSame(1, $store->get('limit_crm')['hits'] ?? null);
         try {
             (new RateLimitGuard($store, new SapiExecutionContext(true), $clock))->acquire($connection, 'E');
             self::fail('Expected the shared limit to be exhausted.');

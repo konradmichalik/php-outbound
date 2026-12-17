@@ -19,8 +19,6 @@ use function ceil;
 use function floor;
 use function is_float;
 use function is_int;
-use function max;
-use function min;
 
 /**
  * SlidingWindowLimiter.
@@ -48,23 +46,20 @@ final readonly class SlidingWindowLimiter
     {
         $now = $this->clock->now();
         [$hits, $previous, $end] = $this->window($key, $interval, $now);
-        $weighted = $previous * (1 - $this->elapsed($end, $interval, $now));
+        $weighted = $previous * (1 - ($now - ($end - $interval)) / $interval);
 
-        if ($limit - (int) floor($weighted + $hits) >= 1) {
-            $this->store->set($key, ['hits' => $hits + 1, 'previous' => $previous, 'end' => $end], max(1, (int) ceil($end + $interval - $now)));
+        if ($limit - floor($weighted + $hits) >= 1) {
+            $this->store->set($key, ['hits' => $hits + 1, 'previous' => $previous, 'end' => $end], (int) ceil($end + $interval - $now));
 
             return null;
         }
-        $toRelease = $weighted + $hits - $limit;
-        if ($toRelease < $weighted) {
-            return $toRelease * $interval / $previous;
-        }
 
-        return ($end - $now) + ($toRelease - $weighted) * $interval / max(1, $hits);
+        // Below the limit the weighted calls of the previous window block, so it has to fade out first
+        return $hits < $limit ? ($weighted + $hits - $limit) * $interval / $previous : $end - $now;
     }
 
     /**
-     * @return array{int, int, float} Calls in the current window, calls in the previous one, end of the current one
+     * @return array{int, int, float|int} Calls in the current window, calls in the previous one, end of the current one
      */
     private function window(string $key, int $interval, float $now): array
     {
@@ -76,15 +71,10 @@ final readonly class SlidingWindowLimiter
             return [0, 0, $now + $interval];
         }
         if ($now <= $end) {
-            return [$hits, $previous, (float) $end];
+            return [$hits, $previous, $end];
         }
         $next = $end + $interval;
 
-        return $now < $next ? [0, $hits, (float) $next] : [0, 0, $now + $interval];
-    }
-
-    private function elapsed(float $end, int $interval, float $now): float
-    {
-        return min(($now - ($end - $interval)) / $interval, 1);
+        return $now < $next ? [0, $hits, $next] : [0, 0, $now + $interval];
     }
 }

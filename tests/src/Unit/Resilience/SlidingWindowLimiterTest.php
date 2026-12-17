@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Resilience;
 
 use KonradMichalik\Outbound\Resilience\{InMemoryStateStore, SlidingWindowLimiter, StateStore};
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -122,22 +122,87 @@ final class SlidingWindowLimiterTest extends TestCase
             /** @var list<int> */
             public array $ttls = [];
 
+            /** @var array<string, array<string, mixed>> */
+            private array $entries = [];
+
             public function get(string $key): ?array
             {
-                return null;
+                return $this->entries[$key] ?? null;
             }
 
             public function set(string $key, array $value, int $ttl): void
             {
+                $this->entries[$key] = $value;
                 $this->ttls[] = $ttl;
             }
 
             public function delete(string $key): void {}
         };
+        $limiter = new SlidingWindowLimiter($store, $this->clock);
 
-        (new SlidingWindowLimiter($store, $this->clock))->consume('limit_x', 4, 10);
+        $limiter->consume('limit_x', 4, 10);
+        $this->clock->advance(3.6);
+        $limiter->consume('limit_x', 4, 10);
 
-        self::assertSame([20], $store->ttls);
+        // 1_800_000_010 + 10 - 1_800_000_003.6 = 16.4, rounded up
+        self::assertSame([20, 17], $store->ttls);
+    }
+
+    #[Test]
+    public function aWindowEndingExactlyNowIsReplacedByTheNextOne(): void
+    {
+        $this->fill(4);
+        $this->clock->advance(20.0);
+
+        // fresh window ends at +30: the wait is 10, not the 0 of a window that ends now
+        $this->fill(4);
+        self::assertSame(10.0, $this->consume());
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     */
+    #[Test]
+    #[DataProvider('unreadableStates')]
+    public function stateThatCannotBeReadStartsAFreshWindow(array $state): void
+    {
+        $store = new InMemoryStateStore();
+        $store->set('limit_crm', $state, 60);
+
+        self::assertNull((new SlidingWindowLimiter($store, $this->clock))->consume('limit_crm', 4, 10));
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     */
+    #[Test]
+    #[DataProvider('readableStates')]
+    public function stateOfAnyNumericEndIsRead(array $state): void
+    {
+        $store = new InMemoryStateStore();
+        $store->set('limit_crm', $state, 60);
+
+        self::assertSame(5.0, (new SlidingWindowLimiter($store, $this->clock))->consume('limit_crm', 4, 10));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function unreadableStates(): iterable
+    {
+        yield 'hits as string' => [['hits' => '4', 'previous' => 0, 'end' => 1_800_000_005.0]];
+        yield 'previous as string' => [['hits' => 4, 'previous' => '0', 'end' => 1_800_000_005.0]];
+        yield 'end as string' => [['hits' => 4, 'previous' => 0, 'end' => 'soon']];
+        yield 'nothing' => [[]];
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function readableStates(): iterable
+    {
+        yield 'end as float' => [['hits' => 4, 'previous' => 0, 'end' => 1_800_000_005.0]];
+        yield 'end as int' => [['hits' => 4, 'previous' => 0, 'end' => 1_800_000_005]];
     }
 
     private function consume(): ?float
