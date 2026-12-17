@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use KonradMichalik\Outbound\Spec\SpecOperation;
+
 use function array_map;
 use function implode;
 use function in_array;
@@ -100,6 +102,19 @@ final class Names
     public static function camel(string $value): string
     {
         return lcfirst(self::studly($value));
+    }
+
+    public static function method(SpecOperation $operation): string
+    {
+        return self::camel($operation->operationId ?? $operation->method.' '.$operation->path);
+    }
+
+    /**
+     * Keys and types from a spec end up in a single-line comment: anything beyond a plain token could end it.
+     */
+    public static function slug(string $value): string
+    {
+        return (string) preg_replace('/[^A-Za-z0-9_.-]/', '_', $value);
     }
 
     public static function property(string $key, bool $camel): string
