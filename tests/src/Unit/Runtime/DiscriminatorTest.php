@@ -18,20 +18,20 @@ use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\{Ball, BrokenInferApi, Cat, Dog, InferApi, Owner};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Discriminator\{Ball, BrokenDiscriminatorApi, Cat, DiscriminatorApi, Dog, Owner};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function sys_get_temp_dir;
 
-require_once __DIR__.'/../Fixtures/InferDefinitions.php';
+require_once __DIR__.'/../Fixtures/DiscriminatorDefinitions.php';
 
 /**
- * InferTest.
+ * DiscriminatorTest.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final class InferTest extends TestCase
+final class DiscriminatorTest extends TestCase
 {
     private MockTransport $transport;
 
@@ -41,9 +41,9 @@ final class InferTest extends TestCase
     }
 
     #[Test]
-    public function aResponseIsMappedToTheClassTheInferCallbackNames(): void
+    public function aResponseIsMappedToTheClassTheDiscriminatorResolverNames(): void
     {
-        $this->transport->onKey('InferApi::pet')->respondWithJson(['petType' => 'dog', 'name' => 'Rex', 'barks' => 3]);
+        $this->transport->onKey('DiscriminatorApi::pet')->respondWithJson(['petType' => 'dog', 'name' => 'Rex', 'barks' => 3]);
 
         self::assertEquals(new Dog('Rex', 3), $this->api()->pet());
     }
@@ -51,23 +51,23 @@ final class InferTest extends TestCase
     #[Test]
     public function theDataDecidesWhichClassItIs(): void
     {
-        $this->transport->onKey('InferApi::pet')->respondWithJson(['petType' => 'cat', 'name' => 'Tom', 'indoor' => true]);
+        $this->transport->onKey('DiscriminatorApi::pet')->respondWithJson(['petType' => 'cat', 'name' => 'Tom', 'indoor' => true]);
 
         self::assertEquals(new Cat('Tom', true), $this->api()->pet());
     }
 
     #[Test]
-    public function severalInterfacesOfOneResponseAreEachInferred(): void
+    public function severalInterfacesOfOneResponseAreEachDiscriminatorred(): void
     {
-        $this->transport->onKey('InferApi::owner')->respondWithJson(['pet' => ['petType' => 'cat', 'name' => 'Tom', 'indoor' => true], 'toy' => ['toyType' => 'ball', 'size' => 2]]);
+        $this->transport->onKey('DiscriminatorApi::owner')->respondWithJson(['pet' => ['petType' => 'cat', 'name' => 'Tom', 'indoor' => true], 'toy' => ['toyType' => 'ball', 'size' => 2]]);
 
         self::assertEquals(new Owner(new Cat('Tom', true), new Ball(2)), $this->api()->owner());
     }
 
     #[Test]
-    public function everyItemOfAListIsInferredOnItsOwn(): void
+    public function everyItemOfAListIsDiscriminatorredOnItsOwn(): void
     {
-        $this->transport->onKey('InferApi::pets')->respondWithJson([
+        $this->transport->onKey('DiscriminatorApi::pets')->respondWithJson([
             ['petType' => 'cat', 'name' => 'Tom', 'indoor' => false],
             ['petType' => 'dog', 'name' => 'Rex', 'barks' => 1],
         ]);
@@ -76,9 +76,9 @@ final class InferTest extends TestCase
     }
 
     #[Test]
-    public function anInterfaceWithoutInferCannotBeMapped(): void
+    public function anInterfaceWithoutDiscriminatorCannotBeMapped(): void
     {
-        $this->transport->onKey('InferApi::bare')->respondWithJson(['petType' => 'dog', 'name' => 'Rex', 'barks' => 3]);
+        $this->transport->onKey('DiscriminatorApi::bare')->respondWithJson(['petType' => 'dog', 'name' => 'Rex', 'barks' => 3]);
 
         $this->expectException(ApiMappingFailed::class);
 
@@ -86,23 +86,23 @@ final class InferTest extends TestCase
     }
 
     #[Test]
-    public function aCallbackThatIsNoStaticMethodIsRejected(): void
+    public function aResolverThatIsNoStaticMethodIsRejected(): void
     {
         try {
-            Outbound::create()->register(BrokenInferApi::class)->withTransport($this->transport)->api(BrokenInferApi::class);
+            Outbound::create()->register(BrokenDiscriminatorApi::class)->withTransport($this->transport)->api(BrokenDiscriminatorApi::class);
             self::fail('An invalid definition was expected.');
         } catch (InvalidDefinition $exception) {
             self::assertSame(1794700257, $exception->getCode());
-            self::assertStringStartsWith('BrokenInferApi::pet: ', $exception->getMessage());
+            self::assertStringStartsWith('BrokenDiscriminatorApi::pet: ', $exception->getMessage());
         }
     }
 
-    private function api(): InferApi
+    private function api(): DiscriminatorApi
     {
-        return Outbound::create()->register(InferApi::class)
+        return Outbound::create()->register(DiscriminatorApi::class)
             ->withClock(new FakeClock())
             ->withTransport($this->transport)
             ->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'))
-            ->api(InferApi::class);
+            ->api(DiscriminatorApi::class);
     }
 }

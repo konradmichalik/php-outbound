@@ -45,7 +45,7 @@ use const JSON_THROW_ON_ERROR;
  *
  * Turns a result into the declared return value: #[OnStatus] overrides, typed
  * exceptions for error statuses, decoding with big integers as strings,
- * unwrapping, the response format and finally the mapper.
+ * unwrapping, the document format and finally the mapper.
  *
  * @internal
  *
@@ -112,7 +112,7 @@ final readonly class ResultMapper
             return null;
         }
 
-        return 'mixed' === $signature ? $data : $this->mapper->map($signature, $data, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->infers);
+        return 'mixed' === $signature ? $data : $this->mapper->map($signature, $data, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->discriminators);
     }
 
     /**
@@ -122,7 +122,7 @@ final readonly class ResultMapper
     {
         $endpoint = $execution->endpoint;
 
-        return 'mixed' === $endpoint->returnType->signature ? $item : $this->mapper->map($endpoint->returnType->signature, $item, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->infers);
+        return 'mixed' === $endpoint->returnType->signature ? $item : $this->mapper->map($endpoint->returnType->signature, $item, $execution->connection, $endpoint->mapKeys, $endpoint->key, $endpoint->discriminators);
     }
 
     public static function isListSignature(string $signature): bool

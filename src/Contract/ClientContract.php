@@ -38,7 +38,7 @@ final readonly class ClientContract
     public function __construct(
         public string $connection,
         public ?string $basePath,
-        public KeyCase $keyCase,
+        public KeyCase $responseKeyCase,
         public array $operations,
         public array $objects,
         public array $enums,

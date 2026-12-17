@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\Authentication;
-use KonradMichalik\Outbound\Attribute\{Cache, Endpoint, InvalidatesCache, MapKeys, OnStatus, Paginate, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, Endpoint, InvalidateCache, MapKeys, OnStatus, Paginate, Retry, Timeout};
 
 use function array_filter;
 use function array_values;
@@ -35,8 +35,8 @@ final readonly class EndpointMetadata
      * @param class-string                                     $interface
      * @param list<ParameterMetadata>                          $parameters
      * @param list<OnStatus>                                   $onStatus
-     * @param array<string, string>                            $origins    Attribute name => interface or method it was taken from
-     * @param array<class-string, array{class-string, string}> $infers     interface => the static method that picks its class
+     * @param array<string, string>                            $origins        Attribute name => interface or method it was taken from
+     * @param array<class-string, array{class-string, string}> $discriminators interface => the static method that picks its class
      */
     public function __construct(
         public string $key,
@@ -56,8 +56,8 @@ final readonly class EndpointMetadata
         public array $onStatus = [],
         public bool $healthCheck = false,
         public array $origins = [],
-        public ?InvalidatesCache $invalidates = null,
-        public array $infers = [],
+        public ?InvalidateCache $invalidates = null,
+        public array $discriminators = [],
         public ?Authentication $auth = null,
     ) {}
 

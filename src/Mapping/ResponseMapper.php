@@ -29,9 +29,9 @@ interface ResponseMapper
      * @throws \KonradMichalik\Outbound\Exception\ApiMappingFailed
      */
     /**
-     * @param array<class-string, array{class-string, string}> $infers interface => the static method that picks its class
+     * @param array<class-string, array{class-string, string}> $discriminators interface => the static method that picks its class
      */
-    public function map(string $signature, mixed $data, ConnectionMetadata $connection, ?MapKeys $mapKeys, string $endpoint, array $infers = []): mixed;
+    public function map(string $signature, mixed $data, ConnectionMetadata $connection, ?MapKeys $mapKeys, string $endpoint, array $discriminators = []): mixed;
 
     /**
      * Prepares the mapper for the given signatures, e.g. during cache warmup.

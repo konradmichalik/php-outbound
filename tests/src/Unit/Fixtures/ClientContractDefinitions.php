@@ -23,7 +23,7 @@ use KonradMichalik\Outbound\Value\{Decimal, Deferred, Iri, Setting};
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Connection(name: 'trailing', baseUri: 'https://api.example.com/v1/', keyCase: KeyCase::Camel)]
+#[Connection(name: 'trailing', baseUri: 'https://api.example.com/v1/', responseKeyCase: KeyCase::Camel)]
 interface TrailingSlashApi {}
 
 /**

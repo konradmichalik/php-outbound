@@ -52,7 +52,7 @@ final class DiscriminatorTest extends TestCase
         self::assertStringContainsString('public static function resolve(string $petType): string', $files['Dto/PetResolver.php']);
         self::assertStringContainsString("'cat' => Cat::class,", $files['Dto/PetResolver.php']);
         self::assertStringContainsString("'dog' => Dog::class,", $files['Dto/PetResolver.php']);
-        self::assertStringContainsString('#[Infer(Pet::class, [PetResolver::class, \'resolve\'])]', $files['Api/PetsResourceApi.php']);
+        self::assertStringContainsString('#[Discriminator(Pet::class, [PetResolver::class, \'resolve\'])]', $files['Api/PetsResourceApi.php']);
         self::assertStringContainsString('public function getPet(): Pet;', $files['Api/PetsResourceApi.php']);
     }
 
@@ -108,7 +108,7 @@ final class DiscriminatorTest extends TestCase
 
         self::assertStringContainsString('final readonly class PetResolver', $files['Dto/PetResolver.php']);
         self::assertStringContainsString('final class PetResolver2', $files['Dto/PetResolver2.php']);
-        self::assertStringContainsString("#[Infer(Pet::class, [PetResolver2::class, 'resolve'])]", $files['Api/PetsResourceApi.php']);
+        self::assertStringContainsString("#[Discriminator(Pet::class, [PetResolver2::class, 'resolve'])]", $files['Api/PetsResourceApi.php']);
         self::assertStringContainsString('use Generated\\Pets\\Dto\\PetResolver2;', $files['Api/PetsResourceApi.php']);
     }
 
@@ -133,7 +133,7 @@ final class DiscriminatorTest extends TestCase
         $owner = ['type' => 'object', 'properties' => ['pet' => ['$ref' => '#/components/schemas/Pet'], 'shape' => ['$ref' => '#/components/schemas/Shape']]];
         $api = self::generate(self::petSpec(['propertyName' => 'petType'], [], true, [], ['Shape' => $shape, 'Owner' => $owner]))['Api/PetsResourceApi.php'];
 
-        self::assertStringContainsString("    #[Get('/pet')]\n    #[Infer(Pet::class, [PetResolver::class, 'resolve'])]\n    #[Infer(Shape::class, [ShapeResolver::class, 'resolve'])]", $api);
+        self::assertStringContainsString("    #[Get('/pet')]\n    #[Discriminator(Pet::class, [PetResolver::class, 'resolve'])]\n    #[Discriminator(Shape::class, [ShapeResolver::class, 'resolve'])]", $api);
         self::assertStringContainsString('use Generated\\Pets\\Dto\\Shape;', $api);
         self::assertStringContainsString('use Generated\\Pets\\Dto\\ShapeResolver;', $api);
     }
@@ -172,7 +172,7 @@ final class DiscriminatorTest extends TestCase
 
         self::assertArrayNotHasKey('Dto/Pet.php', $files);
         self::assertArrayNotHasKey('Dto/PetResolver.php', $files);
-        self::assertStringNotContainsString('Infer', $files['Api/PetsResourceApi.php']);
+        self::assertStringNotContainsString('Discriminator', $files['Api/PetsResourceApi.php']);
         self::assertStringContainsString('Cat|Dog', $files['Api/PetsResourceApi.php']);
     }
 
@@ -185,11 +185,11 @@ final class DiscriminatorTest extends TestCase
     }
 
     #[Test]
-    public function aDiscriminatedComponentBelowAnotherOneIsInferredToo(): void
+    public function aDiscriminatedComponentBelowAnotherOneIsDiscriminatorredToo(): void
     {
         $files = self::generate(self::petSpec(['propertyName' => 'petType'], [], true));
 
-        self::assertStringContainsString('#[Infer(Pet::class, [PetResolver::class, \'resolve\'])]', $files['Api/PetsResourceApi.php']);
+        self::assertStringContainsString('#[Discriminator(Pet::class, [PetResolver::class, \'resolve\'])]', $files['Api/PetsResourceApi.php']);
         self::assertStringContainsString('list<Pet>', $files['Dto/Owner.php']);
     }
 

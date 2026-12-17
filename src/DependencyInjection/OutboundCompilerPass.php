@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\DependencyInjection;
 
-use KonradMichalik\Outbound\Metadata\{FallbackValidator, Registry};
+use KonradMichalik\Outbound\Metadata\{FallbackValidator, InterfaceScanner, Registry};
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
@@ -71,7 +71,7 @@ final readonly class OutboundCompilerPass implements CompilerPassInterface
             }
             $class = $definition->getClass();
             $reflection = is_string($class) ? $container->getReflectionClass($class, false) : null;
-            if (null !== $reflection && OutboundServices::isApi($reflection)) {
+            if (null !== $reflection && InterfaceScanner::isApi($reflection)) {
                 OutboundServices::register($container, $reflection->getName());
             }
         }

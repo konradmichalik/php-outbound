@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Format;
 
 /**
- * ResponseFormat.
+ * DocumentFormat.
  *
  * Encapsulates the conventions of an API format: envelopes, normalization of
  * resource objects, next-page links and error documents. Interfaces and DTOs stay
@@ -24,7 +24,7 @@ namespace KonradMichalik\Outbound\Format;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-interface ResponseFormat
+interface DocumentFormat
 {
     /**
      * Value of the Accept header sent with every request.
