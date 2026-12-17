@@ -2,6 +2,9 @@
 	"symbol-whitelist": [
 		"PHPUnit\\Framework\\Assert",
 		"PHPUnit\\Framework\\Attributes\\After",
-		"posix_geteuid"
+		"posix_geteuid",
+		"SebastianBergmann\\Diff\\Differ",
+		"SebastianBergmann\\Diff\\Output\\StrictUnifiedDiffOutputBuilder",
+		"Symfony\\Component\\Yaml\\Yaml"
 	]
 }
