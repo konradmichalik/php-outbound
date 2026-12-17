@@ -32,7 +32,7 @@ final readonly class UserDto
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Connection(baseUri: 'https://results.example.com', keyCase: KeyCase::Camel)]
+#[Connection(baseUri: 'https://results.example.com', responseKeyCase: KeyCase::Camel)]
 interface ResultApi
 {
     #[Get('/user')]

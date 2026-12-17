@@ -22,7 +22,7 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[Timeout]`](attributes/behaviour.md#timeout) | class, method | Duration of a single attempt |
 | [`#[Retry]`](attributes/behaviour.md#retry) | class, method | Exponential backoff |
 | [`#[Cache]`](attributes/behaviour.md#cache) | class, method | Cache the decoded response |
-| [`#[InvalidatesCache]`](attributes/behaviour.md#invalidatescache) | method | Flush cache tags after a write |
+| [`#[InvalidateCache]`](attributes/behaviour.md#invalidatecache) | method | Flush cache tags after a write |
 | [`#[RateLimit]`](attributes/behaviour.md#ratelimit) | class | Outgoing limit of the connection |
 | [`#[CircuitBreaker]`](attributes/behaviour.md#circuitbreaker) | class | Fail fast after repeated failures |
 | [`#[Paginate]`](attributes/behaviour.md#paginate) | method | Load pages lazily |

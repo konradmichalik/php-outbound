@@ -47,13 +47,13 @@ Caches the decoded response. Allowed on: class, method.
 
 ```php
 #[Get('/{id}')]
-#[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+#[Cache(ttl: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
 public function find(int $id): ContactDto;
 ```
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `lifetime` | `int` | required | Seconds. At least 1, because a cache backend may treat 0 as "never expires" |
+| `ttl` | `int` | required | Seconds. At least 1, because a cache backend may treat 0 as "never expires" |
 | `tags` | `list<string>` | `[]` | Cache tags; `{name}` placeholders take the argument of a non-nullable int, string or backed enum parameter. Besides placeholders only letters, digits, `_`, `-`, `%` and `&` |
 | `staleOnError` | `int` | `0` | Seconds an expired entry is still served while the API fails. 0 or more |
 
@@ -61,13 +61,13 @@ On a method the endpoint must be idempotent; on a class it applies to the readin
 
 See also: [Caching](../../usage/features.md#caching)
 
-## `#[InvalidatesCache]`
+## `#[InvalidateCache]`
 
 Flushes the given tags after a 2xx response of a write endpoint, never after errors. Allowed on: method.
 
 ```php
 #[Put('/{id}')]
-#[InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
+#[InvalidateCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
 public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 

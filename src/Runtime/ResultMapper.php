@@ -45,7 +45,7 @@ use const JSON_THROW_ON_ERROR;
  *
  * Turns a result into the declared return value: #[OnStatus] overrides, typed
  * exceptions for error statuses, decoding with big integers as strings,
- * unwrapping, the response format and finally the mapper.
+ * unwrapping, the document format and finally the mapper.
  *
  * @internal
  *

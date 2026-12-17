@@ -48,7 +48,7 @@ outbound:lint [--strict]
 | --- | --- |
 | `--strict` | Exit code 1 on any warning, for CI |
 
-It warns about a base URI from a `ValueSource` without `allowedHosts`, an `HTTPS_PROXY` without `allowPrivateNetwork`, `verifyTls: false`, an `#[InvalidatesCache]` tag no `#[Cache]` sets, `#[Retry]` on an endpoint that is neither idempotent nor allowed with `allowNonIdempotent`, and `maxPages` above 50. Invalid declarations never get here, they fail the build.
+It warns about a base URI from a `ValueSource` without `allowedHosts`, an `HTTPS_PROXY` without `allowPrivateNetwork`, `verifyTls: false`, an `#[InvalidateCache]` tag no `#[Cache]` sets, `#[Retry]` on an endpoint that is neither idempotent nor allowed with `allowNonIdempotent`, and `maxPages` above 50. Invalid declarations never get here, they fail the build.
 
 <details>
 <summary>Example output for the Petstore fixture</summary>

@@ -42,7 +42,7 @@ final readonly class Normalizer
 {
     public function __construct(
         private string $dateFormat = DateTimeInterface::ATOM,
-        private bool $booleansAsStrings = true,
+        private bool $booleansAsDigits = false,
     ) {}
 
     /**
@@ -115,10 +115,10 @@ final readonly class Normalizer
 
     private function bool(bool $value): string
     {
-        if ($this->booleansAsStrings) {
-            return $value ? 'true' : 'false';
+        if ($this->booleansAsDigits) {
+            return $value ? '1' : '0';
         }
 
-        return $value ? '1' : '0';
+        return $value ? 'true' : 'false';
     }
 }
