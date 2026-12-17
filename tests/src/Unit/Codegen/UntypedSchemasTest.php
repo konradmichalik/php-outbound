@@ -14,14 +14,20 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
 use KonradMichalik\Outbound\Mapping\Normalizer;
+use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
+use KonradMichalik\Outbound\Spec\SpecReader;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
+use function array_map;
+use function bin2hex;
 use function is_object;
+use function random_bytes;
 
 /**
  * UntypedSchemasTest.
@@ -54,6 +60,7 @@ final class UntypedSchemasTest extends TestCase
         yield 'an object component with additionalProperties' => [['schema' => ['$ref' => '#/components/schemas/Both']], ['a' => 1]];
         yield 'an integer enum component' => [['schema' => ['$ref' => '#/components/schemas/Status']], 2];
         yield 'a typed integer enum component' => [['schema' => ['$ref' => '#/components/schemas/TypedStatus']], 2];
+        yield 'a free-form object' => [['schema' => ['type' => 'object', 'properties' => ['free' => ['type' => 'object']]]], ['free' => ['count' => 3, 'name' => 'x', 'nested' => ['a' => [1]]]]];
         yield 'a component with additionalProperties true' => [['schema' => ['$ref' => '#/components/schemas/Free']], ['a' => [1]]];
     }
 
@@ -74,6 +81,38 @@ final class UntypedSchemasTest extends TestCase
     {
         self::assertStringContainsString('allowMixed: true', self::generate(['schema' => []], 'Generated\\Mixed')['Api/UntypedApi.php']);
         self::assertStringNotContainsString('allowMixed', self::generate(['schema' => ['properties' => ['a' => ['type' => 'string']]]], 'Generated\\Typed')['Api/UntypedApi.php']);
+    }
+
+    #[Test]
+    public function aFreeFormObjectIsAMapOfMixedAndMakesTheConnectionPermissive(): void
+    {
+        $files = self::generate(['schema' => ['type' => 'object', 'properties' => ['free' => ['type' => 'object']]]], 'Generated\\FreeForm');
+
+        self::assertStringContainsString('array<string, mixed>', $files['Dto/GetThingsResult.php']);
+        self::assertStringNotContainsString('array<string, string>', $files['Dto/GetThingsResult.php']);
+        self::assertStringContainsString('allowMixed: true', $files['Api/UntypedApi.php']);
+    }
+
+    #[Test]
+    public function specCheckAcceptsAFreeFormObject(): void
+    {
+        $namespace = 'Generated\\FreeCheck'.bin2hex(random_bytes(4));
+        $media = ['schema' => ['type' => 'object', 'properties' => ['free' => ['type' => 'object']]]];
+        self::load(self::generate($media, $namespace), $namespace);
+        /** @var class-string $api */
+        $api = $namespace.'\\Api\\ThingsApi';
+        $spec = [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Untyped', 'version' => '1'],
+            'servers' => [['url' => 'https://untyped.example.com']],
+            'paths' => ['/things' => ['get' => ['tags' => ['things'], 'operationId' => 'getThings',
+                'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => $media]]],
+            ]]],
+        ];
+
+        $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'untyped'), (new SpecReader())->read($spec));
+
+        self::assertSame([], array_map(static fn (Finding $finding): string => $finding->code.': '.$finding->message, $findings));
     }
 
     #[Test]

@@ -15,14 +15,18 @@ namespace KonradMichalik\Outbound\Contract;
 
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
-use KonradMichalik\Outbound\Contract\{ClientContract, ContractOperation, ContractParameter, ContractType, ObjectRules, ParameterRules, SpecNormalizer, TypeKind};
+use KonradMichalik\Outbound\Contract\{ClientContract, ContractObject, ContractOperation, ContractParameter, ContractProperty, ContractType, ObjectRules, ParameterRules, SpecNormalizer, TypeKind};
 use KonradMichalik\Outbound\Enum\{KeyCase, QueryStyle};
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ReturnKind};
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecReader};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\PetDto;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function array_column;
 use function array_map;
+
+require_once __DIR__.'/../Fixtures/ObjectRulesDefinitions.php';
 
 /**
  * ParameterRulesTest.
@@ -109,6 +113,17 @@ final class ParameterRulesTest extends TestCase
 
         self::assertSame(['not-checked'], $this->codes($findings));
         self::assertSame('PetApi::find: the type of query parameter "filter" is defined by "other.yaml#/components/schemas/Pet", which spec:check does not resolve', $findings[0]->message);
+    }
+
+    #[Test]
+    public function aQueryObjectDropsNullSoAnOptionalNullablePropertyIsNotReported(): void
+    {
+        $dto = new ContractObject(PetDto::class, [new ContractProperty('id', new ContractType(TypeKind::Integer, true), false)], 'PetDto.php', 7);
+        $type = new ContractType(TypeKind::Object, class: PetDto::class);
+        $schema = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]];
+
+        self::assertSame([], $this->check([new ContractParameter('filter', 'filter', ParameterKind::Query, $type, true)], [self::spec('filter', 'query', $schema, true)], objects: [$dto]));
+        self::assertSame(['property-nullable'], $this->codes($this->check([new ContractParameter('filter', 'filter', ParameterKind::Header, $type, true)], [self::spec('filter', 'header', $schema, true)], objects: [$dto])));
     }
 
     #[Test]
@@ -262,17 +277,18 @@ final class ParameterRulesTest extends TestCase
     /**
      * @param list<ContractParameter> $client
      * @param list<SpecParameter>     $spec
+     * @param list<ContractObject>    $objects
      *
      * @return list<\KonradMichalik\Outbound\Contract\Finding>
      */
-    private function check(array $client, array $spec, string $clientPath = '/pets', string $specPath = '/pets'): array
+    private function check(array $client, array $spec, string $clientPath = '/pets', string $specPath = '/pets', array $objects = []): array
     {
         $operation = new ContractOperation('PetApi::find', 'PetApi.php', 12, 'GET', $clientPath, $client, ReturnKind::Mapped, null);
         $specOperation = new SpecOperation('get', $specPath, null, null, 'pets', $spec, null, null, false, '#/op');
 
         $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
 
-        return (new ParameterRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $specOperation);
+        return (new ParameterRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], array_column(array_map(static fn (ContractObject $object): array => [$object->class, $object], $objects), 1, 0), []), $normalizer)))->check($operation, $specOperation);
     }
 
     /**

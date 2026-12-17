@@ -62,11 +62,12 @@ final class ObjectRules
 
     /**
      * @param array<mixed> $schema
-     * @param list<string> $path   source keys from the root of the response down to this schema, `*` for list items and map values
+     * @param list<string> $path     source keys from the root of the response down to this schema, `*` for list items and map values
+     * @param bool         $omitNull whether the request leaves null members out, so an optional property is never sent as null
      *
      * @return list<Finding>
      */
-    public function check(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path = []): array
+    public function check(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path = [], bool $omitNull = false): array
     {
         [$target, $location] = $this->normalizer->locate($schema, $pointer);
         if ($this->normalizer->isComposed($target) || TypeKind::Mixed === $type->kind) {
@@ -74,12 +75,12 @@ final class ObjectRules
         }
         $members = $this->normalizer->unionMembers($target);
         if (null !== $members || TypeKind::Union === $type->kind) {
-            return (new UnionRules($this->normalizer, $this->client->enums))->check($direction, $operation, $type, [$members, $target], $location, fn (ContractType $member, array $schema, string $pointer): array => $this->check($direction, $operation, $member, $schema, $pointer, $path));
+            return (new UnionRules($this->normalizer, $this->client->enums))->check($direction, $operation, $type, [$members, $target], $location, fn (ContractType $member, array $schema, string $pointer): array => $this->check($direction, $operation, $member, $schema, $pointer, $path, $omitNull));
         }
 
         return match (true) {
-            null !== $type->items => $this->items($direction, $operation, $type, $target, $location, $path),
-            TypeKind::Object === $type->kind && null !== $type->class => $this->object($direction, $operation, $type->class, $target, $location, $path),
+            null !== $type->items => $this->items($direction, $operation, $type, $target, $location, $path, $omitNull),
+            TypeKind::Object === $type->kind && null !== $type->class => $this->object($direction, $operation, $type->class, $target, $location, $path, $omitNull),
             TypeKind::Enum === $type->kind && null !== $type->class => $this->enum($direction, $type->class, $target, $location),
             default => [],
         };
@@ -91,7 +92,7 @@ final class ObjectRules
      *
      * @return list<Finding>
      */
-    private function items(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path): array
+    private function items(Direction $direction, ContractOperation $operation, ContractType $type, array $schema, string $pointer, array $path, bool $omitNull): array
     {
         [$inner, $segment] = TypeKind::List === $type->kind ? [$schema['items'] ?? null, '/items'] : [$schema['additionalProperties'] ?? null, '/additionalProperties'];
 
@@ -100,7 +101,7 @@ final class ObjectRules
         }
         $itemPointer = $pointer.$segment;
 
-        return [...$this->itemNullability($direction, $operation, $type->items, $inner, $itemPointer), ...$this->check($direction, $operation, $type->items, $inner, $itemPointer, [...$path, '*'])];
+        return [...$this->itemNullability($direction, $operation, $type->items, $inner, $itemPointer), ...$this->check($direction, $operation, $type->items, $inner, $itemPointer, [...$path, '*'], $omitNull)];
     }
 
     /**
@@ -110,7 +111,7 @@ final class ObjectRules
      *
      * @return list<Finding>
      */
-    private function object(Direction $direction, ContractOperation $operation, string $class, array $schema, string $pointer, array $path): array
+    private function object(Direction $direction, ContractOperation $operation, string $class, array $schema, string $pointer, array $path, bool $omitNull): array
     {
         $object = $this->client->objects[$class] ?? null;
         $shape = $this->normalizer->properties($schema, Direction::Request === $direction ? 'readOnly' : 'writeOnly');
@@ -138,7 +139,7 @@ final class ObjectRules
             unset($keys[$property->name]);
             $findings = [...$findings, ...(null === $wireKey
                 ? $this->unknownProperty($object, $property)
-                : $this->property($direction, $operation, $object, $property, $shape, [$wireKey, $pointer, $path]))];
+                : $this->property($direction, $operation, $object, $property, $shape, [$wireKey, $pointer, $path], $omitNull))];
         }
 
         unset($this->active[$cycle]);
@@ -152,7 +153,7 @@ final class ObjectRules
      *
      * @return list<Finding>
      */
-    private function property(Direction $direction, ContractOperation $operation, ContractObject $object, ContractProperty $property, array $shape, array $where): array
+    private function property(Direction $direction, ContractOperation $operation, ContractObject $object, ContractProperty $property, array $shape, array $where, bool $omitNull): array
     {
         [$wireKey, $pointer, $path] = $where;
         $schema = $shape['properties'][$wireKey];
@@ -173,13 +174,12 @@ final class ObjectRules
             return $findings;
         }
         $nullability = $this->nullability($direction, $property->type, $specType);
-        if (null !== $nullability) {
-            // An optional property is sent as null too, but a server is more likely to tolerate that than a missing required value.
-            $severity = Direction::Request === $direction && !in_array($wireKey, $shape['required'], true) ? Severity::Info : Severity::Warning;
+        $severity = self::nullableSeverity($direction, in_array($wireKey, $shape['required'], true), $omitNull);
+        if (null !== $nullability && null !== $severity) {
             $findings[] = $this->finding($object, $severity, 'property-nullable', sprintf('%s is %s', $symbol, $nullability), $location, $symbol);
         }
 
-        $nested = $this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $property->name]);
+        $nested = $this->check($direction, $operation, $property->type, $schema, $location, [...$path, Direction::Response === $direction ? $this->sourceKey($wireKey) : $property->name], $omitNull);
 
         return [...$findings, ...array_map(fn (Finding $finding): Finding => $this->ownedBy($finding, $operation, $object, $symbol), $nested)];
     }
@@ -198,6 +198,19 @@ final class ObjectRules
         $message = $this->nullability($direction, $item, $specItem);
 
         return null === $message ? [] : [Finding::at(Severity::Warning, 'property-nullable', sprintf('Items are %s', $message), $operation, $pointer)];
+    }
+
+    /**
+     * An optional request property is sent as null too, but a server is more likely to tolerate that than a missing
+     * required value, and not at all when the request leaves null members out.
+     */
+    private static function nullableSeverity(Direction $direction, bool $required, bool $omitNull): ?Severity
+    {
+        if (Direction::Request !== $direction || $required) {
+            return Severity::Warning;
+        }
+
+        return $omitNull ? null : Severity::Info;
     }
 
     private static function fits(Direction $direction, ContractType $client, ContractType $spec): bool
