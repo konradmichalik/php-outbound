@@ -163,6 +163,54 @@ interface CursorWithoutPathApi extends ValuesBaseApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Resource]
+interface OffsetParamOnPageApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(offsetParam: 'start')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface LimitParamOnCursorApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Cursor, cursorPath: 'next', limitParam: 'max')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface PageParamOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, pageParam: 'start')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface SizeParamOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, sizeParam: 'limit')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
 interface BracedPathApi extends ValuesBaseApi
 {
     #[Get('/a/{}')]
