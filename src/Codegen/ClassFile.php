@@ -17,7 +17,6 @@ use KonradMichalik\Outbound\Enum\QueryStyle;
 
 use function array_filter;
 use function array_map;
-use function array_merge;
 use function array_unique;
 use function array_values;
 use function implode;
@@ -116,7 +115,10 @@ final class ClassFile
             implode("\n", $parameters),
         );
 
-        return self::withSensitive($namespace, $class, $properties, $body);
+        // A DTO named like an attribute, as a type of a property, keeps the name.
+        $types = preg_split('/\W+/', implode(' ', [...array_column($properties, 'type'), ...array_column($properties, 'doc')])) ?: [];
+
+        return self::withAttributes($namespace, $body, [], $class, ...$types);
     }
 
     public static function contract(string $namespace, string $class): string
@@ -194,21 +196,6 @@ final class ClassFile
     private static function sensitive(array $property): string
     {
         return ($property['sensitive'] ?? false) ? '#[Outbound\\Sensitive] ' : '';
-    }
-
-    /**
-     * Imports `#[Sensitive]` where a property uses it. A DTO named like the attribute, as a type of a property, keeps the name.
-     *
-     * @param list<array{name: string, type: string, doc: ?string, optional: bool, description?: ?string, sensitive?: bool}> $properties
-     */
-    private static function withSensitive(string $namespace, string $class, array $properties, string $body): string
-    {
-        if (!str_contains($body, '#[Outbound\\Sensitive]')) {
-            return self::file($namespace, $body);
-        }
-        $types = array_merge(...array_map(static fn (array $property): array => preg_split('/\W+/', $property['type'].' '.($property['doc'] ?? '')) ?: [], $properties));
-
-        return self::withAttributes($namespace, $body, [], $class, ...$types);
     }
 
     /**

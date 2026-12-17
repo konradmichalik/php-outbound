@@ -103,11 +103,11 @@ final class CallCommandTest extends TestCase
     public function aSensitivePropertyOfTheResponseIsMaskedInTheOutput(): void
     {
         $mock = new MockTransport();
-        $mock->on(SessionCommandApi::class, 'current')->respondWithJson(['user' => 'ann', 'apiKey' => 'abc-123']);
+        $mock->on(SessionCommandApi::class, 'current')->respondWithJson(['user' => 'Jürgen/ann', 'apiKey' => 'abc-123']);
         $tester = $this->tester(api: SessionCommandApi::class, mock: $mock);
 
         self::assertSame(Command::SUCCESS, $tester->execute(['endpoint' => 'SessionCommandApi::current']));
-        self::assertStringContainsString('"user": "ann"', $tester->getDisplay());
+        self::assertStringContainsString('"user": "Jürgen/ann"', $tester->getDisplay());
         self::assertStringContainsString('"apiKey": "[redacted]"', $tester->getDisplay());
         self::assertStringNotContainsString('abc-123', $tester->getDisplay());
     }

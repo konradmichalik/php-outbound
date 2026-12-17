@@ -97,16 +97,39 @@ final class PasswordPropertiesTest extends TestCase
     {
         $schemas = [
             'Sensitive' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string']]],
-            'Login' => ['type' => 'object', 'required' => ['password', 'extra'], 'properties' => [
+            'Login' => ['type' => 'object', 'required' => ['password', 'extra', 'other'], 'properties' => [
                 'password' => ['type' => 'string', 'format' => 'password'],
                 'extra' => ['$ref' => '#/components/schemas/Sensitive'],
+                'other' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Sensitive']],
             ]],
         ];
         $code = self::generate($schemas)['Dto/Login.php'];
 
         self::assertStringContainsString('#[\\KonradMichalik\\Outbound\\Attribute\\Sensitive] public string $password,', $code);
         self::assertStringContainsString('public Sensitive $extra,', $code);
+        self::assertStringContainsString('list<Sensitive>', $code);
         self::assertStringNotContainsString('use KonradMichalik', $code);
+    }
+
+    #[Test]
+    public function aReferenceChainOfTenStepsIsFollowedAndOneOfElevenIsNot(): void
+    {
+        self::assertStringContainsString('#[Sensitive] public string $secret,', self::generate(self::chain(10))['Dto/Login.php']);
+        self::assertStringNotContainsString('#[Sensitive]', self::generate(self::chain(11))['Dto/Login.php']);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private static function chain(int $steps): array
+    {
+        $schemas = ['Login' => ['type' => 'object', 'required' => ['secret'], 'properties' => ['secret' => ['$ref' => '#/components/schemas/S1']]]];
+        for ($step = 1; $step < $steps; ++$step) {
+            $schemas['S'.$step] = ['$ref' => '#/components/schemas/S'.($step + 1)];
+        }
+        $schemas['S'.$steps] = ['type' => 'string', 'format' => 'password'];
+
+        return $schemas;
     }
 
     /**
