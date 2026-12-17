@@ -53,8 +53,9 @@ final class GenerateCommand extends Command
             not describe fully.
 
             --tag (repeatable) writes only the interfaces of these tags and the DTOs and enums they
-            reach. An operation belongs to its first tag, operations without a tag to "default".
-            An unknown tag fails and lists the tags of the spec. outbound:spec:check reports the
+            reach. An operation is selected by any of its tags, operations without a tag by "default",
+            and is written to the interface of its first tag. An unknown tag fails and lists
+            every tag of the spec. outbound:spec:check reports the
             operations left out as new-operation, severity info.
 
             --diff writes nothing: it shows what would change in the existing files and which
