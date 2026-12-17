@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\GenerateCommand;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use SebastianBergmann\Diff\Differ;
 use stdClass;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Yaml\Yaml;
 
 use function bin2hex;
 use function class_exists;
@@ -42,6 +42,8 @@ use function unlink;
  */
 final class GenerateCommandTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     private const SPEC = __DIR__.'/../../Fixtures/Petstore/openapi.yaml';
 
     private string $directory;
@@ -261,19 +263,5 @@ final class GenerateCommandTest extends TestCase
         $definition = (new GenerateCommand())->getDefinition();
 
         self::assertTrue($definition->getArgument('name')->isRequired());
-    }
-
-    private function requireDiffer(): void
-    {
-        if (!class_exists(Differ::class)) {
-            self::markTestSkipped('sebastian/diff is not installed.');
-        }
-    }
-
-    private function requireYaml(): void
-    {
-        if (!class_exists(Yaml::class)) {
-            self::markTestSkipped('symfony/yaml is not installed.');
-        }
     }
 }

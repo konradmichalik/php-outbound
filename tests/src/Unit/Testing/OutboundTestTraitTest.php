@@ -15,6 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Testing;
 
 use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Testing\{MockTransport, OutboundTestTrait, SwitchableTransport};
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use KonradMichalik\Outbound\Transport\{Call, SymfonyTransport, Transport, TransportOptions};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,10 +34,12 @@ use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
 final class OutboundTestTraitTest extends TestCase
 {
     use OutboundTestTrait;
+    use RequiresOptionalPackages;
 
     #[Test]
     public function mockReachesAContainerBuiltAfterwards(): void
     {
+        $this->requireDependencyInjection();
         $mock = $this->outboundTransport();
 
         $consumer = self::compiledContainer()->get('consumer');

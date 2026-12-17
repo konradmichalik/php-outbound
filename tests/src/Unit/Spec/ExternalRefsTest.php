@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 
 use KonradMichalik\Outbound\Spec\SpecLoader;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -43,6 +44,8 @@ use function unlink;
  */
 final class ExternalRefsTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     private string $dir = '';
 
     /** @var list<string> */
@@ -52,6 +55,7 @@ final class ExternalRefsTest extends TestCase
     {
         $this->dir = sys_get_temp_dir().'/outbound-refs-'.uniqid();
         mkdir($this->dir.'/root/sub', 0o777, true);
+        $this->requireYaml();
     }
 
     protected function tearDown(): void

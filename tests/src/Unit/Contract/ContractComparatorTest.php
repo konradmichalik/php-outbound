@@ -18,6 +18,7 @@ use KonradMichalik\Outbound\Contract\{ClientContract, ClientReader, ContractComp
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Metadata\{Registry, ReturnKind};
 use KonradMichalik\Outbound\Spec\SpecReader;
+use KonradMichalik\Outbound\Tests\Support\RequiresOptionalPackages;
 use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -34,6 +35,8 @@ use function count;
  */
 final class ContractComparatorTest extends TestCase
 {
+    use RequiresOptionalPackages;
+
     #[Test]
     public function matchingOperationsProduceNoFindings(): void
     {
@@ -289,6 +292,7 @@ final class ContractComparatorTest extends TestCase
     #[Test]
     public function driftInADtoAndAnEnumIsFoundThroughTheOperationsThatUseThem(): void
     {
+        $this->requireYaml();
         /** @var array{components: array{schemas: array{Pet: array{properties: array{status: array{enum: list<string>}, name: array<string, string>}}}}, paths: array{'/pet/findByStatus': array{get: array{parameters: list<array{schema: array{enum: list<string>}}>}}}} $spec */
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $spec['components']['schemas']['Pet']['properties']['status']['enum'][] = 'archived';
@@ -308,6 +312,7 @@ final class ContractComparatorTest extends TestCase
     #[Test]
     public function petstoreAgainstItsOwnSpecHasNoBreakingOrWarningFindings(): void
     {
+        $this->requireYaml();
         /** @var array<string, mixed> $spec */
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $contract = (new ClientReader())->read(Registry::build([PetApi::class, StoreApi::class, UserApi::class]), 'petstore');

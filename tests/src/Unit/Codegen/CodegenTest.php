@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Spec\SpecReader;
 use KonradMichalik\Outbound\Testing\MockTransport;
-use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
+use KonradMichalik\Outbound\Tests\Support\{LoadsGeneratedCode, RequiresOptionalPackages};
 use KonradMichalik\Outbound\Value\Date;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -42,10 +42,12 @@ use function substr_count;
 final class CodegenTest extends TestCase
 {
     use LoadsGeneratedCode;
+    use RequiresOptionalPackages;
 
     #[Test]
     public function petstoreSpecGeneratesAValidApi(): void
     {
+        $this->requireYaml();
         /** @var array<string, mixed> $spec */
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $namespace = 'Generated\\Run'.bin2hex(random_bytes(4));
@@ -385,6 +387,7 @@ final class CodegenTest extends TestCase
     #[Test]
     public function everyGeneratedFileIsMarkedAsGenerated(): void
     {
+        $this->requireYaml();
         /** @var array<string, mixed> $spec */
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $files = (new OpenApiGenerator())->generate($spec, 'Generated\\Marked', 'Petstore');
@@ -864,6 +867,7 @@ final class CodegenTest extends TestCase
     #[Test]
     public function specCheckDoesNotReportNullableForTheRequestsOfGeneratedPetstoreCode(): void
     {
+        $this->requireYaml();
         /** @var array<string, mixed> $spec */
         $spec = Yaml::parseFile(__DIR__.'/../../Fixtures/Petstore/openapi.yaml');
         $namespace = 'Generated\\Nullable'.bin2hex(random_bytes(4));
