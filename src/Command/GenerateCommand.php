@@ -22,6 +22,9 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
+use function in_array;
+use function trim;
+
 /**
  * GenerateCommand.
  *
@@ -49,6 +52,11 @@ final class GenerateCommand extends Command
             generated code, especially authentication, pagination and caching, which OpenAPI does
             not describe fully.
 
+            --tag (repeatable) writes only the interfaces of these tags and the DTOs and enums they
+            reach. An operation belongs to its first tag, operations without a tag to "default".
+            An unknown tag fails and lists the tags of the spec. outbound:spec:check reports the
+            operations left out as new-operation, severity info.
+
             --diff writes nothing: it shows what would change in the existing files and which
             files are new, and exits with 1 when there is a difference.
             HELP);
@@ -56,6 +64,7 @@ final class GenerateCommand extends Command
             ->addOption('spec', null, InputOption::VALUE_REQUIRED, 'OpenAPI 3 document, a JSON or YAML file or an https URL')
             ->addOption('namespace', null, InputOption::VALUE_REQUIRED, 'Root namespace; interfaces go to \\Api, DTOs to \\Dto')
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Target directory')
+            ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Generate only the operations of this tag and the types they reach, repeatable')
             ->addOption('allow-private-network', null, InputOption::VALUE_NONE, 'Allow --spec to be downloaded from a private network')
             ->addOption('resolve-refs', null, InputOption::VALUE_NONE, 'Also read $ref to https URLs of other documents')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Overwrite existing files')
@@ -66,6 +75,15 @@ final class GenerateCommand extends Command
     {
         if (true === $input->getOption('diff') && true === $input->getOption('force')) {
             $output->writeln('<error>--diff cannot be combined with --force.</error>');
+
+            return Command::INVALID;
+        }
+        $tags = [];
+        foreach ((array) $input->getOption('tag') as $tag) {
+            $tags[] = trim(OptionText::of($tag));
+        }
+        if (in_array('', $tags, true)) {
+            $output->writeln('<error>--tag needs a tag name.</error>');
 
             return Command::INVALID;
         }
@@ -83,7 +101,13 @@ final class GenerateCommand extends Command
             return Command::INVALID;
         }
         UnresolvedRefs::report($output, $spec);
-        $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getArgument('name')));
+        try {
+            $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getArgument('name')), $tags);
+        } catch (InvalidArgumentException $exception) {
+            $output->writeln('<error>'.OutputFormatter::escape($exception->getMessage()).'</error>');
+
+            return Command::INVALID;
+        }
 
         if (true === $input->getOption('diff')) {
             try {

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use InvalidArgumentException;
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecReader};
 
 use function array_keys;
@@ -43,17 +44,21 @@ final class OpenApiGenerator
 {
     /**
      * @param array<string, mixed> $spec
+     * @param list<string>         $tags generate only the operations of these tags and the types they reach, all when empty
      *
      * @return array<string, string> Relative file path => content
+     *
+     * @throws InvalidArgumentException when a tag has no operation in the spec
      */
-    public function generate(array $spec, string $namespace, string $baseName): array
+    public function generate(array $spec, string $namespace, string $baseName, array $tags = []): array
     {
         $files = new GeneratedFiles();
-        $contract = (new SpecReader())->read($spec);
+        $whole = (new SpecReader())->read($spec);
+        $contract = (new TagSelection($tags))->apply($whole);
         $namespace = trim($namespace, '\\');
         $base = Names::studly($baseName).'Api';
         $connection = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', Names::studly($baseName)));
-        $auth = new AuthWriter($contract, $connection);
+        $auth = new AuthWriter($contract, $connection, $whole);
 
         [$unions, $resolvers, $implements] = $this->discriminate($contract, $namespace, $files);
         $types = new TypeResolver($contract, $namespace, $files, $unions, $implements);

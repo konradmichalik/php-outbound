@@ -51,7 +51,10 @@ final readonly class AuthWriter
     /** @var ?array{note: string, methods: list<string>} the security note that several operations share, said once on the connection with the methods it is about */
     private ?array $commonNote;
 
-    public function __construct(private SpecContract $contract, private string $connection)
+    /**
+     * @param ?SpecContract $whole the spec before a tag selection: the authentication of the connection is chosen from all its operations, so it does not depend on the selection
+     */
+    public function __construct(private SpecContract $contract, private string $connection, private ?SpecContract $whole = null)
     {
         [$this->authScheme, $this->operationsAsk] = $this->chooseAuthScheme();
         $this->commonNote = $this->commonSecurityNote();
@@ -109,7 +112,7 @@ final readonly class AuthWriter
     private function chooseAuthScheme(): array
     {
         $asked = [];
-        foreach ($this->contract->operations as $operation) {
+        foreach (($this->whole ?? $this->contract)->operations as $operation) {
             foreach (array_unique(array_merge(...$operation->security)) as $scheme) {
                 $asked[$scheme] = ($asked[$scheme] ?? 0) + 1;
             }
