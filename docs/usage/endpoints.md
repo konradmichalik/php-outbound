@@ -69,7 +69,7 @@ Plain `final readonly` classes; Valinor fills them through the constructor. They
 
 Differences between API and DTO are declared on the interface: `keyCase: KeyCase::Camel` on the connection, `#[MapKeys(['towns.*.label' => 'name'])]` on a method, `unwrap` on the verb.
 
-[`outbound:make:dto`](../reference/commands-run.md#outboundmakedto) scaffolds DTOs from a sample response, [`outbound:generate`](../reference/generate.md) creates interfaces and DTOs from an OpenAPI document.
+[`outbound:make:dto`](../reference/commands-run.md#outboundmakedto) scaffolds DTOs from a sample response, [`outbound:spec:generate`](../reference/generate.md) creates interfaces and DTOs from an OpenAPI document.
 
 ## Naming
 

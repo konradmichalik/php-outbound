@@ -39,7 +39,7 @@ See also: [DTOs](../../usage/endpoints.md#dtos)
 
 ## `#[Infer]`
 
-Maps an interface or abstract class in the return type to a class chosen from the response data. Allowed on: method, repeatable. `outbound:generate` writes it for a `oneOf` with a `discriminator`.
+Maps an interface or abstract class in the return type to a class chosen from the response data. Allowed on: method, repeatable. `outbound:spec:generate` writes it for a `oneOf` with a `discriminator`.
 
 ```php
 #[Get('/pet')]

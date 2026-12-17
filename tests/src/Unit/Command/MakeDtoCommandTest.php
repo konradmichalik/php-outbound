@@ -65,10 +65,10 @@ final class MakeDtoCommandTest extends TestCase
 
         $status = $tester->execute([
             'class' => 'ContactDto',
-            '--from' => $sample,
+            '--sample' => $sample,
             '--namespace' => 'Vendor\\Site\\Dto',
             '--output' => $this->directory.'/out',
-            '--camel' => true,
+            '--key-case' => 'camel',
         ]);
 
         self::assertSame(Command::SUCCESS, $status);
@@ -82,14 +82,14 @@ final class MakeDtoCommandTest extends TestCase
     }
 
     #[Test]
-    public function withoutCamelTheKeysKeepTheirNames(): void
+    public function withoutAKeyCaseTheKeysKeepTheirNames(): void
     {
         $sample = $this->directory.'/contact.json';
         file_put_contents($sample, '{"first_name":"Ada"}');
 
         (new CommandTester(new MakeDtoCommand()))->execute([
             'class' => 'ContactDto',
-            '--from' => $sample,
+            '--sample' => $sample,
             '--namespace' => 'Vendor\\Site\\Dto',
             '--output' => $this->directory.'/out',
         ]);
@@ -102,7 +102,7 @@ final class MakeDtoCommandTest extends TestCase
     {
         $sample = $this->directory.'/contact.json';
         file_put_contents($sample, '{"first_name":"Ada"}');
-        $arguments = ['class' => 'ContactDto', '--from' => $sample, '--namespace' => 'Vendor\\Site\\Dto', '--output' => $this->directory.'/out'];
+        $arguments = ['class' => 'ContactDto', '--sample' => $sample, '--namespace' => 'Vendor\\Site\\Dto', '--output' => $this->directory.'/out'];
 
         self::assertSame(Command::SUCCESS, (new CommandTester(new MakeDtoCommand()))->execute($arguments));
         self::assertSame(Command::FAILURE, (new CommandTester(new MakeDtoCommand()))->execute($arguments));
@@ -118,8 +118,34 @@ final class MakeDtoCommandTest extends TestCase
         foreach ([$this->directory.'/missing.json', $broken] as $from) {
             $tester = new CommandTester(new MakeDtoCommand());
 
-            self::assertSame(Command::INVALID, $tester->execute(['class' => 'ContactDto', '--from' => $from, '--output' => $this->directory.'/out']));
-            self::assertStringContainsString('--from must point to a readable JSON file.', $tester->getDisplay());
+            self::assertSame(Command::INVALID, $tester->execute(['class' => 'ContactDto', '--sample' => $from, '--output' => $this->directory.'/out']));
+            self::assertStringContainsString('--sample must point to a readable JSON file.', $tester->getDisplay());
         }
+    }
+
+    #[Test]
+    public function anUnknownKeyCaseIsRejectedWithTheAcceptedValues(): void
+    {
+        $sample = $this->directory.'/contact.json';
+        file_put_contents($sample, '{"first_name":"Ada"}');
+        $tester = new CommandTester(new MakeDtoCommand());
+
+        $status = $tester->execute(['class' => 'ContactDto', '--sample' => $sample, '--output' => $this->directory.'/out', '--key-case' => 'snake']);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('--key-case must be one of: none, camel.', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
+    }
+
+    #[Test]
+    public function keyCaseNoneKeepsTheKeys(): void
+    {
+        $sample = $this->directory.'/contact.json';
+        file_put_contents($sample, '{"first_name":"Ada"}');
+
+        $status = (new CommandTester(new MakeDtoCommand()))->execute(['class' => 'ContactDto', '--sample' => $sample, '--namespace' => 'Vendor\\Site\\Dto', '--output' => $this->directory.'/out', '--key-case' => 'none']);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertStringContainsString('$first_name', (string) file_get_contents($this->directory.'/out/ContactDto.php'));
     }
 }

@@ -67,7 +67,7 @@ public function upload(#[Body(BodyFormat::Raw, 'application/zip')] string $bytes
 public function add(#[Body(keys: ['codice_geo' => 'codice-geo', 'items.*.sub_id' => 'sub-id'])] Town $town): void;
 ```
 
-`outbound:generate` sets `omitNull: true` when the spec allows `null` nowhere in the request body, `$ref`s included. Without it, `null` members are sent as `null`.
+`outbound:spec:generate` sets `omitNull: true` when the spec allows `null` nowhere in the request body, `$ref`s included. Without it, `null` members are sent as `null`.
 
 A method has at most one `#[Body]` or `#[Multipart]` parameter.
 

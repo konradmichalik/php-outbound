@@ -21,7 +21,7 @@ use Attribute;
  * Tells the response mapper which class to build for an interface or abstract class, from the data of the response.
  * The callback is a static method that takes the keys it needs as parameters and returns a class name; its return
  * type names the possible classes, as in `@return class-string<Cat>|class-string<Dog>`.
- * `outbound:generate` writes it for a `oneOf` with a `discriminator`.
+ * `outbound:spec:generate` writes it for a `oneOf` with a `discriminator`.
  *
  * @api
  *
