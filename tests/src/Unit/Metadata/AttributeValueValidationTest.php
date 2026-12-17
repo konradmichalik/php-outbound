@@ -87,6 +87,23 @@ final class AttributeValueValidationTest extends TestCase
         yield 'limitParam on the Cursor style' => [F\LimitParamOnCursorApi::class, 1794700270];
         yield 'pageParam on the Offset style' => [F\PageParamOnOffsetApi::class, 1794700271];
         yield 'sizeParam on the Offset style' => [F\SizeParamOnOffsetApi::class, 1794700271];
+        yield 'pageParam on the Cursor style' => [F\PageParamOnCursorApi::class, 1794700360];
+        yield 'firstPage on the Cursor style' => [F\FirstPageOnCursorApi::class, 1794700360];
+        yield 'pageParam on the LinkHeader style' => [F\PageParamOnLinkHeaderApi::class, 1794700360];
+        yield 'firstPage on the LinkHeader style' => [F\FirstPageOnLinkHeaderApi::class, 1794700360];
+        yield 'pageParam on the Format style' => [F\PageParamOnFormatApi::class, 1794700360];
+        yield 'firstPage on the Format style' => [F\FirstPageOnFormatApi::class, 1794700360];
+        yield 'firstPage on the Offset style' => [F\FirstPageOnOffsetApi::class, 1794700360];
+        yield 'cursorParam on the Page style' => [F\CursorParamOnPageApi::class, 1794700361];
+        yield 'cursorPath on the Page style' => [F\CursorPathOnPageApi::class, 1794700361];
+        yield 'cursorParam on the Offset style' => [F\CursorParamOnOffsetApi::class, 1794700361];
+        yield 'cursorPath on the Offset style' => [F\CursorPathOnOffsetApi::class, 1794700361];
+        yield 'cursorParam on the LinkHeader style' => [F\CursorParamOnLinkHeaderApi::class, 1794700361];
+        yield 'cursorPath on the LinkHeader style' => [F\CursorPathOnLinkHeaderApi::class, 1794700361];
+        yield 'cursorParam on the Format style' => [F\CursorParamOnFormatApi::class, 1794700361];
+        yield 'cursorPath on the Format style' => [F\CursorPathOnFormatApi::class, 1794700361];
+        yield 'two onStatus for the same status' => [F\DuplicateOnStatusApi::class, 1794700362];
+        yield 'onStatus returns and error for the same status' => [F\DuplicateOnStatusMixedApi::class, 1794700362];
         yield 'breaker threshold 0' => [F\ZeroThresholdBreakerApi::class, 1794700234];
         yield 'breaker cooldown 0' => [F\ZeroCooldownBreakerApi::class, 1794700234];
         yield 'empty placeholder' => [F\BracedPathApi::class, 1794700235];
@@ -110,6 +127,30 @@ final class AttributeValueValidationTest extends TestCase
 
         self::assertInstanceOf(TokenLogin::class, $auth);
         self::assertSame(600, $auth->ttl);
+    }
+
+    #[Test]
+    public function parametersTheStyleReadsStillBuild(): void
+    {
+        $registry = Registry::build([F\ReadParametersApi::class]);
+
+        foreach (['page', 'offset', 'cursor', 'linkHeader', 'format'] as $method) {
+            self::assertNotNull($registry->endpoint(F\ReadParametersApi::class, $method)->paginate, $method);
+        }
+        self::assertCount(2, $registry->endpoint(F\ReadParametersApi::class, 'twoStatuses')->onStatus);
+    }
+
+    #[Test]
+    public function theMessageNamesTheAttributeAndTheParameter(): void
+    {
+        foreach ([[F\FirstPageOnCursorApi::class, '#[Paginate] firstPage'], [F\CursorPathOnPageApi::class, '#[Paginate] cursorPath'], [F\DuplicateOnStatusApi::class, '#[OnStatus(404)]']] as [$interface, $text]) {
+            try {
+                Registry::build([$interface]);
+                self::fail('Expected an InvalidDefinition.');
+            } catch (InvalidDefinition $e) {
+                self::assertStringContainsString($text, $e->getMessage());
+            }
+        }
     }
 
     #[Test]

@@ -238,6 +238,7 @@ final readonly class MetadataFactory
             ValueValidator::onStatus($key, $instance, $attribute->getArguments());
             $onStatus[] = $instance;
         }
+        ValueValidator::uniqueStatuses($key, $onStatus);
 
         return $onStatus;
     }
