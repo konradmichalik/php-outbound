@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Enum;
 
 /**
- * BodyFormat.
+ * BodyEncoding.
  *
  * @api
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-enum BodyFormat: string
+enum BodyEncoding: string
 {
     case Json = 'json';
     case Form = 'form';

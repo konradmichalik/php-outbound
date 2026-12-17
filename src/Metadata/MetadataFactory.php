@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Metadata;
 
 use KonradMichalik\Outbound\Attribute\Auth\Authentication;
-use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Endpoint, HealthCheck, Infer, InvalidatesCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Discriminator, Endpoint, HealthCheck, InvalidateCache, MapKeys, OnStatus, Paginate, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\Setting;
 use ReflectionAttribute;
@@ -194,9 +194,9 @@ final readonly class MetadataFactory
 
         ValueValidator::values($key, $retry, $timeout, $cache, $paginate);
 
-        $invalidates = Attributes::first($method, InvalidatesCache::class);
+        $invalidates = Attributes::first($method, InvalidateCache::class);
         PathAndTagValidator::tags($key, '#[Cache]', $cache->tags ?? [], $method);
-        PathAndTagValidator::tags($key, '#[InvalidatesCache]', $invalidates->tags ?? [], $method);
+        PathAndTagValidator::tags($key, '#[InvalidateCache]', $invalidates->tags ?? [], $method);
 
         $healthCheck = null !== Attributes::first($method, HealthCheck::class);
         if ($healthCheck && $method->getNumberOfRequiredParameters() > 0) {
@@ -222,7 +222,7 @@ final readonly class MetadataFactory
             healthCheck: $healthCheck,
             origins: $origins,
             invalidates: $invalidates,
-            infers: $this->infers($method, $key),
+            discriminators: $this->discriminators($method, $key),
             auth: $this->auth($method, $key, $connection),
         );
     }
@@ -242,18 +242,18 @@ final readonly class MetadataFactory
     /**
      * @return array<class-string, array{class-string, string}> interface => the static method that picks its class
      */
-    private function infers(ReflectionMethod $method, string $key): array
+    private function discriminators(ReflectionMethod $method, string $key): array
     {
-        $infers = [];
-        foreach ($method->getAttributes(Infer::class) as $attribute) {
-            $infer = $attribute->newInstance();
-            if (!is_callable($infer->callback)) {
-                throw new InvalidDefinition(sprintf('%s: #[Infer] for %s needs a callback that is a public static method.', $key, $infer->name), 1794700257);
+        $discriminators = [];
+        foreach ($method->getAttributes(Discriminator::class) as $attribute) {
+            $discriminator = $attribute->newInstance();
+            if (!is_callable($discriminator->resolver)) {
+                throw new InvalidDefinition(sprintf('%s: #[Discriminator] for %s needs a resolver that is a public static method.', $key, $discriminator->class), 1794700257);
             }
-            $infers[$infer->name] = $infer->callback;
+            $discriminators[$discriminator->class] = $discriminator->resolver;
         }
 
-        return $infers;
+        return $discriminators;
     }
 
     /**

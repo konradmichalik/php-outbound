@@ -30,7 +30,7 @@ interface ValuesBaseApi {}
 #[Resource]
 interface ZeroLifetimeApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: 0)]
+    #[Cache(ttl: 0)]
     #[Get('/a')]
     public function a(): string;
 }
@@ -41,7 +41,7 @@ interface ZeroLifetimeApi extends ValuesBaseApi
 #[Resource]
 interface NegativeLifetimeApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: -5)]
+    #[Cache(ttl: -5)]
     #[Get('/a')]
     public function a(): string;
 }
@@ -52,7 +52,7 @@ interface NegativeLifetimeApi extends ValuesBaseApi
 #[Resource]
 interface NegativeStaleApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: 60, staleOnError: -1)]
+    #[Cache(ttl: 60, staleOnError: -1)]
     #[Get('/a')]
     public function a(): string;
 }
@@ -155,6 +155,54 @@ interface CursorWithoutPathApi extends ValuesBaseApi
 {
     /** @return iterable<ItemDto> */
     #[Paginate(style: PaginationStyle::Cursor)]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface OffsetParamOnPageApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(offsetParam: 'start')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface LimitParamOnCursorApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Cursor, cursorPath: 'next', limitParam: 'max')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface PageParamOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, pageParam: 'start')]
+    #[Get('/a')]
+    public function a(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Resource]
+interface SizeParamOnOffsetApi extends ValuesBaseApi
+{
+    /** @return iterable<ItemDto> */
+    #[Paginate(style: PaginationStyle::Offset, sizeParam: 'limit')]
     #[Get('/a')]
     public function a(): iterable;
 }

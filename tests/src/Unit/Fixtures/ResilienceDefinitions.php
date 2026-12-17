@@ -23,7 +23,7 @@ use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connec
 interface DocumentApi
 {
     #[Get('/doc/{id}')]
-    #[Cache(lifetime: 60, staleOnError: 300)]
+    #[Cache(ttl: 60, staleOnError: 300)]
     public function doc(int $id): string;
 
     /**
@@ -75,6 +75,6 @@ interface RefreshApi
     public function data(): string;
 
     #[Get('/cached')]
-    #[Cache(lifetime: 60)]
+    #[Cache(ttl: 60)]
     public function cached(): string;
 }

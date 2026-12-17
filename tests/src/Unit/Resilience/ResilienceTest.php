@@ -64,7 +64,7 @@ final class ResilienceTest extends TestCase
     public function nonIdempotentRequestsAreOnlyRetriedWhenForced(): void
     {
         self::assertFalse((new RetryPolicy(new Retry(), false))->allows(1, 503));
-        self::assertTrue((new RetryPolicy(new Retry(force: true), false))->allows(1, 503));
+        self::assertTrue((new RetryPolicy(new Retry(allowNonIdempotent: true), false))->allows(1, 503));
         self::assertFalse((new RetryPolicy(new Retry(), true))->allows(1, 400));
         self::assertFalse((new RetryPolicy(new Retry(maxRetries: 1), true))->allows(2, 503));
     }
