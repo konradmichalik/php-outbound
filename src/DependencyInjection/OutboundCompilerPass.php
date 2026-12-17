@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\DependencyInjection;
 
-use KonradMichalik\Outbound\Metadata\{InterfaceScanner, Registry};
+use KonradMichalik\Outbound\Metadata\{FallbackValidator, InterfaceScanner, Registry};
 use KonradMichalik\Outbound\Proxy\ProxyFactory;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
@@ -43,6 +43,7 @@ final readonly class OutboundCompilerPass implements CompilerPassInterface
         /** @var list<class-string> $interfaces */
         $interfaces = array_keys($container->findTaggedServiceIds(OutboundServices::TAG));
         $registry = Registry::build($interfaces);
+        (new FallbackValidator())->validate($registry);
 
         if ($container->hasDefinition(Registry::class)) {
             $container->getDefinition(Registry::class)

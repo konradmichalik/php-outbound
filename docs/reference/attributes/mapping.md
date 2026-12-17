@@ -54,6 +54,24 @@ public function pet(): Pet;
 
 A resolver that is not a public static method fails the container build with `InvalidDefinition`. Without `#[Discriminator]`, an interface in a return type cannot be mapped.
 
+## `#[Fallback]`
+
+Maps a value the enum does not know to this case instead of failing the call with `ApiMappingFailed`. Allowed on: one case of a backed enum.
+
+```php
+enum OrderStatus: string
+{
+    case Open = 'open';
+    case Paid = 'paid';
+    #[Fallback]
+    case Unknown = 'unknown';
+}
+```
+
+The attribute has no parameters. Every unknown value is logged at warning level with `endpoint`, `value` (cut at 64 characters, control characters replaced), `enum` and `case`, never with the rest of the response. An enum without `#[Fallback]` stays strict, and a response without an unknown value costs nothing extra: it is mapped strictly first and mapped again with the unknown values replaced only when that failed on them.
+
+Two cases with `#[Fallback]` in one enum, or `#[Fallback]` on a unit enum, fail the container build with `InvalidDefinition`. Without a container, the mapper fails with it at the first unknown value. Only plain enum properties, lists and nullable enums fall back: a value of the wrong type, `null` for a required enum stays an error. An enum whose values equal those of another enum, with or without `#[Fallback]`, stays strict too, because Valinor does not say which of them failed.
+
 Known differences between the client and its OpenAPI document.
 
 ## `#[SpecIgnore]`

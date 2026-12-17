@@ -19,6 +19,7 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[OnStatus]`](attributes/mapping.md#onstatus) | method | Turn a status code into a return value |
 | [`#[MapKeys]`](attributes/mapping.md#mapkeys) | method | Map response keys onto DTO properties |
 | [`#[Discriminator]`](attributes/mapping.md#discriminator) | method | Pick the class of an interface from the response |
+| [`#[Fallback]`](attributes/mapping.md#fallback) | enum case | Map an unknown enum value to this case |
 | [`#[Timeout]`](attributes/behaviour.md#timeout) | class, method | Duration of a single attempt |
 | [`#[Retry]`](attributes/behaviour.md#retry) | class, method | Exponential backoff |
 | [`#[Cache]`](attributes/behaviour.md#cache) | class, method | Cache the decoded response |

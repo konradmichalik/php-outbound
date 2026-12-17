@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Mapping;
 
 use CuyZ\Valinor\Cache\Cache;
-use CuyZ\Valinor\Mapper\MappingError;
+use CuyZ\Valinor\Mapper\{MappingError, TreeMapper};
 use CuyZ\Valinor\Mapper\Source\Source;
 use CuyZ\Valinor\MapperBuilder;
 use DateTimeInterface;
@@ -22,6 +22,7 @@ use KonradMichalik\Outbound\Attribute\MapKeys;
 use KonradMichalik\Outbound\Enum\KeyCase;
 use KonradMichalik\Outbound\Exception\ApiMappingFailed;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
+use Psr\Log\{LoggerInterface, NullLogger};
 use Throwable;
 
 use function array_slice;
@@ -29,6 +30,7 @@ use function count;
 use function implode;
 use function is_array;
 use function is_int;
+use function iterator_to_array;
 use function sprintf;
 use function str_starts_with;
 
@@ -48,12 +50,22 @@ final class ValinorMapper implements ResponseMapper
     /** @var array<string, MapperBuilder> */
     private array $builders = [];
 
+    private readonly EnumFallbacks $fallbacks;
+
     /**
      * @param Cache<mixed>|null $cache
      */
     public function __construct(
         private readonly ?Cache $cache = null,
-    ) {}
+        private readonly LoggerInterface $logger = new NullLogger(),
+    ) {
+        $this->fallbacks = new EnumFallbacks($logger);
+    }
+
+    public function withLogger(LoggerInterface $logger): self
+    {
+        return new self($this->cache, $logger);
+    }
 
     public function map(string $signature, mixed $data, ConnectionMetadata $connection, ?MapKeys $mapKeys, string $endpoint, array $discriminators = []): mixed
     {
@@ -66,7 +78,7 @@ final class ValinorMapper implements ResponseMapper
         }
 
         try {
-            return $this->resolving($this->builder($connection->definition->dateFormat, $connection->definition->allowMixed), $discriminators)->mapper()->map($signature, $source);
+            return $this->mapWithFallbacks($this->resolving($this->builder($connection->definition->dateFormat, $connection->definition->allowMixed), $discriminators)->mapper(), $signature, $source, $endpoint);
         } catch (MappingError $error) {
             // Valinor's own texts quote the response value, which may be personal data; so do its exceptions.
             $messages = [];
@@ -114,6 +126,24 @@ final class ValinorMapper implements ResponseMapper
         }
 
         return $result;
+    }
+
+    /**
+     * Maps strictly. A failure caused by unknown values of enums with a #[Fallback] case maps
+     * once more with those values replaced.
+     */
+    private function mapWithFallbacks(TreeMapper $mapper, string $signature, mixed $source, string $endpoint): mixed
+    {
+        try {
+            return $mapper->map($signature, $source);
+        } catch (MappingError $error) {
+            $replaced = $this->fallbacks->apply($error, $source instanceof Source ? iterator_to_array($source) : $source, $endpoint);
+            if (null === $replaced) {
+                throw $error;
+            }
+
+            return $mapper->map($signature, $replaced[0]);
+        }
     }
 
     /**
