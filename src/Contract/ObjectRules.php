@@ -363,7 +363,7 @@ final class ObjectRules
 
     private function sourceKey(string $key): string
     {
-        return $this->client->keyCase->convert($key);
+        return $this->client->responseKeyCase->convert($key);
     }
 
     /**

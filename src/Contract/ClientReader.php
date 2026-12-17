@@ -91,7 +91,7 @@ final class ClientReader
         return new ClientContract(
             $connectionName,
             is_string($baseUri) ? rtrim((string) parse_url($baseUri, PHP_URL_PATH), '/') : null,
-            $connection->definition->keyCase,
+            $connection->definition->responseKeyCase,
             $operations,
             $this->objects,
             $this->enums,

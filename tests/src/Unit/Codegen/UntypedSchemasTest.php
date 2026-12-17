@@ -70,10 +70,10 @@ final class UntypedSchemasTest extends TestCase
     }
 
     #[Test]
-    public function onlyAConnectionWithMixedTypesIsPermissive(): void
+    public function onlyAConnectionWithMixedTypesAllowsMixed(): void
     {
-        self::assertStringContainsString('permissiveTypes: true', self::generate(['schema' => []], 'Generated\\Mixed')['Api/UntypedApi.php']);
-        self::assertStringNotContainsString('permissiveTypes', self::generate(['schema' => ['properties' => ['a' => ['type' => 'string']]]], 'Generated\\Typed')['Api/UntypedApi.php']);
+        self::assertStringContainsString('allowMixed: true', self::generate(['schema' => []], 'Generated\\Mixed')['Api/UntypedApi.php']);
+        self::assertStringNotContainsString('allowMixed', self::generate(['schema' => ['properties' => ['a' => ['type' => 'string']]]], 'Generated\\Typed')['Api/UntypedApi.php']);
     }
 
     #[Test]
@@ -94,12 +94,12 @@ final class UntypedSchemasTest extends TestCase
     }
 
     #[Test]
-    public function aParameterWithoutTypeDoesNotMakeTheConnectionPermissive(): void
+    public function aParameterWithoutTypeDoesNotMakeTheConnectionAllowMixed(): void
     {
         $files = self::generate(['schema' => ['type' => 'string']], 'Generated\\Parameter', [['name' => 'q', 'in' => 'query', 'schema' => []]]);
 
         self::assertStringContainsString('#[Query] mixed $q', $files['Api/ThingsApi.php']);
-        self::assertStringNotContainsString('permissiveTypes', $files['Api/UntypedApi.php']);
+        self::assertStringNotContainsString('allowMixed', $files['Api/UntypedApi.php']);
     }
 
     /**

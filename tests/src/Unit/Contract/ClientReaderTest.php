@@ -52,7 +52,7 @@ final class ClientReaderTest extends TestCase
 
         self::assertSame('petstore', $contract->connection);
         self::assertSame('/api/v3', $contract->basePath);
-        self::assertSame(KeyCase::None, $contract->keyCase);
+        self::assertSame(KeyCase::None, $contract->responseKeyCase);
     }
 
     #[Test]
@@ -61,7 +61,7 @@ final class ClientReaderTest extends TestCase
         $contract = (new ClientReader())->read(Registry::build([TownsApi::class]), 'trailing');
 
         self::assertSame('/v1', $contract->basePath);
-        self::assertSame(KeyCase::Camel, $contract->keyCase);
+        self::assertSame(KeyCase::Camel, $contract->responseKeyCase);
     }
 
     #[Test]
