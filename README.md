@@ -36,12 +36,24 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 [![Packagist](https://img.shields.io/packagist/v/konradmichalik/php-outbound?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/php-outbound)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/konradmichalik/php-outbound?color=brightgreen)](https://packagist.org/packages/konradmichalik/php-outbound)
 
-Requirements:
+### Requirements
 
 - PHP 8.2+ with Symfony components 7.4
 - PHP 8.4+ with Symfony components 8.1 or later
 
-Optional, install them when you need them: `symfony/yaml` reads YAML OpenAPI documents (JSON works without it), `sebastian/diff` is needed for `outbound:generate --diff`.
+| Package | Needed for | Status |
+| --- | --- | --- |
+| `symfony/http-client` | Transport, see [why Symfony HttpClient](docs/background.md#why-symfony-httpclient) | required |
+| `symfony/http-foundation` | The private network check, see [why it is required](docs/background.md#why-symfonyhttp-foundation-is-required) | required |
+| `cuyz/valinor` | Mapping responses to DTOs | required |
+| `symfony/console` | The console commands | required |
+| `symfony/mime` | Multipart request bodies | required |
+| `psr/log` | Logging | required |
+| `symfony/yaml` | YAML OpenAPI documents (JSON works without it) | optional |
+| `sebastian/diff` | `outbound:spec:generate --diff` | optional |
+| `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in a Symfony container | optional |
+| `phpunit/phpunit` | `OutboundTestTrait` | optional |
+| `ext-posix` | `FileProxyStore` checks that its directory belongs to the current user | optional |
 
 ```bash
 composer require konradmichalik/php-outbound
@@ -85,6 +97,7 @@ Everything else is opt-in: resources, configuration from the runtime, DTOs, retr
 | [Configuration](docs/configuration.md) | Values from code, environment variables, settings and secrets |
 | [Reference](docs/reference.md) | Every attribute, authentication method and console command |
 | [Extending](docs/extending.md) | Replaceable seams, `CallContext`, `CallObserver`, framework integration |
+| [Migration](docs/migration.md) | What changes between versions and how to update your code |
 | [Background](docs/background.md) | Architecture, security model, performance, comparison |
 
 ## 🔗 Related

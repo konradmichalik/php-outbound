@@ -34,6 +34,22 @@ Saloon offers a mature ecosystem with request classes. php-outbound trades that 
 - [cline/relay](https://github.com/faustbrian/relay) is an attribute-driven HTTP client for PHP 8.4+ with authentication, caching, rate limiting and retries, and a Laravel dependency in its `composer.json`. php-outbound keeps the core free of any framework and puts framework specifics in integration packages.
 - [OpenAPI Generator](https://github.com/OpenAPITools/openapi-generator) generates client libraries, server stubs and documentation for many languages from one spec and runs on Java. Its PHP generator writes a client library on Guzzle by default. php-outbound only covers PHP clients, and the code it generates is plain interfaces.
 
+## Dependencies
+
+### Why Symfony HttpClient
+
+The transport is Symfony HttpClient, not a PSR-18 client. PSR-18 `ClientInterface::sendRequest()` returns the response, so a PSR-18 call is synchronous. `Deferred` sends the request when the endpoint is called and reads the response on `get()`, see `Value\Deferred`. The response size limit counts bytes while the body arrives (`on_progress` in `Transport\SymfonyTransport`). Both rely on the lazy, streamed responses of Symfony HttpClient, and on a PSR-18 client they would have to be rebuilt.
+
+Symfony adapts only outward: `Psr18Client` and `HttplugClient` expose a Symfony client to code that expects PSR-18 or HTTPlug, and `GuzzleHttpHandler` (new in Symfony 8.1) lets Guzzle send through it. None of them wraps a PSR-18 client as a Symfony one.
+
+### Why `symfony/http-foundation` is required
+
+Nothing in `src/` imports it. `NoPrivateNetworkHttpClient` of `symfony/http-client` uses `IpUtils` from it to recognise private addresses and throws a `LogicException` without it. Since that check is part of the [security model](#security-model), the package is required instead of suggested.
+
+### Optional packages
+
+`symfony/yaml`, `sebastian/diff` and `symfony/dependency-injection` serve one feature each and are not installed with this package, see the [requirements](../README.md#requirements) and the [upgrade notes](migration.md#optional-packages).
+
 ## Out of scope
 
 These are left out on purpose:
