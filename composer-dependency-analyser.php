@@ -18,6 +18,8 @@ return (new Configuration())
     ->ignoreUnknownClassesRegex('~^KonradMichalik\\\\Outbound\\\\Tests\\\\Unit\\\\Fixtures\\\\~')
     // The test helpers in src/Testing are public API for the tests of integrations.
     ->ignoreErrorsOnPackageAndPath('phpunit/phpunit', __DIR__.'/src/Testing', [ErrorType::DEV_DEPENDENCY_IN_PROD])
+    // The container integration is optional: src/DependencyInjection is only loaded by projects that have a Symfony container.
+    ->ignoreErrorsOnPackageAndPath('symfony/dependency-injection', __DIR__.'/src/DependencyInjection', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     // NoPrivateNetworkHttpClient needs IpUtils at runtime and only checks for it with class_exists().
     ->ignoreErrorsOnPackage('symfony/http-foundation', [ErrorType::UNUSED_DEPENDENCY])
     // FileProxyStore skips the owner check when ext-posix is missing, so the extension is only suggested.
