@@ -16,7 +16,10 @@ namespace KonradMichalik\Outbound\Mapping;
 use BackedEnum;
 use DateTimeInterface;
 use JsonSerializable;
+use KonradMichalik\Outbound\Attribute\Sensitive;
+use KonradMichalik\Outbound\Support\Redactor;
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
+use ReflectionObject;
 use stdClass;
 use Stringable;
 use UnitEnum;
@@ -33,6 +36,7 @@ use function is_scalar;
  * Turns request DTOs into plain arrays. Enums become their backing value, dates
  * use the connection's format, `Decimal` and `Iri` their string value. For query
  * strings, booleans become "true"/"false" (or "1"/"0") and null members vanish.
+ * With `$redact`, the members of an object that carry `#[Sensitive]` are replaced by the mask, for output that is shown to people.
  *
  * @internal
  *
@@ -43,6 +47,7 @@ final readonly class Normalizer
     public function __construct(
         private string $dateFormat = DateTimeInterface::ATOM,
         private bool $booleansAsDigits = false,
+        private bool $redact = false,
     ) {}
 
     /**
@@ -72,10 +77,29 @@ final readonly class Normalizer
             $value instanceof Decimal, $value instanceof Iri => $value->value,
             $value instanceof JsonSerializable => $this->normalize($value->jsonSerialize(), $query, $omitNull),
             $value instanceof Stringable => (string) $value,
-            is_object($value) => $this->members(get_object_vars($value), $query, $omitNull),
+            is_object($value) => $this->members($this->objectMembers($value), $query, $omitNull),
             is_array($value) => $this->members($value, $query, $omitNull),
             default => $query && is_scalar($value) ? (string) $value : $value,
         };
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function objectMembers(object $value): array
+    {
+        $members = get_object_vars($value);
+        if (!$this->redact) {
+            return $members;
+        }
+        foreach ((new ReflectionObject($value))->getProperties() as $property) {
+            $name = $property->getName();
+            if (null !== ($members[$name] ?? null) && [] !== $property->getAttributes(Sensitive::class)) {
+                $members[$name] = Redactor::MASK;
+            }
+        }
+
+        return $members;
     }
 
     /**

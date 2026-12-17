@@ -127,9 +127,9 @@ Header parameters named `Accept`, `Content-Type` or `Authorization` are not gene
 
 An operation whose success response has no JSON media type returns `string` and asks for the media types the spec lists (`#[Get('/data', accept: 'application/xml')]`). One that has a JSON media type, or a wildcard such as `*/*`, keeps the `Accept` of the connection.
 
-## Sensitive parameters
+## Sensitive parameters and properties
 
-A path, query or header parameter whose schema has `format: password` gets `#[Sensitive]`, so the value is redacted in logs and debug output. Request body properties are not marked.
+A path, query or header parameter whose schema has `format: password` gets `#[Sensitive]`, so the value is redacted in logs and debug output. So does a property of a generated DTO, in every DTO that carries it, including the `<Name>Input` variant of a schema with `readOnly` or `writeOnly` properties. Where the core prints a DTO, a marked property is masked, see [`#[Sensitive]`](attributes/parameters.md#sensitive). A property that is a list of passwords is not marked.
 
 ## Authentication
 

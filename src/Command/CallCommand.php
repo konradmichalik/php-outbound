@@ -132,7 +132,7 @@ final class CallCommand extends Command
             if ($result instanceof Traversable) {
                 $result = iterator_to_array($result, false);
             }
-            $output->writeln(json_encode((new Normalizer())->forBody($result), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            $output->writeln(json_encode((new Normalizer(redact: true))->forBody($result), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
             return Command::SUCCESS;
         };

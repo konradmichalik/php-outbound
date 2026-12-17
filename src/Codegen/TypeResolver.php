@@ -143,6 +143,20 @@ final class TypeResolver
         return substr($reference, (int) strrpos($reference, '/') + 1);
     }
 
+    /**
+     * Whether a schema, after following its references, is `format: password`.
+     *
+     * @param array<array-key, mixed> $schema
+     */
+    public function isPassword(array $schema): bool
+    {
+        for ($depth = 0; $depth < 10 && is_string($schema['$ref'] ?? null); ++$depth) {
+            $schema = $this->contract->schemas[self::referenceName($schema['$ref'])] ?? [];
+        }
+
+        return 'password' === ($schema['format'] ?? null);
+    }
+
     public function declaredAt(string $origin): void
     {
         $this->origin = $origin;
@@ -505,7 +519,7 @@ final class TypeResolver
             $this->originPath[] = (string) $name;
             [$type, $doc] = $this->mapped($this->phpType($property, $class.Names::studly((string) $name), $uses));
             array_pop($this->originPath);
-            $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property)];
+            $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property), 'sensitive' => $this->isPassword($property)];
         }
         $this->files->put('Dto/'.$class.'.php', ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: [...($this->implements[$class] ?? []), ...($this->inputImplements[$class] ?? [])], origin: $origin));
         [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];

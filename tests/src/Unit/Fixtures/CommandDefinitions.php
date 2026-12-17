@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute\{Connection, Get, Query};
+use KonradMichalik\Outbound\Attribute\{Connection, Get, Query, Sensitive};
 
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
@@ -33,4 +33,23 @@ interface ContactLookupApi
 {
     #[Get('/contacts/by-email/{email}')]
     public function byEmail(string $email, #[Query] string $note): string;
+}
+
+final readonly class SessionDto
+{
+    public function __construct(
+        public string $user,
+        #[Sensitive]
+        public string $apiKey,
+    ) {}
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(baseUri: 'https://session.example.com')]
+interface SessionCommandApi
+{
+    #[Get('/session')]
+    public function current(): SessionDto;
 }

@@ -307,12 +307,7 @@ final readonly class InterfaceWriter
 
     private function sensitive(SpecParameter $parameter): string
     {
-        $schema = $parameter->schema;
-        for ($depth = 0; $depth < 10 && is_string($schema['$ref'] ?? null); ++$depth) {
-            $schema = $this->contract->schemas[TypeResolver::referenceName($schema['$ref'])] ?? [];
-        }
-
-        return 'password' === ($schema['format'] ?? null) ? '#[Outbound\\Sensitive] ' : '';
+        return $this->types->isPassword($parameter->schema) ? '#[Outbound\\Sensitive] ' : '';
     }
 
     private function style(SpecParameter $parameter): string

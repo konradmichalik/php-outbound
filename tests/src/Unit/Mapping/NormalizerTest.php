@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Mapping;
 use DateTimeImmutable;
 use JsonSerializable;
 use KonradMichalik\Outbound\Mapping\Normalizer;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Normalizer\{Direction, Filter, Label, Priority, Reference};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Normalizer\{Account, Credentials, Direction, Filter, Label, Priority, Reference};
 use KonradMichalik\Outbound\Value\{Decimal, Iri};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
@@ -181,5 +181,45 @@ final class NormalizerTest extends TestCase
 
         self::assertSame(['on' => '1', 'off' => '0'], $normalizer->forQuery(['on' => true, 'off' => false]));
         self::assertSame(['on' => true, 'off' => false], $normalizer->forBody(['on' => true, 'off' => false]));
+    }
+
+    #[Test]
+    public function sensitivePropertiesAreMaskedAtEveryDepthWhenRedacting(): void
+    {
+        $account = new Account('ann', 'hunter2', new Credentials('t0ken', true), ['a', 'b']);
+
+        self::assertSame(
+            ['user' => 'ann', 'password' => '[redacted]', 'credentials' => ['token' => '[redacted]', 'active' => true], 'recoveryCodes' => '[redacted]'],
+            (new Normalizer(redact: true))->forBody($account),
+        );
+        self::assertSame(
+            ['user' => 'ann', 'password' => '[redacted]', 'credentials' => ['token' => '[redacted]', 'active' => 'true'], 'recoveryCodes' => '[redacted]'],
+            (new Normalizer(redact: true))->forQuery($account),
+        );
+        self::assertSame(
+            [['user' => 'ann', 'password' => '[redacted]', 'credentials' => ['token' => '[redacted]', 'active' => true], 'recoveryCodes' => '[redacted]']],
+            (new Normalizer(redact: true))->forBody([$account]),
+        );
+    }
+
+    #[Test]
+    public function sensitivePropertiesAreSentAsTheyAreWithoutRedaction(): void
+    {
+        $account = new Account('ann', 'hunter2', new Credentials('t0ken', true), ['a']);
+
+        self::assertSame(
+            ['user' => 'ann', 'password' => 'hunter2', 'credentials' => ['token' => 't0ken', 'active' => true], 'recoveryCodes' => ['a']],
+            (new Normalizer())->forBody($account),
+        );
+    }
+
+    #[Test]
+    public function aNullSensitivePropertyStaysNullAndIsStillDroppedWhenNullsAreOmitted(): void
+    {
+        $account = new Account('ann', null, new Credentials('t0ken', true));
+        $normalizer = new Normalizer(redact: true);
+
+        self::assertSame(['user' => 'ann', 'password' => null, 'credentials' => ['token' => '[redacted]', 'active' => true], 'recoveryCodes' => '[redacted]'], $normalizer->forBody($account));
+        self::assertSame(['user' => 'ann', 'credentials' => ['token' => '[redacted]', 'active' => true], 'recoveryCodes' => '[redacted]'], $normalizer->forBody($account, omitNull: true));
     }
 }

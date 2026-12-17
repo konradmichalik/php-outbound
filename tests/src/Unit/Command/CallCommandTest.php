@@ -23,7 +23,7 @@ use KonradMichalik\Outbound\Resilience\InMemoryStateStore;
 use KonradMichalik\Outbound\Runtime\{CallFactory, RequestBudget, Settings};
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\QueryCommandApi;
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\{QueryCommandApi, SessionCommandApi};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -99,7 +99,23 @@ final class CallCommandTest extends TestCase
         self::assertSame('main', $runner->scope);
     }
 
-    private function tester(?ScopeRunner $scopes = null): CommandTester
+    #[Test]
+    public function aSensitivePropertyOfTheResponseIsMaskedInTheOutput(): void
+    {
+        $mock = new MockTransport();
+        $mock->on(SessionCommandApi::class, 'current')->respondWithJson(['user' => 'ann', 'apiKey' => 'abc-123']);
+        $tester = $this->tester(api: SessionCommandApi::class, mock: $mock);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['endpoint' => 'SessionCommandApi::current']));
+        self::assertStringContainsString('"user": "ann"', $tester->getDisplay());
+        self::assertStringContainsString('"apiKey": "[redacted]"', $tester->getDisplay());
+        self::assertStringNotContainsString('abc-123', $tester->getDisplay());
+    }
+
+    /**
+     * @param class-string $api
+     */
+    private function tester(?ScopeRunner $scopes = null, string $api = QueryCommandApi::class, ?MockTransport $mock = null): CommandTester
     {
         $context = new StaticCallContext();
         $values = new ValueResolver($context);
@@ -107,10 +123,10 @@ final class CallCommandTest extends TestCase
         $clock = new FakeClock();
         $execution = new SapiExecutionContext(false);
         $settings = new Settings();
-        $mock = new MockTransport();
+        $mock ??= new MockTransport();
         $tokens = new TokenProvider($mock, $store, $values, $context, $clock, new RequestBudget($settings, $execution, $clock));
         $calls = new CallFactory(new RequestBuilder($values, $context), new Authenticator($values, $tokens, $context), $store, $execution, $settings);
-        $outbound = Outbound::create()->register(QueryCommandApi::class)->withTransport($mock)->withClock($clock)->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
+        $outbound = Outbound::create()->register($api)->withTransport($mock)->withClock($clock)->withProxyStore(new FileProxyStore(sys_get_temp_dir().'/outbound-test-proxies'));
 
         return new CommandTester(new CallCommand($outbound->registry(), new EndpointLocator($outbound->registry()), $outbound->invoker(), $calls, $scopes));
     }
