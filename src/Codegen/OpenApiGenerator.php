@@ -371,7 +371,7 @@ final class OpenApiGenerator
         $https = array_filter($contract->serverUrls, static fn (string $url): bool => str_starts_with($url, 'https://'));
         $url = reset($https) ?: ($contract->serverUrls[0] ?? 'https://api.example.com');
         $http = str_starts_with($url, 'http://');
-        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->permissive ? ', permissiveTypes: true' : '')];
+        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->permissive ? ', allowMixed: true' : '')];
         foreach ($contract->securitySchemes as $name => $scheme) {
             $line = $this->securityAttribute((string) $name, $scheme);
             // A connection carries at most one authentication, the one most operations ask for.
@@ -658,7 +658,7 @@ final class OpenApiGenerator
     }
 
     /**
-     * A type the mapper fills. The mapper accepts `mixed` only with permissive types, so the connection is marked.
+     * A type the mapper fills. The mapper accepts `mixed` only with `allowMixed`, so the connection is marked.
      *
      * @param array{0: string, 1: ?string} $type PHP type and PHPDoc type
      *
@@ -703,7 +703,7 @@ final class OpenApiGenerator
             return [$class, null];
         }
 
-        return ['array', 'array<string, string>'];
+        return ['array', 'array<string, mixed>'];
     }
 
     /**

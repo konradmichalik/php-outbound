@@ -72,7 +72,7 @@ final readonly class RequestBuilder
     public function build(EndpointMetadata $endpoint, ConnectionMetadata $connection, array $arguments, Credentials $credentials, array $extraQuery = [], ?string $url = null): RequestSpec
     {
         $definition = $connection->definition;
-        $normalizer = new Normalizer($definition->dateFormat, $definition->booleansAsStrings);
+        $normalizer = new Normalizer($definition->dateFormat, $definition->booleansAsDigits);
         $baseUri = rtrim($this->values->resolve($definition->baseUri), '/');
 
         if (null === $url) {

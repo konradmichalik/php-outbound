@@ -171,7 +171,7 @@ final class CallObserverTest extends TestCase
             {
                 $this->clock->advance(2);
 
-                return new CacheLockHandle(static function (): void {}, true);
+                return new CacheLockHandle(static function (): void {});
             }
         };
 

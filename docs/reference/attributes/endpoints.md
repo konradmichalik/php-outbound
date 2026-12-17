@@ -21,19 +21,19 @@ interface CrmApi {}
 | `baseUri` | `string\|ValueSource` | required | Base URI of the API. A string must start with `https://` unless `allowHttp` or `allowPrivateNetwork` is set. A `Setting` needs `allowedHosts` |
 | `name` | `?string` | `null` | Connection name; `null` uses the interface name without `Api` in snake_case. Must match `[a-z][a-z0-9_]*` and be unique |
 | `headers` | `array<string, string\|ValueSource>` | `[]` | Default headers sent with every request |
-| `keyCase` | `KeyCase` | `KeyCase::None` | `None` takes response keys as they are, `Camel` converts snake_case and kebab-case keys to camelCase before mapping |
+| `responseKeyCase` | `KeyCase` | `KeyCase::None` | `None` takes response keys as they are, `Camel` converts snake_case and kebab-case keys to camelCase before mapping |
 | `format` | `DocumentFormat` | `new PlainJson()` | Document format: `PlainJson`, `JsonApi`, `Hydra` or a custom `DocumentFormat` |
 | `allowedHosts` | `list<string>` | `[]` | Hosts the base URI and next-page links may point to; empty means the host of the base URI |
 | `allowPrivateNetwork` | `bool` | `false` | Opt-out of the private network block, for intranet APIs; also permits plain `http` |
 | `sendLanguage` | `bool` | `true` | Send the language of the current context as `Accept-Language` |
 | `dateFormat` | `string` | `DateTimeInterface::ATOM` | Format of dates in requests, and the first format tried when mapping response dates. A `Value\Date` is always sent as `Y-m-d` |
-| `booleansAsStrings` | `bool` | `true` | Booleans in query parameters and form bodies as `true`/`false`; `false` sends `1`/`0` |
+| `booleansAsDigits` | `bool` | `false` | Booleans in query parameters and form bodies as `1`/`0`; `false` sends `true`/`false` |
 | `maxResponseBytes` | `?int` | `null` | Overrides the global response size limit from [`Runtime\Settings`](../../extending.md#replaceable-seams) |
 | `verifyTls` | `bool` | `true` | Only effective in the Development context |
 | `idempotencyHeader` | `string` | `'Idempotency-Key'` | Header name used by `idempotencyKey: true` |
 | `quoteIdempotencyKey` | `bool` | `true` | Send the idempotency key in double quotes |
 | `rateLimitHeaders` | `array{remaining?: string, reset?: string}` | `['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset']` | Response headers announcing the remaining quota |
-| `permissiveTypes` | `bool` | `false` | Allows `mixed` in mapped types, for responses handed on as raw arrays |
+| `allowMixed` | `bool` | `false` | Allows `mixed` in mapped types, for responses handed on as raw arrays |
 | `allowHttp` | `bool` | `false` | Permits plain `http` for the base URI, next-page links and token URLs, for public APIs without https; credentials then travel unencrypted. The private network block stays on |
 
 See also: [Connection and resources](../../usage/endpoints.md#connection-and-resources), [Security model](../../background.md#security-model)

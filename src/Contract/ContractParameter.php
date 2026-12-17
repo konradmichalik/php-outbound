@@ -38,5 +38,6 @@ final readonly class ContractParameter
         public BodyEncoding $bodyFormat = BodyEncoding::Json,
         public ?string $bodyContentType = null,
         public array $bodyKeys = [],
+        public bool $omitNull = false,
     ) {}
 }
