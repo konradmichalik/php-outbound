@@ -32,7 +32,7 @@ use function str_starts_with;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final readonly class Hydra implements ResponseFormat
+final readonly class Hydra implements DocumentFormat
 {
     public function __construct(
         public bool $prefix = false,

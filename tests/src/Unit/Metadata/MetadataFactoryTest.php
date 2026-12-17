@@ -136,7 +136,7 @@ final class MetadataFactoryTest extends TestCase
     {
         $registry = Registry::build([CachedCatalogApi::class]);
 
-        self::assertSame(60, $registry->endpoint(CachedCatalogApi::class, 'find')->cache?->lifetime);
+        self::assertSame(60, $registry->endpoint(CachedCatalogApi::class, 'find')->cache?->ttl);
         foreach (['create', 'remove'] as $write) {
             $endpoint = $registry->endpoint(CachedCatalogApi::class, $write);
             self::assertNull($endpoint->cache, $write);

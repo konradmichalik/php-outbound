@@ -66,13 +66,13 @@ Such a schema is read by what it declares:
 | `format` | `int32` and `int64` an integer, `float` and `double` a number, any other a string |
 | nothing | `mixed` |
 
-A JSON response without a schema is `mixed` too. When a response type or a DTO property holds `mixed`, the connection gets `permissiveTypes: true`.
+A JSON response without a schema is `mixed` too. When a response type or a DTO property holds `mixed`, the connection gets `allowMixed: true`.
 
 The base URI is the first `https` server of the spec, otherwise its first server. A plain `http` server gets `allowHttp: true` and a note in the docblock of the connection interface. When the chosen server is not the first one, run `outbound:spec:check` with `--server` set to its index.
 
 ### Discriminators
 
-With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Infer]`](attributes/mapping.md#infer).
+With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Discriminator]`](attributes/mapping.md#discriminator).
 
 The property of the discriminator has to be a valid PHP name, otherwise the union stays a plain union. Without a usable discriminator, a response that fits two classes equally well is rejected by the mapper.
 
@@ -81,7 +81,7 @@ The property of the discriminator has to be a valid PHP name, otherwise the unio
 A request body is generated for JSON (also `+json` types and a `charset`), form and multipart.
 
 - A JSON variant such as `application/merge-patch+json` gets `#[Body(contentType: '…')]`.
-- Any other media type, such as `application/zip` or `application/xml`, becomes a `#[Body(format: BodyFormat::Raw, contentType: '…')] string` parameter. A wildcard becomes `application/octet-stream`.
+- Any other media type, such as `application/zip` or `application/xml`, becomes a `#[Body(encoding: BodyEncoding::Raw, contentType: '…')] string` parameter. A wildcard becomes `application/octet-stream`.
 
 ## Headers
 
@@ -105,7 +105,7 @@ A requirement that several operations share and the connection does not send is 
 
 Properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`. The generated method carries a [`#[MapKeys]`](attributes/mapping.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`).
 
-A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes/parameters.md#body), which sends `$codice_geo` as `codice-geo`.
+A JSON or form request body gets the same through [`#[Body(mapKeys: [...])]`](attributes/parameters.md#body), which sends `$codice_geo` as `codice-geo`.
 
 <details>
 <summary>Limits of the key mapping</summary>

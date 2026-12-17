@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Fixtures;
 
-use KonradMichalik\Outbound\Attribute\{Body, Cache, Connection, Delete, Get, Header, InvalidatesCache, Post, Put, Query, Resource};
+use KonradMichalik\Outbound\Attribute\{Body, Cache, Connection, Delete, Get, Header, InvalidateCache, Post, Put, Query, Resource};
 use KonradMichalik\Outbound\Value\Deferred;
 
 /**
@@ -38,25 +38,25 @@ interface ShopApi {}
 interface ProductsApi extends ShopApi
 {
     #[Get('/{id}')]
-    #[Cache(lifetime: 60, tags: ['product_{id}'], staleOnError: 600)]
+    #[Cache(ttl: 60, tags: ['product_{id}'], staleOnError: 600)]
     public function find(int $id): ItemDto;
 
     /** @return Deferred<ItemDto> */
     #[Get('/{id}')]
-    #[Cache(lifetime: 60, tags: ['product_{id}'])]
+    #[Cache(ttl: 60, tags: ['product_{id}'])]
     public function later(int $id): Deferred;
 
     /** @return list<ItemDto> */
     #[Get('/shelf/{shelf}')]
-    #[Cache(lifetime: 60, tags: ['products', 'shelf_{shelf}'])]
+    #[Cache(ttl: 60, tags: ['products', 'shelf_{shelf}'])]
     public function onShelf(Shelf $shelf): array;
 
     #[Put('/{id}')]
-    #[InvalidatesCache(tags: ['product_{id}', 'products'])]
+    #[InvalidateCache(tags: ['product_{id}', 'products'])]
     public function update(int $id, #[Body] ItemDto $item): ItemDto;
 
     #[Delete('/{id}')]
-    #[InvalidatesCache(tags: ['never_cached_{id}'])]
+    #[InvalidateCache(tags: ['never_cached_{id}'])]
     public function remove(int $id): void;
 }
 
@@ -73,7 +73,7 @@ interface BadTagsApi {}
 interface DotInTagApi extends BadTagsApi
 {
     #[Get('/a/{id}')]
-    #[Cache(lifetime: 10, tags: ['item.{id}'])]
+    #[Cache(ttl: 10, tags: ['item.{id}'])]
     public function a(int $id): string;
 }
 
@@ -84,7 +84,7 @@ interface DotInTagApi extends BadTagsApi
 interface UnknownPlaceholderApi extends BadTagsApi
 {
     #[Get('/a/{id}')]
-    #[Cache(lifetime: 10, tags: ['item_{uid}'])]
+    #[Cache(ttl: 10, tags: ['item_{uid}'])]
     public function a(int $id): string;
 }
 
@@ -95,7 +95,7 @@ interface UnknownPlaceholderApi extends BadTagsApi
 interface NullablePlaceholderApi extends BadTagsApi
 {
     #[Get('/a')]
-    #[Cache(lifetime: 10, tags: ['item_{id}'])]
+    #[Cache(ttl: 10, tags: ['item_{id}'])]
     public function a(#[Query] ?int $id = null): string;
 }
 
@@ -106,7 +106,7 @@ interface NullablePlaceholderApi extends BadTagsApi
 interface FloatPlaceholderApi extends BadTagsApi
 {
     #[Get('/a')]
-    #[InvalidatesCache(tags: ['price_{price}'])]
+    #[InvalidateCache(tags: ['price_{price}'])]
     public function a(#[Query] float $price): string;
 }
 
@@ -120,11 +120,11 @@ interface SearchApi extends ShopApi
      * @param array<string, mixed> $filter
      */
     #[Post('/', idempotent: true)]
-    #[Cache(lifetime: 60)]
+    #[Cache(ttl: 60)]
     public function search(#[Body] array $filter): ItemDto;
 
     #[Get('/tenant')]
-    #[Cache(lifetime: 60)]
+    #[Cache(ttl: 60)]
     public function forTenant(#[Header('X-Tenant')] string $tenant): ItemDto;
 }
 
@@ -141,6 +141,6 @@ interface MonolingualShopApi {}
 interface CatalogApi extends MonolingualShopApi
 {
     #[Get('/{id}')]
-    #[Cache(lifetime: 60)]
+    #[Cache(ttl: 60)]
     public function find(int $id): ItemDto;
 }

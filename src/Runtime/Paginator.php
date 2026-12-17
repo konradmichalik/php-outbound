@@ -65,7 +65,7 @@ final readonly class Paginator
         for ($index = 0; $index < $pagination->maxPages; ++$index) {
             $extra = match ($pagination->style) {
                 PaginationStyle::Page => [$pagination->pageParam => $page, $pagination->sizeParam => $pagination->size],
-                PaginationStyle::Offset => [$pagination->pageParam => $offset, $pagination->sizeParam => $pagination->size],
+                PaginationStyle::Offset => [$pagination->offsetParam => $offset, $pagination->limitParam => $pagination->size],
                 PaginationStyle::Cursor => array_filter([$pagination->cursorParam => $cursor, $pagination->sizeParam => $pagination->size], static fn (mixed $value): bool => null !== $value),
                 PaginationStyle::LinkHeader, PaginationStyle::Format => null === $url ? [$pagination->sizeParam => $pagination->size] : [],
             };
