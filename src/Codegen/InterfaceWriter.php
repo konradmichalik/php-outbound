@@ -122,7 +122,7 @@ final readonly class InterfaceWriter
         $name = Names::method($operation);
         $path = substr($operation->path, strlen($prefix));
         $parameters = [];
-        $docs = [];
+        $docs = self::deprecation($operation);
         foreach ($operation->parameters as $parameter) {
             [$type, $doc] = $this->types->parameterType($operation, $parameter, Names::studly($name), $uses);
             $variable = Names::camel($parameter->name);
@@ -250,6 +250,14 @@ final readonly class InterfaceWriter
         $types = array_filter($mediaTypes, static fn (string $type): bool => 1 === preg_match('/^[^\x00-\x1f\x7f]+$/', $type));
 
         return [] !== $json || [] === $types ? null : implode(', ', $types);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function deprecation(SpecOperation $operation): array
+    {
+        return $operation->deprecated ? ['     * @deprecated'] : [];
     }
 
     private static function lead(SpecOperation $operation): ?string
