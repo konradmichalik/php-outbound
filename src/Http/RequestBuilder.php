@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Http;
 
 use KonradMichalik\Outbound\Auth\Credentials;
 use KonradMichalik\Outbound\Context\{CallContext, ValueResolver};
-use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
+use KonradMichalik\Outbound\Enum\{BodyEncoding, QueryStyle};
 use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Mapping\{BodyKeys, Normalizer};
 use KonradMichalik\Outbound\Metadata\{ConnectionMetadata, EndpointMetadata, ParameterKind};
@@ -72,7 +72,7 @@ final readonly class RequestBuilder
     public function build(EndpointMetadata $endpoint, ConnectionMetadata $connection, array $arguments, Credentials $credentials, array $extraQuery = [], ?string $url = null): RequestSpec
     {
         $definition = $connection->definition;
-        $normalizer = new Normalizer($definition->dateFormat, $definition->booleansAsStrings);
+        $normalizer = new Normalizer($definition->dateFormat, $definition->booleansAsDigits);
         $baseUri = rtrim($this->values->resolve($definition->baseUri), '/');
 
         if (null === $url) {
@@ -188,12 +188,12 @@ final readonly class RequestBuilder
             if (ParameterKind::Body !== $parameter->kind) {
                 continue;
             }
-            if (BodyFormat::Form === $parameter->bodyFormat) {
+            if (BodyEncoding::Form === $parameter->bodyFormat) {
                 $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->bodyKeys, $endpoint->key);
 
                 return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => $parameter->bodyContentType ?? 'application/x-www-form-urlencoded']];
             }
-            if (BodyFormat::Raw === $parameter->bodyFormat) {
+            if (BodyEncoding::Raw === $parameter->bodyFormat) {
                 if (!is_string($value) && !$value instanceof Stringable) {
                     throw new BlockedRequest(sprintf('%s: a raw #[Body] argument must be a string.', $endpoint->key), 1794700124, $endpoint->key);
                 }

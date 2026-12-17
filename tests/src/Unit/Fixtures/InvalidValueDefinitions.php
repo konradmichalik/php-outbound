@@ -30,7 +30,7 @@ interface ValuesBaseApi {}
 #[Resource]
 interface ZeroLifetimeApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: 0)]
+    #[Cache(ttl: 0)]
     #[Get('/a')]
     public function a(): string;
 }
@@ -41,7 +41,7 @@ interface ZeroLifetimeApi extends ValuesBaseApi
 #[Resource]
 interface NegativeLifetimeApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: -5)]
+    #[Cache(ttl: -5)]
     #[Get('/a')]
     public function a(): string;
 }
@@ -52,7 +52,7 @@ interface NegativeLifetimeApi extends ValuesBaseApi
 #[Resource]
 interface NegativeStaleApi extends ValuesBaseApi
 {
-    #[Cache(lifetime: 60, staleOnError: -1)]
+    #[Cache(ttl: 60, staleOnError: -1)]
     #[Get('/a')]
     public function a(): string;
 }

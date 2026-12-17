@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Contract\ContractType;
 use KonradMichalik\Outbound\Contract\{TypeKind, TypeParser};
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\{Cat, Dog, Pet, PetResolver, TwinResolver};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Discriminator\{Cat, Dog, Pet, PetResolver, TwinResolver};
 use KonradMichalik\Outbound\Value\Date;
 use KonradMichalik\OutboundPetstore\Dto\{PetDto, PetStatus};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 
 use function array_map;
 
-require_once __DIR__.'/../Fixtures/InferDefinitions.php';
+require_once __DIR__.'/../Fixtures/DiscriminatorDefinitions.php';
 
 /**
  * TypeParserTest.
@@ -83,13 +83,13 @@ final class TypeParserTest extends TestCase
     }
 
     #[Test]
-    public function anInterfaceWithAnInferCallbackIsTheUnionOfTheClassesTheCallbackNames(): void
+    public function anInterfaceWithADiscriminatorResolverIsTheUnionOfTheClassesTheResolverNames(): void
     {
         $method = 'resolve';
-        /** @var array{class-string, string} $callback */
-        $callback = [PetResolver::class, $method];
-        $infers = [Pet::class => $callback];
-        $type = (new TypeParser())->parse(Pet::class, $infers);
+        /** @var array{class-string, string} $resolver */
+        $resolver = [PetResolver::class, $method];
+        $discriminators = [Pet::class => $resolver];
+        $type = (new TypeParser())->parse(Pet::class, $discriminators);
 
         self::assertSame(TypeKind::Union, $type->kind);
         self::assertSame([Cat::class, Dog::class], array_map(static fn (ContractType $member): ?string => $member->class, $type->members));
@@ -97,13 +97,13 @@ final class TypeParserTest extends TestCase
     }
 
     #[Test]
-    public function aCallbackThatNamesOneClassTwiceIsThatClass(): void
+    public function aResolverThatNamesOneClassTwiceIsThatClass(): void
     {
         $method = 'resolve';
-        /** @var array{class-string, string} $callback */
-        $callback = [TwinResolver::class, $method];
-        $infers = [Pet::class => $callback];
-        $type = (new TypeParser())->parse(Pet::class, $infers);
+        /** @var array{class-string, string} $resolver */
+        $resolver = [TwinResolver::class, $method];
+        $discriminators = [Pet::class => $resolver];
+        $type = (new TypeParser())->parse(Pet::class, $discriminators);
 
         self::assertSame(TypeKind::Object, $type->kind);
         self::assertSame(Cat::class, $type->class);

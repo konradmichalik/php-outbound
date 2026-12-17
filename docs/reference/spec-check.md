@@ -87,7 +87,7 @@ Header parameters named `Accept`, `Content-Type` or `Authorization` are left out
 
 A day and a timestamp are different kinds: `Value\Date` pairs with `format: date`, `\DateTimeInterface` with `format: date-time`, and either one fits a plain `string`. A `\DateTimeInterface` may read a `format: date` response. A connection whose `dateFormat` writes a day only, such as `'Y-m-d'`, still counts its `\DateTimeInterface` values as timestamps: declare them as `Value\Date`, or set them aside with `#[SpecIgnore]`.
 
-A DTO is read once, with the `#[Infer]` callbacks of the first operation that reaches it.
+A DTO is read once, with the `#[Discriminator]` resolvers of the first operation that reaches it.
 
 ### Enums
 
@@ -113,7 +113,7 @@ The authentication of the connection, or of a method that has its own (`#[Auth\B
 
 ### Unions
 
-A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Infer]`](attributes/mapping.md#infer) callback names the classes in its `@return class-string<A>|class-string<B>`.
+A `oneOf` or `anyOf` is a union. Its members are paired with the types of the client by the name of the class and the schema, and each pair is compared like any other object. The client side is a PHP union (`Cat|Dog`) or an interface whose [`#[Discriminator]`](attributes/mapping.md#discriminator) resolver names the classes in its `@return class-string<A>|class-string<B>`.
 
 | Finding | Severity | When |
 | --- | --- | --- |

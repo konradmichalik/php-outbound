@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Spec\SpecReader;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\InferApi;
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Discriminator\DiscriminatorApi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +25,7 @@ use function array_map;
 use function array_values;
 use function in_array;
 
-require_once __DIR__.'/../Fixtures/InferDefinitions.php';
+require_once __DIR__.'/../Fixtures/DiscriminatorDefinitions.php';
 
 /**
  * UnionRulesTest.
@@ -47,15 +47,15 @@ final class UnionRulesTest extends TestCase
     {
         $findings = $this->check(self::schemas(['$ref' => '#/components/schemas/Bird'], ['Bird' => ['type' => 'object', 'properties' => ['name' => self::NAME]]]));
 
-        self::assertContains('breaking union-member-missing InferApi::pet', $findings);
-        self::assertContains('breaking union-member-missing InferApi::pets', $findings);
+        self::assertContains('breaking union-member-missing DiscriminatorApi::pet', $findings);
+        self::assertContains('breaking union-member-missing DiscriminatorApi::pets', $findings);
         self::assertContains('breaking union-member-missing Owner::$pet', $findings);
     }
 
     #[Test]
     public function aVariantTheSpecDoesNotKnowIsAWarningForAResponse(): void
     {
-        self::assertContains('warning union-member-unused InferApi::pet', $this->check(self::schemas(onlyCat: true)));
+        self::assertContains('warning union-member-unused DiscriminatorApi::pet', $this->check(self::schemas(onlyCat: true)));
     }
 
     #[Test]
@@ -65,15 +65,15 @@ final class UnionRulesTest extends TestCase
     }
 
     #[Test]
-    public function anInterfaceWithoutInferIsNotChecked(): void
+    public function anInterfaceWithoutDiscriminatorIsNotChecked(): void
     {
-        self::assertNotContains('breaking union-member-missing InferApi::bare', $this->check(self::schemas(['type' => 'string'])));
+        self::assertNotContains('breaking union-member-missing DiscriminatorApi::bare', $this->check(self::schemas(['type' => 'string'])));
     }
 
     #[Test]
     public function aUnionIsNoLongerNotChecked(): void
     {
-        self::assertNotContains('info not-checked InferApi::pet', $this->check(self::schemas()));
+        self::assertNotContains('info not-checked DiscriminatorApi::pet', $this->check(self::schemas()));
     }
 
     /**
@@ -86,12 +86,12 @@ final class UnionRulesTest extends TestCase
         $json = static fn (string $ref): array => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.$ref]]]]]]];
         $spec = (new SpecReader())->read([
             'openapi' => '3.0.3',
-            'info' => ['title' => 'Infer', 'version' => '1'],
-            'servers' => [['url' => 'https://infer.example.com']],
+            'info' => ['title' => 'Discriminator', 'version' => '1'],
+            'servers' => [['url' => 'https://discriminator.example.com']],
             'paths' => ['/pet' => $json('Pet'), '/pets' => ['get' => ['responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Pet']]]]]]]], '/owner' => $json('Owner'), '/bare' => $json('Pet')],
             'components' => ['schemas' => $schemas],
         ]);
-        $client = (new ClientReader())->read(Registry::build([InferApi::class]), 'infer');
+        $client = (new ClientReader())->read(Registry::build([DiscriminatorApi::class]), 'discriminator');
         $findings = array_values(array_filter((new ContractComparator())->compare($client, $spec), static fn (Finding $finding): bool => in_array($finding->code, ['union-member-missing', 'union-member-unused', 'union-member-unknown', 'property-type', 'not-checked'], true)));
 
         return array_map(static fn (Finding $finding): string => $finding->severity->value.' '.$finding->code.' '.$finding->symbol, $findings);

@@ -10,7 +10,7 @@ Defaults are in-memory implementations, so cache and breaker state live for one 
 |------|-----------|---------|
 | Transport | `Transport\Transport` | Symfony HttpClient |
 | Response cache | `Cache\ResponseCache` | `InMemoryResponseCache` |
-| Shared state (breaker, quotas, tokens) | `Resilience\StateStore` | `InMemoryStateStore` |
+| Shared state (breaker, quotas, tokens) | `Resilience\StateStore` | `InMemoryStateStore`. Tokens are stored unencrypted, so choose a backend that is excluded from dumps that leave the server |
 | Miss lock | `Cache\CacheLock` | `InMemoryCacheLock` |
 | Tag flush after writes | `Cache\CacheInvalidator` | `ResponseCacheInvalidator` |
 | Page cache tags | `Cache\CacheTagReporter` | `NullCacheTagReporter` |

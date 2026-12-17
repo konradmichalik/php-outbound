@@ -88,7 +88,7 @@ final class ResponseKeysTest extends TestCase
 
         $arguments = $keys->bodyArguments(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Comune']]);
 
-        self::assertSame("keys: ['*.codice_geo' => 'codice-geo', '*.a_b' => 'a.b']", $arguments);
+        self::assertSame("mapKeys: ['*.codice_geo' => 'codice-geo', '*.a_b' => 'a.b']", $arguments);
         self::assertSame('', $keys->bodyArguments(['type' => 'object', 'properties' => ['id' => self::STRING]]));
         self::assertSame('', $keys->bodyArguments(null));
     }
@@ -98,8 +98,8 @@ final class ResponseKeysTest extends TestCase
     {
         $keys = new ResponseKeys(['Comune' => ['type' => 'object', 'properties' => ['codice-geo' => self::STRING]]], true);
 
-        self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['allOf' => [['$ref' => '#/components/schemas/Comune'], ['type' => 'object', 'properties' => ['id' => self::STRING]]]]));
-        self::assertSame("keys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['oneOf' => [['$ref' => '#/components/schemas/Comune'], self::STRING]]));
+        self::assertSame("mapKeys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['allOf' => [['$ref' => '#/components/schemas/Comune'], ['type' => 'object', 'properties' => ['id' => self::STRING]]]]));
+        self::assertSame("mapKeys: ['codice_geo' => 'codice-geo']", $keys->bodyArguments(['oneOf' => [['$ref' => '#/components/schemas/Comune'], self::STRING]]));
     }
 
     #[Test]

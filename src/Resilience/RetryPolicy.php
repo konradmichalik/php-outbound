@@ -31,7 +31,7 @@ use function trim;
  *
  * Unlike Symfony's RetryableHttpClient, a Retry-After header can never extend
  * the wait beyond the cap of the execution context, and non-idempotent requests
- * are never repeated unless explicitly forced.
+ * are never repeated unless explicitly allowed.
  *
  * @internal
  *
@@ -57,7 +57,7 @@ final readonly class RetryPolicy
         if (null === $this->retry || $attempt > $this->retry->maxRetries) {
             return false;
         }
-        if (!$this->idempotent && !$this->retry->force) {
+        if (!$this->idempotent && !$this->retry->allowNonIdempotent) {
             return false;
         }
 

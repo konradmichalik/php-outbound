@@ -21,7 +21,7 @@ use KonradMichalik\Outbound\Value\ValueSource;
  *
  * Posts the credentials as JSON to a login endpoint and sends the token from the
  * answer as bearer token, shared across all resources of the connection for ttl
- * seconds. A relative url is resolved against the base URI. Every body value
+ * seconds. A relative tokenUrl is resolved against the base URI. Every body value
  * counts as sensitive.
  *
  * @api
@@ -35,7 +35,7 @@ final readonly class TokenLogin implements Authentication
      * @param array<array-key, string|ValueSource> $body
      */
     public function __construct(
-        public string|ValueSource $url,
+        public string|ValueSource $tokenUrl,
         public array $body,
         public string $tokenField = 'token',
         public int $ttl = 3600,
