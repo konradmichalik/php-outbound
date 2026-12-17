@@ -156,6 +156,7 @@ The location is a parameter, the `request body`, the `response`, or a property o
 The text of the spec ends up in the docblocks:
 
 - Operation: the `summary`, or the first paragraph of the `description` where there is no summary.
+- Operation with `deprecated: true`: a `@deprecated` tag after that text, which the IDE and `phpstan-deprecation-rules` report at the call site. `outbound:spec:check` still warns with `operation-deprecated`.
 - Resource interface: the first paragraph of the `description` of the tag.
 - DTO property: the text of its `@param` line.
 - Enum: the description of its schema.
