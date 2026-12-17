@@ -142,6 +142,7 @@ final class ClientReader
             $metadata->bodyFormat,
             $metadata->bodyContentType,
             $metadata->bodyKeys,
+            $metadata->omitNull,
         );
     }
 

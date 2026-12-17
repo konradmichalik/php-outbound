@@ -23,6 +23,9 @@ use KonradMichalik\Outbound\Tests\Unit\Fixtures\ObjectRules\PetDto;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function array_column;
+use function array_map;
+
 require_once __DIR__.'/../Fixtures/ObjectRulesDefinitions.php';
 
 /**
@@ -60,6 +63,17 @@ final class BodyRulesTest extends TestCase
         self::assertSame(['body-required'], $this->codes($findings));
         self::assertSame('PetApi::add sends the body as optional, the spec requires it', $findings[0]->message);
         self::assertSame([], $this->check($optional, new SpecRequestBody(['application/json' => ['type' => 'object', 'properties' => []]], false)));
+    }
+
+    #[Test]
+    public function aBodyThatOmitsNullDoesNotReportAnOptionalNullableProperty(): void
+    {
+        $dto = new ContractObject(PetDto::class, [new ContractProperty('id', new ContractType(TypeKind::Integer, true), false)], 'PetDto.php', 7);
+        $type = new ContractType(TypeKind::Object, class: PetDto::class);
+        $spec = new SpecRequestBody(['application/json' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]], true);
+
+        self::assertSame([], $this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, $type, true, omitNull: true), $spec, [$dto]));
+        self::assertSame(['property-nullable'], $this->codes($this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, $type, true), $spec, [$dto])));
     }
 
     #[Test]
@@ -191,16 +205,18 @@ final class BodyRulesTest extends TestCase
     }
 
     /**
+     * @param list<ContractObject> $objects
+     *
      * @return list<Finding>
      */
-    private function check(?ContractParameter $body, ?SpecRequestBody $specBody): array
+    private function check(?ContractParameter $body, ?SpecRequestBody $specBody, array $objects = []): array
     {
         $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', null === $body ? [] : [$body], ReturnKind::Void, null);
         $spec = new SpecOperation('post', '/pets', null, null, 'pets', [], $specBody, null, false, '#/op');
 
         $normalizer = new SpecNormalizer(new SpecContract(null, [], [], [], []));
 
-        return (new BodyRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], [], []), $normalizer)))->check($operation, $spec);
+        return (new BodyRules($normalizer, new ObjectRules(new ClientContract('test', null, KeyCase::None, [], array_column(array_map(static fn (ContractObject $object): array => [$object->class, $object], $objects), 1, 0), []), $normalizer)))->check($operation, $spec);
     }
 
     /**
