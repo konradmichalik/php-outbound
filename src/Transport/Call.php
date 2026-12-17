@@ -19,9 +19,10 @@ use KonradMichalik\Outbound\Http\RequestSpec;
  * Call.
  *
  * One attempt of an endpoint call as seen by the transport. Mocks match on the
- * endpoint key and the named arguments, never on URLs.
+ * endpoint key and the named arguments, never on URLs. A `Transport` decorator
+ * adds headers per attempt with `withHeaders()`; that is the only supported change.
  *
- * @internal
+ * @api
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
@@ -36,4 +37,16 @@ final readonly class Call
         public RequestSpec $request,
         public TransportOptions $options,
     ) {}
+
+    /**
+     * Returns the call with headers added or replaced. URL, method and body stay as built, so
+     * the host guard, the cache key and the private network check are unaffected.
+     *
+     * @param array<string, string> $headers
+     * @param list<string>          $sensitive Names of added headers to redact in logs and debug output
+     */
+    public function withHeaders(array $headers, array $sensitive = []): self
+    {
+        return new self($this->endpoint, $this->arguments, $this->request->withHeaders($headers, $sensitive), $this->options);
+    }
 }

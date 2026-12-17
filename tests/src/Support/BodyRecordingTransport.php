@@ -37,6 +37,9 @@ final class BodyRecordingTransport implements Transport
     /** @var list<array<string, string>> */
     public array $headers = [];
 
+    /** @var list<Call> */
+    public array $calls = [];
+
     /**
      * @param list<MockResponse> $responses
      */
@@ -51,6 +54,7 @@ final class BodyRecordingTransport implements Transport
         }
         $this->bodies[] = $body;
         $this->headers[] = $call->request->headers;
+        $this->calls[] = $call;
 
         $response = array_shift($this->responses) ?? new MockResponse('unexpected', ['http_code' => 500]);
 

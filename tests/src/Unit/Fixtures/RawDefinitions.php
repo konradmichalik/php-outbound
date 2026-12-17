@@ -53,7 +53,7 @@ final readonly class RawPage
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-#[Connection(baseUri: 'https://raw.example.com', permissiveTypes: true)]
+#[Connection(baseUri: 'https://raw.example.com', allowMixed: true)]
 interface RawArraysApi
 {
     #[Get('/search')]

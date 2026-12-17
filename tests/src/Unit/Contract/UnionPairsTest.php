@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Contract;
 
 use KonradMichalik\Outbound\Contract\{ContractType, Direction, TypeKind, UnionPairs};
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Infer\{Ball, Cat, Dog};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Discriminator\{Ball, Cat, Dog};
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__.'/../Fixtures/InferDefinitions.php';
+require_once __DIR__.'/../Fixtures/DiscriminatorDefinitions.php';
 
 /**
  * UnionPairsTest.

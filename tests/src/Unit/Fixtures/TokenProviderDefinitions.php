@@ -31,7 +31,7 @@ interface ScopedOAuthApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(name: 'slash_login', baseUri: 'https://login.example.com/')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user'])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user'])]
 interface SlashBaseLoginApi
 {
     #[Get('/a')]

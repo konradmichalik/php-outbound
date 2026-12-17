@@ -63,7 +63,7 @@ final class GenerateCommandTest extends TestCase
     {
         $tester = new CommandTester(new GenerateCommand());
 
-        $status = $tester->execute(['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
+        $status = $tester->execute(['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertFileExists($this->directory.'/out/Api/ShopApi.php');
@@ -72,7 +72,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function diffFindsNothingRightAfterGenerating(): void
     {
-        $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $input = ['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
         $tester = new CommandTester(new GenerateCommand());
         $tester->execute($input);
 
@@ -86,7 +86,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function diffShowsWhatAnEditedFileWouldChangeAndKeepsTheEdit(): void
     {
-        $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $input = ['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
         $tester = new CommandTester(new GenerateCommand());
         $tester->execute($input);
         $file = $this->directory.'/out/Api/ShopApi.php';
@@ -105,7 +105,7 @@ final class GenerateCommandTest extends TestCase
     {
         $tester = new CommandTester(new GenerateCommand());
 
-        $status = $tester->execute(['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--diff' => true, '--force' => true]);
+        $status = $tester->execute(['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--diff' => true, '--force' => true]);
 
         self::assertSame(Command::INVALID, $status);
         self::assertStringContainsString('--diff cannot be combined with --force.', $tester->getDisplay());
@@ -116,7 +116,7 @@ final class GenerateCommandTest extends TestCase
     public function aPrivateNetworkUrlNeedsTheOptIn(): void
     {
         $tester = new CommandTester(new GenerateCommand());
-        $input = ['--from' => 'https://127.0.0.1:1/openapi.json', '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $input = ['--spec' => 'https://127.0.0.1:1/openapi.json', 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
 
         self::assertSame(Command::INVALID, $tester->execute($input));
         self::assertStringContainsString('blocked', $tester->getDisplay());
@@ -133,7 +133,7 @@ final class GenerateCommandTest extends TestCase
         file_put_contents($this->directory.'/openapi.yaml', json_encode($spec, \JSON_THROW_ON_ERROR));
         $tester = new CommandTester(new GenerateCommand());
 
-        $tester->execute(['--from' => $this->directory.'/openapi.yaml', '--name' => 'Tags', '--namespace' => 'Generated\\Tags', '--output' => $this->directory.'/out']);
+        $tester->execute(['--spec' => $this->directory.'/openapi.yaml', 'name' => 'Tags', '--namespace' => 'Generated\\Tags', '--output' => $this->directory.'/out']);
 
         self::assertFileExists($this->directory.'/out/Dto/Tag.php');
         self::assertStringContainsString('1 $ref into other documents could not be read', $tester->getDisplay());
@@ -155,7 +155,7 @@ final class GenerateCommandTest extends TestCase
     {
         $tester = new CommandTester(new GenerateCommand());
 
-        $status = $tester->execute(['--from' => $from, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
+        $status = $tester->execute(['--spec' => $from, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
 
         self::assertSame(Command::INVALID, $status);
         self::assertStringContainsString($message, $tester->getDisplay());
@@ -169,7 +169,7 @@ final class GenerateCommandTest extends TestCase
         file_put_contents($swagger, '{"swagger":"2.0","paths":{}}');
         $tester = new CommandTester(new GenerateCommand());
 
-        $status = $tester->execute(['--from' => $swagger, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
+        $status = $tester->execute(['--spec' => $swagger, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
 
         self::assertSame(Command::INVALID, $status);
         self::assertStringContainsString('is not an OpenAPI 3 document.', $tester->getDisplay());
@@ -180,7 +180,7 @@ final class GenerateCommandTest extends TestCase
     public function existingFilesAreOnlyOverwrittenWithForce(): void
     {
         $tester = new CommandTester(new GenerateCommand());
-        $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
+        $input = ['--spec' => self::SPEC, 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
 
         self::assertSame(Command::SUCCESS, $tester->execute($input));
         self::assertSame(Command::FAILURE, $tester->execute($input));
@@ -192,7 +192,7 @@ final class GenerateCommandTest extends TestCase
     {
         $tester = new CommandTester(new GenerateCommand());
 
-        $tester->execute(['--from' => '/does/not/<info>exist.yaml', '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'], ['decorated' => true]);
+        $tester->execute(['--spec' => '/does/not/<info>exist.yaml', 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'], ['decorated' => true]);
 
         self::assertMatchesRegularExpression('/^\e\[37;41mCannot read \/does\/not\/<info>exist\.yaml.*\e\[39;49m$/m', $tester->getDisplay());
     }
@@ -208,9 +208,29 @@ final class GenerateCommandTest extends TestCase
     {
         $tester = new CommandTester(new GenerateCommand());
 
-        $tester->execute(['--from' => 'https://user:secret@127.0.0.1:1/o.json?token=abc#frag', '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
+        $tester->execute(['--spec' => 'https://user:secret@127.0.0.1:1/o.json?token=abc#frag', 'name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
 
         self::assertStringNotContainsString('secret', $tester->getDisplay());
         self::assertStringNotContainsString('token=abc', $tester->getDisplay());
+    }
+
+    #[Test]
+    public function theSpecIsRequired(): void
+    {
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('--spec is required.', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
+    }
+
+    #[Test]
+    public function theNameIsAnArgument(): void
+    {
+        $definition = (new GenerateCommand())->getDefinition();
+
+        self::assertTrue($definition->getArgument('name')->isRequired());
     }
 }
