@@ -94,7 +94,7 @@ interface CrmApi {}
 | `limit` | `int` | required | Requests per interval. Must be positive |
 | `per` | `string` | `'1 minute'` | Interval. Must be a positive duration |
 
-In a web request an exhausted limit fails immediately; in CLI the call waits.
+In a web request an exhausted limit fails immediately; in CLI the call waits. The count is a sliding window kept in the `StateStore`, so processes sharing one store share the limit. Without a lock, parallel processes can overshoot it slightly.
 
 See also: [Rate limits and circuit breaker](../../usage/features.md#rate-limits-and-circuit-breaker)
 
