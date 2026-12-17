@@ -37,7 +37,7 @@ interface ContactsApi extends CrmApi {}
 | `delayMs` | `int` | `200` | Base delay of the first retry in milliseconds, before jitter. 0 or more |
 | `multiplier` | `float` | `2.0` | Factor applied to the delay per retry. At least 1 |
 | `maxDelayMs` | `int` | `2000` | Upper bound of the delay in milliseconds. 0 or more |
-| `force` | `bool` | `false` | Retry non-idempotent endpoints too, which are never retried otherwise |
+| `allowNonIdempotent` | `bool` | `false` | Retry non-idempotent endpoints too, which are never retried otherwise |
 
 See also: [Timeouts and retries](../../usage/features.md#timeouts-and-retries)
 

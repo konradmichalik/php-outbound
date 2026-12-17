@@ -19,7 +19,7 @@ use Attribute;
  * Retry.
  *
  * Exponential backoff with jitter. Non-idempotent endpoints are never retried
- * unless `force` is set. A Retry-After header is honoured, but capped by the time
+ * unless `allowNonIdempotent` is set. A Retry-After header is honoured, but capped by the time
  * budget of the execution context.
  *
  * @api
@@ -38,6 +38,6 @@ final readonly class Retry
         public int $delayMs = 200,
         public float $multiplier = 2.0,
         public int $maxDelayMs = 2000,
-        public bool $force = false,
+        public bool $allowNonIdempotent = false,
     ) {}
 }
