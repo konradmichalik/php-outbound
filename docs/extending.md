@@ -4,13 +4,13 @@ Replace the parts of the runtime that `Outbound::create()` composes, and wire ph
 
 ## Replaceable seams
 
-Defaults are in-memory implementations, so cache and breaker state live for one process. Replace what you need with the `with*` methods:
+Defaults are in-memory implementations, so cache, breaker and rate limit state live for one process. Replace what you need with the `with*` methods:
 
 | Seam | Interface | Default |
 |------|-----------|---------|
 | Transport | `Transport\Transport` | Symfony HttpClient |
 | Response cache | `Cache\ResponseCache` | `InMemoryResponseCache` |
-| Shared state (breaker, quotas, tokens) | `Resilience\StateStore` | `InMemoryStateStore`. Tokens are stored unencrypted, so choose a backend that is excluded from dumps that leave the server |
+| Shared state (breaker, quotas, local rate limit, tokens) | `Resilience\StateStore` | `InMemoryStateStore`. Tokens are stored unencrypted, so choose a backend that is excluded from dumps that leave the server |
 | Miss lock | `Cache\CacheLock` | `InMemoryCacheLock` |
 | Tag flush after writes | `Cache\CacheInvalidator` | `ResponseCacheInvalidator` |
 | Page cache tags | `Cache\CacheTagReporter` | `NullCacheTagReporter` |

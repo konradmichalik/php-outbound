@@ -18,7 +18,6 @@ use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Exception\ApiRateLimited;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
 use KonradMichalik\Outbound\Resilience\{InMemoryStateStore, RateLimitGuard, RetryPolicy};
-use KonradMichalik\Outbound\Support\SystemClock;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, SwitchableCallContext};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\MyCRMApi;
 use KonradMichalik\Outbound\Value\Setting;
@@ -32,22 +31,49 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResilienceTest extends TestCase
 {
-    /**
-     * symfony/rate-limiter before 7.4.22 reported a retry time that had already passed,
-     * so a burst in the CLI gave up instead of waiting.
-     */
     #[Test]
     public function aBurstInTheCliWaitsForEverySecondTokenInsteadOfFailing(): void
     {
-        $connection = new ConnectionMetadata('burst', MyCRMApi::class, new Connection('https://x'), rateLimit: new RateLimit(2, '1 second'));
-        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(false), new SystemClock());
-        $start = microtime(true);
+        $connection = new ConnectionMetadata('burst', MyCRMApi::class, new Connection('https://x'), rateLimit: new RateLimit(2, '10 seconds'));
+        $clock = new FakeClock(1_800_000_000.5);
+        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(false), $clock);
 
         for ($call = 0; $call < 4; ++$call) {
             $guard->acquire($connection, 'E');
         }
 
-        self::assertGreaterThan(0.5, microtime(true) - $start);
+        self::assertSame([10.5, 5.0], $clock->sleeps);
+    }
+
+    #[Test]
+    public function aWaitAlwaysEndsAfterTheInstantTheLimitIsFreeAgain(): void
+    {
+        $connection = new ConnectionMetadata('burst', MyCRMApi::class, new Connection('https://x'), rateLimit: new RateLimit(2, '10 seconds'));
+        $clock = new FakeClock();
+        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(false), $clock);
+
+        for ($call = 0; $call < 4; ++$call) {
+            $guard->acquire($connection, 'E');
+        }
+
+        self::assertSame([11.0, 5.0], $clock->sleeps);
+    }
+
+    #[Test]
+    public function twoGuardsOnOneStoreShareTheLocalLimit(): void
+    {
+        $connection = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), rateLimit: new RateLimit(1, '1 minute'));
+        $store = new InMemoryStateStore();
+        $clock = new FakeClock();
+        (new RateLimitGuard($store, new SapiExecutionContext(true), $clock))->acquire($connection, 'E');
+
+        self::assertSame(1, $store->get('limit_crm')['hits'] ?? null);
+        try {
+            (new RateLimitGuard($store, new SapiExecutionContext(true), $clock))->acquire($connection, 'E');
+            self::fail('Expected the shared limit to be exhausted.');
+        } catch (ApiRateLimited $exception) {
+            self::assertSame(61, $exception->retryAfterSeconds);
+        }
     }
 
     #[Test]
