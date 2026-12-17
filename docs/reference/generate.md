@@ -110,8 +110,8 @@ A property with `readOnly: true` is not sent, one with `writeOnly: true` is not 
 - A `readOnly` property listed as `required` is not required of the request DTO, it is not there.
 - A `$ref` property whose component is `readOnly` or `writeOnly`, and a property with the flag next to its `$ref`, count like the flag on the property.
 - Where a component already has the name `PetInput`, or another type of the run would take it, the request DTO is numbered (`PetInput2`). Its docblock names the schema it is made of.
-- A discriminated union and its variants are never split: a variant keeps all its properties, also when it travels both ways, and the schemas it refers to are the ones for responses.
-- A base that is only merged through `allOf` also gets an input DTO that nothing uses.
+- The variants of a [discriminated union](#discriminators) are split like any other schema. A union with a split variant also gets an interface `AnimalInput`, which the request classes implement (`CatInput`) together with the variants that need no split (`Dog implements Animal, AnimalInput`). A request through the union is typed `AnimalInput` and sends no `readOnly` property, a response keeps `Animal`, its resolver and the response classes. The discriminator maps responses only, a request sends the object it is given.
+- A base that `allOf` only merges gets no input DTO, only its one shared DTO. Its properties belong to the schema that merges it, which is split. A base that is also used on its own is split like any schema.
 - [`outbound:spec:check`](spec-check.md#read-only-and-write-only-properties) already skips these properties, so the pair passes.
 
 ## Request bodies
