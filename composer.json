@@ -34,8 +34,8 @@
 		"symfony/console": "^7.4 || ^8.1",
 		"symfony/http-client": "^7.4.27 || ~8.1.15 || ^8.2.2",
 		"symfony/http-client-contracts": "^3.5",
-		"symfony/http-foundation": "^7.4.23 || ^8.1.11",
-		"symfony/mime": "^7.4 || ^8.1",
+		"symfony/http-foundation": "^7.4.27 || ~8.1.15 || ^8.2.2",
+		"symfony/mime": "^7.4.27 || ~8.1.15 || ^8.2.2",
 		"symfony/service-contracts": "^3.5"
 	},
 	"require-dev": {
