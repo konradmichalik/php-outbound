@@ -66,8 +66,8 @@ final class MakeDtoCommand extends Command
             return Command::INVALID;
         }
         $sampleFile = OptionText::of($input->getOption('sample'));
-        $contents = is_file($sampleFile) && is_readable($sampleFile) ? (string) file_get_contents($sampleFile) : '';
-        $sample = json_decode($contents, true);
+        $contents = is_file($sampleFile) ? file_get_contents($sampleFile) : false;
+        $sample = false === $contents ? null : json_decode($contents, true);
         if (null === $sample) {
             $output->writeln('<error>--sample must point to a readable JSON file.</error>');
 

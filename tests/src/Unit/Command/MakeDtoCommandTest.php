@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
+use InvalidArgumentException;
 use KonradMichalik\Outbound\Command\MakeDtoCommand;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -147,5 +149,28 @@ final class MakeDtoCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertStringContainsString('$first_name', (string) file_get_contents($this->directory.'/out/ContactDto.php'));
+    }
+
+    #[Test]
+    public function anUnknownKeyCaseThrowsWithItsOwnExceptionCode(): void
+    {
+        $keyCase = new ReflectionMethod(MakeDtoCommand::class, 'keyCase');
+
+        try {
+            $keyCase->invoke(null, 'snake');
+            self::fail('An unknown key case must be refused.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame(1794700260, $exception->getCode());
+            self::assertSame('--key-case must be one of: none, camel.', $exception->getMessage());
+        }
+    }
+
+    #[Test]
+    public function aDirectoryIsNoSample(): void
+    {
+        $tester = new CommandTester(new MakeDtoCommand());
+
+        self::assertSame(Command::INVALID, $tester->execute(['class' => 'ContactDto', '--sample' => $this->directory, '--output' => $this->directory.'/out']));
+        self::assertStringContainsString('--sample must point to a readable JSON file.', $tester->getDisplay());
     }
 }
