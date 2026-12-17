@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Spec;
 
 use function array_combine;
+use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_values;
@@ -141,11 +142,14 @@ final class SpecReader
         return array_combine(array_map(strval(...), array_keys($data)), $data);
     }
 
-    private static function firstString(mixed $list): ?string
+    /**
+     * @return non-empty-list<string> the tags of an operation, `default` when it has none
+     */
+    private static function tags(mixed $list): array
     {
-        $first = is_array($list) ? ($list[0] ?? null) : null;
+        $tags = is_array($list) ? array_values(array_filter($list, is_string(...))) : [];
 
-        return is_string($first) ? $first : null;
+        return [] === $tags ? ['default'] : $tags;
     }
 
     /**
@@ -181,13 +185,14 @@ final class SpecReader
                 if (!is_array($operation)) {
                     continue;
                 }
+                $tags = self::tags($operation['tags'] ?? null);
                 $pointer = sprintf('#/paths/%s/%s', Pointer::escape((string) $path), $method);
                 $operations[] = new SpecOperation(
                     $method,
                     (string) $path,
                     is_string($operation['operationId'] ?? null) ? $operation['operationId'] : null,
                     is_string($operation['summary'] ?? null) ? $operation['summary'] : null,
-                    self::firstString($operation['tags'] ?? null) ?? 'default',
+                    $tags[0],
                     $this->mergeParameters($spec, (array) ($item['parameters'] ?? []), (array) ($operation['parameters'] ?? []), dirname($pointer), $pointer),
                     $this->requestBody($spec, $operation['requestBody'] ?? null),
                     $this->successResponse($spec, (array) ($operation['responses'] ?? []), $pointer),
@@ -197,6 +202,7 @@ final class SpecReader
                     SecurityRequirements::optional($security),
                     is_string($operation['description'] ?? null) ? $operation['description'] : null,
                     $this->errorResponses($spec, (array) ($operation['responses'] ?? []), $pointer),
+                    $tags,
                 );
             }
         }

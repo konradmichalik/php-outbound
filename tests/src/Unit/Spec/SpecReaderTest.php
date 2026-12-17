@@ -183,6 +183,22 @@ final class SpecReaderTest extends TestCase
     }
 
     #[Test]
+    public function anOperationCarriesAllItsTagsAndTheFirstNamesIt(): void
+    {
+        $contract = (new SpecReader())->read(['paths' => [
+            '/a' => ['get' => ['tags' => ['orders', 'billing'], 'responses' => []]],
+            '/b' => ['get' => ['tags' => [], 'responses' => []]],
+            '/c' => ['get' => ['responses' => []]],
+        ]]);
+
+        self::assertSame('orders', $contract->operations[0]->tag);
+        self::assertSame(['orders', 'billing'], $contract->operations[0]->tags);
+        self::assertSame(['default'], $contract->operations[1]->tags);
+        self::assertSame('default', $contract->operations[1]->tag);
+        self::assertSame(['default'], $contract->operations[2]->tags);
+    }
+
+    #[Test]
     public function resolvesReferencedRequestBodyAndFirstSuccessResponse(): void
     {
         $contract = (new SpecReader())->read([
