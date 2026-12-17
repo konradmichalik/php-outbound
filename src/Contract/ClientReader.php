@@ -57,8 +57,8 @@ final class ClientReader
     /** @var array<class-string, ContractEnum> */
     private array $enums = [];
 
-    /** @var array<class-string, array{class-string, string}> the `#[Infer]` callbacks of the operation being read */
-    private array $infers = [];
+    /** @var array<class-string, array{class-string, string}> the `#[Discriminator]` resolvers of the operation being read */
+    private array $discriminators = [];
 
     public function __construct(
         private readonly TypeParser $types = new TypeParser(),
@@ -104,7 +104,7 @@ final class ClientReader
     private function operation(EndpointMetadata $endpoint, bool $envelopeFormat): ContractOperation
     {
         $method = new ReflectionMethod($endpoint->interface, $endpoint->method);
-        $this->infers = $endpoint->infers;
+        $this->discriminators = $endpoint->discriminators;
         $parameters = array_map(fn (ParameterMetadata $parameter): ContractParameter => $this->parameter($parameter, $method), $endpoint->parameters);
 
         return new ContractOperation(
@@ -152,7 +152,7 @@ final class ClientReader
             return null;
         }
 
-        $type = $this->types->parse($return->signature, $this->infers);
+        $type = $this->types->parse($return->signature, $this->discriminators);
 
         return $this->register($type->withNullable($return->nullable || $type->nullable));
     }
@@ -163,7 +163,7 @@ final class ClientReader
     private function type(?ReflectionType $native, ?string $doc, ReflectionClass $declaring): ContractType
     {
         $signature = null !== $doc ? $this->resolver->resolve($doc, $declaring) : ($native instanceof ReflectionType ? (string) $native : 'mixed');
-        $type = $this->types->parse($signature, $this->infers);
+        $type = $this->types->parse($signature, $this->discriminators);
         if ($native instanceof ReflectionType && $native->allowsNull()) {
             $type = $type->withNullable(true);
         }

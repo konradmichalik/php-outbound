@@ -72,7 +72,7 @@ The base URI is the first `https` server of the spec, otherwise its first server
 
 ### Discriminators
 
-With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Infer]`](attributes/mapping.md#infer).
+With a `discriminator` and only component objects as members, the component becomes an interface that the variants implement. The generator adds a `<Name>Resolver` that maps the value of the discriminator property to the variant, through `mapping` or, where there is none, the schema name. The operations that return it carry [`#[Discriminator]`](attributes/mapping.md#discriminator).
 
 The property of the discriminator has to be a valid PHP name, otherwise the union stays a plain union. Without a usable discriminator, a response that fits two classes equally well is rejected by the mapper.
 
