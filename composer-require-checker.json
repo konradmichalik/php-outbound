@@ -2,6 +2,9 @@
 	"symbol-whitelist": [
 		"PHPUnit\\Framework\\Assert",
 		"PHPUnit\\Framework\\Attributes\\After",
-		"posix_geteuid"
+		"posix_geteuid",
+		"Symfony\\Component\\DependencyInjection\\Compiler\\CompilerPassInterface",
+		"Symfony\\Component\\DependencyInjection\\ContainerBuilder",
+		"Symfony\\Component\\DependencyInjection\\Reference"
 	]
 }
