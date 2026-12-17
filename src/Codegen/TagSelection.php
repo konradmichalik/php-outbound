@@ -17,7 +17,9 @@ use InvalidArgumentException;
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation};
 
 use function array_filter;
+use function array_intersect;
 use function array_map;
+use function array_merge;
 use function array_pop;
 use function array_unique;
 use function array_values;
@@ -33,8 +35,8 @@ use function sprintf;
  *
  * Narrows a spec to the operations of some tags and to the component schemas they reach, so the generator writes only
  * those. A schema is reached through `$ref` from a parameter, a request body or a success response, and from there
- * through every schema it names, the variants of a discriminated union included. An operation belongs to its first
- * tag, the one that names its interface, and an operation without tags to `default`.
+ * through every schema it names, the variants of a discriminated union included. An operation is selected by any of
+ * its tags, an operation without tags counts as `default`, and it is still written to the interface of its first tag.
  *
  * @internal
  *
@@ -57,7 +59,7 @@ final readonly class TagSelection
         if ([] === $this->tags) {
             return $contract;
         }
-        $available = array_values(array_unique(array_map(static fn (SpecOperation $operation): string => $operation->tag, $contract->operations)));
+        $available = array_unique(array_merge(...array_map(static fn (SpecOperation $operation): array => $operation->tags, $contract->operations)));
         foreach ($this->tags as $tag) {
             if (!in_array($tag, $available, true)) {
                 sort($available);
@@ -65,7 +67,7 @@ final readonly class TagSelection
                 throw new InvalidArgumentException(sprintf('Unknown tag "%s". The spec has the tags: %s.', $tag, implode(', ', $available)), 1794700330);
             }
         }
-        $operations = array_values(array_filter($contract->operations, fn (SpecOperation $operation): bool => in_array($operation->tag, $this->tags, true)));
+        $operations = array_values(array_filter($contract->operations, fn (SpecOperation $operation): bool => [] !== array_intersect($operation->tags, $this->tags)));
         $reached = $this->reached($contract, $operations);
 
         return new SpecContract(

@@ -27,6 +27,7 @@ final readonly class SpecOperation
      * @param list<list<string>>       $security       the alternatives of the effective `security`, each the scheme names used together; empty when no authentication is required
      * @param bool                     $authOptional   whether the effective `security` also allows no authentication next to its schemes
      * @param array<int, SpecResponse> $errorResponses the responses of the exact 4xx and 5xx statuses by status
+     * @param list<string>             $tags           every tag of the operation, `default` when it has none; the first one is `$tag`
      */
     public function __construct(
         public string $method,
@@ -43,5 +44,6 @@ final readonly class SpecOperation
         public bool $authOptional = false,
         public ?string $description = null,
         public array $errorResponses = [],
+        public array $tags = [],
     ) {}
 }

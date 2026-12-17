@@ -45,8 +45,8 @@ outbound:spec:generate Petstore --spec=openapi.yaml --namespace='Vendor\Petstore
 
 - The connection interface is always written.
 - A type is reached when a parameter, a request body or a success response of a selected operation names it with `$ref`, directly or through other schemas (properties, arrays, `additionalProperties`, `allOf`, `oneOf`). The variants of a reached [discriminated union](#discriminators) come with it.
-- An operation belongs to its first tag, the one that names its interface. With `tags: [pet, store]` it is written for `--tag=pet` and left out for `--tag=store`. An operation without a tag belongs to `default`, so `--tag=default` selects those.
-- Tags match exactly, including the case. An unknown tag ends with exit code 2 and lists the tags of the spec, sorted. Nothing is written.
+- An operation is selected by any of its tags. Where it is written does not change: always in the interface of its first tag, the one that names the interface. With `tags: [pet, store]` the operation is written for `--tag=pet` and for `--tag=store`, both times into `PetApi`. `--tag=store` alone therefore writes a `PetApi` that holds only this operation, next to the `StoreApi` of the operations whose first tag is `store`. An operation without a tag belongs to `default`, so `--tag=default` selects those.
+- Tags match exactly, including the case. An unknown tag ends with exit code 2 and lists every tag of the spec, secondary tags included, sorted. Nothing is written.
 - Without `--tag` everything is written, as before.
 - [`outbound:spec:check`](spec-check.md) does not know the selection: the operations left out are `new-operation` findings of severity info.
 

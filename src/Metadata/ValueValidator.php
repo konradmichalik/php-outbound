@@ -62,6 +62,20 @@ final class ValueValidator
         }
     }
 
+    /**
+     * @param list<OnStatus> $onStatus
+     */
+    public static function uniqueStatuses(string $key, array $onStatus): void
+    {
+        $seen = [];
+        foreach ($onStatus as $declaration) {
+            if (isset($seen[$declaration->status])) {
+                throw new InvalidDefinition(sprintf('%s: #[OnStatus(%d)] is declared twice, but a status maps to one outcome.', $key, $declaration->status), 1794700362);
+            }
+            $seen[$declaration->status] = true;
+        }
+    }
+
     public static function authentication(string $name, ?Authentication $authentication, Connection $definition): void
     {
         if ($authentication instanceof OAuth2ClientCredentials && $authentication->tokenUrl instanceof Setting && [] === $definition->allowedHosts) {

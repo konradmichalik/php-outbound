@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Codegen\{OpenApiGenerator, TagSelection};
+use KonradMichalik\Outbound\Spec\SpecReader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -62,7 +63,7 @@ final class TagSelectionTest extends TestCase
     {
         $files = self::generate(['misc']);
 
-        self::assertSame(['Dto/Animal.php', 'Dto/AnimalResolver.php', 'Dto/Cat.php', 'Dto/Dog.php', 'Api/ShopApi.php', 'Api/MiscApi.php'], self::paths($files));
+        self::assertSame(['Dto/Animal.php', 'Dto/AnimalResolver.php', 'Dto/Cat.php', 'Dto/Dog.php', 'Api/ShopApi.php', 'Api/PetsApi.php', 'Api/MiscApi.php'], self::paths($files));
         self::assertStringContainsString('final readonly class Cat implements Animal', $files['Dto/Cat.php']);
     }
 
@@ -75,11 +76,81 @@ final class TagSelectionTest extends TestCase
     }
 
     #[Test]
-    public function anOperationBelongsToItsFirstTag(): void
+    public function aSecondaryTagSelectsTheOperationIntoTheInterfaceOfItsFirstTag(): void
     {
-        self::assertSame(['Dto/Animal.php', 'Dto/AnimalResolver.php', 'Dto/Cat.php', 'Dto/Dog.php', 'Api/ShopApi.php', 'Api/MiscApi.php'], self::paths(self::generate(['misc'])));
-        self::assertArrayNotHasKey('Api/PetsApi.php', self::generate(['misc']));
-        self::assertStringContainsString('public function tagged(', self::generate(['pets'])['Api/PetsApi.php']);
+        $files = self::generate(['misc']);
+
+        self::assertStringContainsString('public function tagged(', $files['Api/PetsApi.php']);
+        self::assertStringNotContainsString('findPets', $files['Api/PetsApi.php']);
+        self::assertStringNotContainsString('getPet(', $files['Api/PetsApi.php']);
+        self::assertStringNotContainsString('public function tagged(', $files['Api/MiscApi.php']);
+        self::assertStringContainsString('public function getAnimal(', $files['Api/MiscApi.php']);
+    }
+
+    #[Test]
+    public function theFirstTagSelectsAnOperationWithSeveralTags(): void
+    {
+        $files = self::generate(['orders'], self::multiTagSpec());
+
+        self::assertSame(['Api/ShopApi.php', 'Api/OrdersApi.php'], self::paths($files));
+        self::assertStringContainsString('public function listOrders(', $files['Api/OrdersApi.php']);
+        self::assertStringContainsString('public function refund(', $files['Api/OrdersApi.php']);
+    }
+
+    #[Test]
+    public function aSecondaryTagWritesOnlyItsOperationsIntoTheInterfaceOfTheFirstTag(): void
+    {
+        $files = self::generate(['billing'], self::multiTagSpec());
+
+        self::assertSame(['Api/ShopApi.php', 'Api/OrdersApi.php', 'Api/BillingApi.php'], self::paths($files));
+        self::assertStringContainsString('public function refund(', $files['Api/OrdersApi.php']);
+        self::assertStringNotContainsString('listOrders', $files['Api/OrdersApi.php']);
+        self::assertStringContainsString('public function invoices(', $files['Api/BillingApi.php']);
+    }
+
+    #[Test]
+    public function aTagOfNeitherOperationLeavesTheOthersOut(): void
+    {
+        $files = self::generate(['shipping'], self::multiTagSpec());
+
+        self::assertSame(['Api/ShopApi.php', 'Api/ShippingApi.php'], self::paths($files));
+        self::assertStringContainsString('public function track(', $files['Api/ShippingApi.php']);
+    }
+
+    #[Test]
+    public function anUntaggedOperationIsStillSelectedAsDefaultOnly(): void
+    {
+        self::assertSame(['Api/ShopApi.php', 'Api/DefaultApi.php'], self::paths(self::generate(['default'], self::multiTagSpec())));
+    }
+
+    #[Test]
+    public function theSelectedOperationsFormAList(): void
+    {
+        $contract = (new SpecReader())->read(self::multiTagSpec());
+
+        $selected = (new TagSelection(['shipping']))->apply($contract);
+
+        self::assertCount(1, $selected->operations);
+        self::assertSame('track', $selected->operations[0]->operationId);
+    }
+
+    #[Test]
+    public function anUnknownTagListsEveryTagOfEveryOperation(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(1794700330);
+        $this->expectExceptionMessage('Unknown tag "cats". The spec has the tags: billing, default, orders, shipping.');
+
+        self::generate(['cats'], self::multiTagSpec());
+    }
+
+    #[Test]
+    public function withoutATagAnOperationWithSeveralTagsStaysInItsFirstInterface(): void
+    {
+        $files = self::generate([], self::multiTagSpec());
+
+        self::assertSame(['Api/ShopApi.php', 'Api/OrdersApi.php', 'Api/BillingApi.php', 'Api/ShippingApi.php', 'Api/DefaultApi.php'], self::paths($files));
+        self::assertStringContainsString('public function refund(', $files['Api/OrdersApi.php']);
     }
 
     #[Test]
@@ -169,13 +240,35 @@ final class TagSelectionTest extends TestCase
     }
 
     /**
-     * @param list<string> $tags
+     * @param list<string>              $tags
+     * @param array<string, mixed>|null $spec
      *
      * @return array<string, string>
      */
-    private static function generate(array $tags): array
+    private static function generate(array $tags, ?array $spec = null): array
     {
-        return (new OpenApiGenerator())->generate(self::spec(), 'Generated\\Shop', 'Shop', $tags);
+        return (new OpenApiGenerator())->generate($spec ?? self::spec(), 'Generated\\Shop', 'Shop', $tags);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function multiTagSpec(): array
+    {
+        $ok = ['204' => ['description' => 'ok']];
+
+        return [
+            'openapi' => '3.0.3',
+            'info' => ['title' => 'Shop', 'version' => '1'],
+            'servers' => [['url' => 'https://api.example.com']],
+            'paths' => [
+                '/orders' => ['get' => ['tags' => ['orders'], 'operationId' => 'listOrders', 'responses' => $ok]],
+                '/orders/refund' => ['post' => ['tags' => ['orders', 'billing'], 'operationId' => 'refund', 'responses' => $ok]],
+                '/invoices' => ['get' => ['tags' => ['billing'], 'operationId' => 'invoices', 'responses' => $ok]],
+                '/track' => ['get' => ['tags' => ['shipping'], 'operationId' => 'track', 'responses' => $ok]],
+                '/ping' => ['get' => ['operationId' => 'ping', 'responses' => $ok]],
+            ],
+        ];
     }
 
     /**
