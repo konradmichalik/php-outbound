@@ -31,12 +31,8 @@ final class CacheLockHandle
 
     /**
      * @param Closure(): void $release
-     * @param bool            $waited  True when another process held the lock first
      */
-    public function __construct(
-        private readonly Closure $release,
-        public readonly bool $waited = false,
-    ) {}
+    public function __construct(private readonly Closure $release) {}
 
     public function __destruct()
     {

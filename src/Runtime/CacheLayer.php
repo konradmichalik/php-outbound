@@ -130,8 +130,8 @@ final class CacheLayer
 
             return $this->served($execution, $entry, $this->staleLifetime($entry, $now), CacheOutcome::Stale, $startedAt);
         }
-        if (null !== $lock && $lock->waited) {
-            // Another process held the lock and has probably just stored a fresh entry.
+        if (null !== $lock) {
+            // Another process may have stored a fresh entry between the first read and the lock.
             $entry = $this->cache->get($key);
             $now = (int) $this->clock->now();
             if (null !== $entry && $entry->isFresh($now)) {

@@ -28,7 +28,7 @@ use function is_string;
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-final readonly class PlainJson implements ResponseFormat
+final readonly class PlainJson implements DocumentFormat
 {
     public function accept(): string
     {

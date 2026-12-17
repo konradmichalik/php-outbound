@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Metadata;
 
-use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
+use KonradMichalik\Outbound\Enum\{BodyEncoding, QueryStyle};
 
 /**
  * ParameterMetadata.
@@ -33,7 +33,7 @@ final readonly class ParameterMetadata
         public ParameterKind $kind,
         public string $wireName,
         public QueryStyle $style = QueryStyle::Form,
-        public BodyFormat $bodyFormat = BodyFormat::Json,
+        public BodyEncoding $bodyFormat = BodyEncoding::Json,
         public bool $sensitive = false,
         public bool $omitNull = false,
         public ?string $bodyContentType = null,

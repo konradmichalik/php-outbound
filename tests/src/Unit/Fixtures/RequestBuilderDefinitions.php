@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Fixtures\RequestBuilder;
 
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Attribute\{Body, Connection, Get, Header, Multipart, Path, Post, Query, Sensitive};
-use KonradMichalik\Outbound\Enum\{BodyFormat, QueryStyle};
+use KonradMichalik\Outbound\Enum\{BodyEncoding, QueryStyle};
 use KonradMichalik\Outbound\Value\Env;
 
 /**
@@ -67,7 +67,7 @@ interface BuilderApi
      * @param array<string, mixed> $credentials
      */
     #[Post('/login')]
-    public function login(#[Body(BodyFormat::Form)] array $credentials): string;
+    public function login(#[Body(BodyEncoding::Form)] array $credentials): string;
 
     /**
      * @param array<string, mixed> $fields
@@ -76,13 +76,13 @@ interface BuilderApi
     public function upload(#[Multipart] array $fields): string;
 
     #[Post('/archive')]
-    public function archive(#[Body(BodyFormat::Raw, 'application/zip')] string $bytes): string;
+    public function archive(#[Body(BodyEncoding::Raw, 'application/zip')] string $bytes): string;
 
     /**
      * @param array<string, mixed> $data
      */
     #[Post('/custom-form')]
-    public function customForm(#[Body(BodyFormat::Form, 'application/vnd.form')] array $data): string;
+    public function customForm(#[Body(BodyEncoding::Form, 'application/vnd.form')] array $data): string;
 
     /**
      * @param array<string, mixed> $data
@@ -94,10 +94,10 @@ interface BuilderApi
      * @param array<string, mixed> $data
      */
     #[Post('/form-keys')]
-    public function formKeys(#[Body(BodyFormat::Form, mapKeys: ['code_geo' => 'code-geo'])] array $data): string;
+    public function formKeys(#[Body(BodyEncoding::Form, mapKeys: ['code_geo' => 'code-geo'])] array $data): string;
 
     #[Post('/plain')]
-    public function plain(#[Body(BodyFormat::Raw)] mixed $bytes): string;
+    public function plain(#[Body(BodyEncoding::Raw)] mixed $bytes): string;
 
     /**
      * @param array<string, mixed> $data
