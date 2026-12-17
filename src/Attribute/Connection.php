@@ -43,26 +43,26 @@ final readonly class Connection
      * @param int|null                                  $maxResponseBytes    Overrides the global response size limit
      * @param bool                                      $verifyTls           Only effective in the Development context
      * @param array{remaining?: string, reset?: string} $rateLimitHeaders    Response headers announcing the remaining quota
-     * @param bool                                      $permissiveTypes     Allows `mixed` in mapped types, for responses handed on as raw arrays
+     * @param bool                                      $allowMixed          Allows `mixed` in mapped types, for responses handed on as raw arrays
      * @param bool                                      $allowHttp           Accepts a plain http base URI; the private network block stays on
      */
     public function __construct(
         public string|ValueSource $baseUri,
         public ?string $name = null,
         public array $headers = [],
-        public KeyCase $keyCase = KeyCase::None,
+        public KeyCase $responseKeyCase = KeyCase::None,
         public ResponseFormat $format = new PlainJson(),
         public array $allowedHosts = [],
         public bool $allowPrivateNetwork = false,
         public bool $sendLanguage = true,
         public string $dateFormat = DateTimeInterface::ATOM,
-        public bool $booleansAsStrings = true,
+        public bool $booleansAsDigits = false,
         public ?int $maxResponseBytes = null,
         public bool $verifyTls = true,
         public string $idempotencyHeader = 'Idempotency-Key',
         public bool $quoteIdempotencyKey = true,
         public array $rateLimitHeaders = ['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset'],
-        public bool $permissiveTypes = false,
+        public bool $allowMixed = false,
         public bool $allowHttp = false,
     ) {}
 
