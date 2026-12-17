@@ -189,8 +189,11 @@ final class SpecReaderTest extends TestCase
             '/a' => ['get' => ['tags' => ['orders', 'billing'], 'responses' => []]],
             '/b' => ['get' => ['tags' => [], 'responses' => []]],
             '/c' => ['get' => ['responses' => []]],
+            '/d' => ['get' => ['tags' => [5, 'orders', null, 'billing'], 'responses' => []]],
         ]]);
 
+        self::assertSame(['orders', 'billing'], $contract->operations[3]->tags);
+        self::assertSame('orders', $contract->operations[3]->tag);
         self::assertSame('orders', $contract->operations[0]->tag);
         self::assertSame(['orders', 'billing'], $contract->operations[0]->tags);
         self::assertSame(['default'], $contract->operations[1]->tags);

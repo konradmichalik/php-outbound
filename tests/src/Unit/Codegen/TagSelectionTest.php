@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 
 use InvalidArgumentException;
-use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Codegen\{OpenApiGenerator, TagSelection};
+use KonradMichalik\Outbound\Spec\SpecReader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -120,6 +121,17 @@ final class TagSelectionTest extends TestCase
     public function anUntaggedOperationIsStillSelectedAsDefaultOnly(): void
     {
         self::assertSame(['Api/ShopApi.php', 'Api/DefaultApi.php'], self::paths(self::generate(['default'], self::multiTagSpec())));
+    }
+
+    #[Test]
+    public function theSelectedOperationsFormAList(): void
+    {
+        $contract = (new SpecReader())->read(self::multiTagSpec());
+
+        $selected = (new TagSelection(['shipping']))->apply($contract);
+
+        self::assertCount(1, $selected->operations);
+        self::assertSame('track', $selected->operations[0]->operationId);
     }
 
     #[Test]

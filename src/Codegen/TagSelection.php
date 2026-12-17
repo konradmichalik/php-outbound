@@ -59,7 +59,7 @@ final readonly class TagSelection
         if ([] === $this->tags) {
             return $contract;
         }
-        $available = array_values(array_unique(array_merge(...array_map(static fn (SpecOperation $operation): array => $operation->tags, $contract->operations))));
+        $available = array_unique(array_merge(...array_map(static fn (SpecOperation $operation): array => $operation->tags, $contract->operations)));
         foreach ($this->tags as $tag) {
             if (!in_array($tag, $available, true)) {
                 sort($available);
