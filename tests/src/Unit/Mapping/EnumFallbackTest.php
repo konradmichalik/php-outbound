@@ -98,7 +98,7 @@ final class EnumFallbackTest extends TestCase
     #[Test]
     public function aKeyConvertedToCamelCaseIsReplacedAtItsConvertedPath(): void
     {
-        $order = $this->map(Order::class, ['status' => 'open', 'priority' => 1, 'next_status' => 'later'], new Connection('https://x', keyCase: KeyCase::Camel));
+        $order = $this->map(Order::class, ['status' => 'open', 'priority' => 1, 'next_status' => 'later'], new Connection('https://x', responseKeyCase: KeyCase::Camel));
 
         self::assertInstanceOf(Order::class, $order);
         self::assertSame(Status::Unknown, $order->nextStatus);
