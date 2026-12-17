@@ -21,10 +21,14 @@ use KonradMichalik\Outbound\Tests\Support\LoadsGeneratedCode;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function array_filter;
+use function array_keys;
 use function array_map;
+use function array_values;
 use function bin2hex;
 use function preg_match_all;
 use function random_bytes;
+use function str_starts_with;
 
 /**
  * ReadOnlyWriteOnlyTest.
@@ -243,15 +247,112 @@ final class ReadOnlyWriteOnlyTest extends TestCase
     }
 
     #[Test]
-    public function aVariantOfADiscriminatedUnionIsNotSplit(): void
+    public function theVariantsOfADiscriminatedUnionAreSplitPerDirection(): void
     {
-        $cat = ['type' => 'object', 'properties' => ['kind' => ['type' => 'string'], 'id' => ['type' => 'integer', 'readOnly' => true]]];
-        $schemas = ['Animal' => ['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['$ref' => '#/components/schemas/Dog']], 'discriminator' => ['propertyName' => 'kind']], 'Cat' => $cat, 'Dog' => $cat];
+        $files = self::generate(self::animals(), self::both('Animal'));
+
+        self::assertStringContainsString('interface AnimalInput {}', $files['Dto/AnimalInput.php']);
+        self::assertStringContainsString('AnimalInput $animal', $files['Api/PetsApi.php']);
+        self::assertStringContainsString('): Animal;', $files['Api/PetsApi.php']);
+        self::assertStringContainsString("#[Discriminator(Animal::class, [AnimalResolver::class, 'resolve'])]", $files['Api/PetsApi.php']);
+        self::assertStringContainsString('final readonly class Cat implements Animal', $files['Dto/Cat.php']);
+        self::assertStringContainsString('$id', $files['Dto/Cat.php']);
+        self::assertStringContainsString('final readonly class CatInput implements AnimalInput', $files['Dto/CatInput.php']);
+        self::assertStringContainsString('$kind', $files['Dto/CatInput.php']);
+        self::assertStringNotContainsString('$id', $files['Dto/CatInput.php']);
+        self::assertStringContainsString('Cat::class', $files['Dto/AnimalResolver.php']);
+        self::assertStringNotContainsString('CatInput', $files['Dto/AnimalResolver.php']);
+    }
+
+    #[Test]
+    public function aVariantWithoutFlaggedPropertiesIsSharedByBothDirections(): void
+    {
+        $files = self::generate(self::animals(), self::both('Animal'));
+
+        self::assertArrayNotHasKey('Dto/DogInput.php', $files);
+        self::assertStringContainsString('final readonly class Dog implements Animal, AnimalInput', $files['Dto/Dog.php']);
+        self::assertStringContainsString('Dog::class', $files['Dto/AnimalResolver.php']);
+    }
+
+    #[Test]
+    public function aSchemaThatRefersToTheUnionIsSplitAndRefersToTheRequestInterface(): void
+    {
+        $order = ['type' => 'object', 'properties' => ['animal' => ['$ref' => '#/components/schemas/Animal']]];
+        $files = self::generate(self::animals() + ['Order' => $order], self::both('Order'));
+
+        self::assertStringContainsString('?AnimalInput $animal', $files['Dto/OrderInput.php']);
+        self::assertStringContainsString('?Animal $animal', $files['Dto/Order.php']);
+    }
+
+    #[Test]
+    public function aUnionThatIsOnlySentKeepsOneDtoPerVariantWithoutReadOnlyProperties(): void
+    {
+        $files = self::generate(self::animals(), ['/pets' => ['post' => self::operation('savePet', request: 'Animal')]]);
+
+        self::assertArrayNotHasKey('Dto/AnimalInput.php', $files);
+        self::assertArrayNotHasKey('Dto/CatInput.php', $files);
+        self::assertStringNotContainsString('$id', $files['Dto/Cat.php']);
+        self::assertStringContainsString('Animal $animal', $files['Api/PetsApi.php']);
+    }
+
+    #[Test]
+    public function aUnionWithoutFlaggedPropertiesIsNotSplit(): void
+    {
+        $plain = ['type' => 'object', 'properties' => ['kind' => ['type' => 'string'], 'id' => ['type' => 'integer']]];
+        $schemas = ['Animal' => self::animals()['Animal'], 'Cat' => $plain, 'Dog' => $plain];
         $files = self::generate($schemas, self::both('Animal'));
 
-        self::assertArrayNotHasKey('Dto/CatInput.php', $files);
-        self::assertArrayNotHasKey('Dto/DogInput.php', $files);
-        self::assertStringContainsString('$id', $files['Dto/Cat.php']);
+        self::assertSame(['Dto/Animal.php', 'Dto/AnimalResolver.php', 'Dto/Cat.php', 'Dto/Dog.php'], array_values(array_filter(array_keys($files), static fn (string $path): bool => str_starts_with($path, 'Dto/'))));
+        self::assertStringContainsString("final readonly class Cat implements Animal\n", $files['Dto/Cat.php']);
+        self::assertStringContainsString('Animal $animal', $files['Api/PetsApi.php']);
+    }
+
+    #[Test]
+    public function aBaseThatIsOnlyMergedThroughAllOfGetsNoInputDto(): void
+    {
+        $base = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer', 'readOnly' => true]]];
+        $pet = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]]];
+        $files = self::generate(['Base' => $base, 'Pet' => $pet], self::both('Pet'));
+
+        self::assertArrayNotHasKey('Dto/BaseInput.php', $files);
+        self::assertArrayHasKey('Dto/PetInput.php', $files);
+    }
+
+    #[Test]
+    public function aBaseThatIsAlsoUsedOnItsOwnKeepsItsInputDto(): void
+    {
+        $base = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer', 'readOnly' => true]]];
+        $pet = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]]];
+        $paths = self::both('Pet') + ['/bases' => ['post' => self::operation('saveBase', request: 'Base', response: 'Base')]];
+        $files = self::generate(['Base' => $base, 'Pet' => $pet], $paths);
+
+        self::assertArrayHasKey('Dto/BaseInput.php', $files);
+    }
+
+    #[Test]
+    public function aBaseMergedIntoAReceivedSchemaAndSentOnItsOwnLeavesOutItsReadOnlyProperties(): void
+    {
+        $base = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer', 'readOnly' => true], 'x' => ['type' => 'string']]];
+        $pet = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]]];
+        $paths = ['/pets' => ['get' => self::operation('getPet', response: 'Pet')], '/bases' => ['post' => self::operation('saveBase', request: 'Base')]];
+        $files = self::generate(['Base' => $base, 'Pet' => $pet], $paths);
+
+        self::assertArrayNotHasKey('Dto/BaseInput.php', $files);
+        self::assertStringNotContainsString('$id', $files['Dto/Base.php']);
+        self::assertStringContainsString('$id', $files['Dto/Pet.php']);
+    }
+
+    #[Test]
+    public function aMergedBaseStillSplitsTheSchemasItsPropertiesRefer(): void
+    {
+        $owner = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer', 'readOnly' => true]]];
+        $base = ['type' => 'object', 'properties' => ['owner' => ['$ref' => '#/components/schemas/Owner']]];
+        $pet = ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]]];
+        $files = self::generate(['Owner' => $owner, 'Base' => $base, 'Pet' => $pet], self::both('Pet'));
+
+        self::assertArrayNotHasKey('Dto/BaseInput.php', $files);
+        self::assertStringContainsString('OwnerInput $owner', $files['Dto/PetInput.php']);
+        self::assertStringContainsString('Owner $owner', $files['Dto/Pet.php']);
     }
 
     #[Test]
@@ -263,8 +364,8 @@ final class ReadOnlyWriteOnlyTest extends TestCase
             'openapi' => '3.0.3',
             'info' => ['title' => 'Things', 'version' => '1'],
             'servers' => [['url' => 'https://things.example.com']],
-            'paths' => self::both('Order') + ['/pets' => ['post' => self::operation('savePet', request: 'Pet', response: 'Pet')]],
-            'components' => ['schemas' => ['Pet' => self::PET, 'Order' => $order]],
+            'paths' => self::both('Order') + ['/pets' => ['post' => self::operation('savePet', request: 'Pet', response: 'Pet')], '/animals' => ['post' => self::operation('saveAnimal', request: 'Animal', response: 'Animal')]],
+            'components' => ['schemas' => ['Pet' => self::PET, 'Order' => $order] + self::animals()],
         ];
         self::load((new OpenApiGenerator())->generate($spec, $namespace, 'Things'), $namespace);
         /** @var class-string $api */
@@ -273,6 +374,20 @@ final class ReadOnlyWriteOnlyTest extends TestCase
         $findings = (new ContractComparator())->compare((new ClientReader())->read(Registry::build([$api]), 'things'), (new SpecReader())->read($spec));
 
         self::assertSame([], array_map(static fn (Finding $finding): string => $finding->code.': '.$finding->message, $findings));
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private static function animals(): array
+    {
+        $properties = ['kind' => ['type' => 'string']];
+
+        return [
+            'Animal' => ['oneOf' => [['$ref' => '#/components/schemas/Cat'], ['$ref' => '#/components/schemas/Dog']], 'discriminator' => ['propertyName' => 'kind']],
+            'Cat' => ['type' => 'object', 'properties' => $properties + ['id' => ['type' => 'integer', 'readOnly' => true]]],
+            'Dog' => ['type' => 'object', 'properties' => $properties + ['name' => ['type' => 'string']]],
+        ];
     }
 
     /**

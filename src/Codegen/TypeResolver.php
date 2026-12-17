@@ -76,6 +76,9 @@ final class TypeResolver
 
     private SchemaDirections $directions;
 
+    /** @var array<string, list<string>> the interfaces for requests that a class implements by class name */
+    private array $inputImplements = [];
+
     /**
      * @param array<string, array{property: string, variants: array<string, string>}> $unions     the discriminated unions by component name
      * @param array<string, list<string>>                                             $implements the interfaces a variant implements by component name
@@ -95,8 +98,12 @@ final class TypeResolver
     {
         $this->reserved = $this->componentClasses();
         $this->inline = [];
-        $this->directions = new SchemaDirections($this->contract, fn (string $name, array $schema): ?bool => isset($this->unions[$name]) || isset($this->implements[Names::className($name)]) ? null : $this->isAlias($schema));
+        $this->directions = new SchemaDirections($this->contract, $this->isAlias(...), $this->unions);
         $this->reserved = [...$this->reserved, ...$this->directions->nameInputs($this->reserved)];
+        foreach ($this->directions->unionInterfaces() as $interface) {
+            $this->files->put('Dto/'.$interface.'.php', ClassFile::contract($this->namespace.'\\Dto', $interface));
+        }
+        $this->inputImplements = $this->directions->requestInterfaces();
         foreach ($this->contract->schemas as $name => $schema) {
             if (!isset($this->unions[$name]) && !$this->isAlias($schema)) {
                 $this->component((string) $name, $schema);
@@ -500,7 +507,7 @@ final class TypeResolver
             array_pop($this->originPath);
             $properties[] = ['name' => $names[(string) $name], 'type' => $type, 'doc' => $doc, 'optional' => !in_array($name, $required, true), 'description' => self::description($property)];
         }
-        $this->files->put('Dto/'.$class.'.php', ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: $this->implements[$class] ?? [], origin: $origin));
+        $this->files->put('Dto/'.$class.'.php', ClassFile::dto($this->namespace.'\\Dto', $class, $properties, self::description($schema), implements: [...($this->implements[$class] ?? []), ...($this->inputImplements[$class] ?? [])], origin: $origin));
         [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
     }
 }

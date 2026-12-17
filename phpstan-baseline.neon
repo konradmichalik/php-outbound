@@ -25,7 +25,7 @@ parameters:
 			path: src/Codegen/InterfaceWriter.php
 
 		-
-			message: '#^Class cognitive complexity is 73, keep it under 40$#'
+			message: '#^Class cognitive complexity is 71, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/TypeResolver.php
