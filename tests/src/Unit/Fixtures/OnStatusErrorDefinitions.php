@@ -85,3 +85,27 @@ interface OnStatusSuccessErrorApi
     #[OnStatus(200, error: ErrorShape::class)]
     public function a(): string;
 }
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(baseUri: 'https://on-status.example.com')]
+interface DuplicateOnStatusApi
+{
+    #[Get('/a')]
+    #[OnStatus(404, returns: null)]
+    #[OnStatus(404, returns: 'none')]
+    public function a(): ?string;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(baseUri: 'https://on-status.example.com')]
+interface DuplicateOnStatusMixedApi
+{
+    #[Get('/a')]
+    #[OnStatus(409, returns: null)]
+    #[OnStatus(409, error: ErrorShape::class)]
+    public function a(): ?string;
+}

@@ -23,7 +23,8 @@ use function sprintf;
  * PaginateValidator.
  *
  * Rejects a #[Paginate] that would not fail but misbehave: a size of 0 never
- * advances, a parameter name the style ignores is a silent mistake.
+ * advances, a parameter the style ignores is a silent mistake. A value equal to the
+ * attribute default cannot be told from an omitted one and passes.
  *
  * @internal
  *
@@ -49,6 +50,24 @@ final class PaginateValidator
         }
         if (PaginationStyle::Offset === $paginate->style && ('page' !== $paginate->pageParam || 'size' !== $paginate->sizeParam)) {
             throw new InvalidDefinition(sprintf('%s: #[Paginate] with the Offset style takes offsetParam and limitParam, not pageParam and sizeParam.', $key), 1794700271);
+        }
+        if (PaginationStyle::Page !== $paginate->style) {
+            self::reject($key, $paginate->style, 'Page', ['pageParam' => 'page' !== $paginate->pageParam, 'firstPage' => 1 !== $paginate->firstPage], 1794700360);
+        }
+        if (PaginationStyle::Cursor !== $paginate->style) {
+            self::reject($key, $paginate->style, 'Cursor', ['cursorParam' => 'cursor' !== $paginate->cursorParam, 'cursorPath' => null !== $paginate->cursorPath], 1794700361);
+        }
+    }
+
+    /**
+     * @param array<string, bool> $changed parameter name => differs from the attribute default
+     */
+    private static function reject(string $key, PaginationStyle $style, string $owner, array $changed, int $code): void
+    {
+        foreach ($changed as $name => $isSet) {
+            if ($isSet) {
+                throw new InvalidDefinition(sprintf('%s: #[Paginate] %s belongs to the %s style, the %s style ignores it.', $key, $name, $owner, $style->name), $code);
+            }
         }
     }
 }

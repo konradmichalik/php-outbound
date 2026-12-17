@@ -131,16 +131,16 @@ public function all(): iterable;
 | `style` | `PaginationStyle` | `PaginationStyle::Page` | `Page`: page number and size. `Offset`: `offsetParam` carries the offset (from 0) and `limitParam` the limit. `Cursor`: cursor from the body. `LinkHeader`: `rel="next"` from the `Link` header. `Format`: next link of the response format |
 | `size` | `int` | `50` | Items per page. At least 1 |
 | `maxPages` | `int` | `20` | Upper bound of requests. At least 1 |
-| `pageParam` | `string` | `'page'` | Query parameter of the page, for `Page`. Fails the build with `Offset` |
+| `pageParam` | `string` | `'page'` | Query parameter of the page, only for `Page`. Fails the build with any other style |
 | `sizeParam` | `string` | `'size'` | Query parameter of the page size for `Page`, `Cursor`, `LinkHeader` and `Format`. Fails the build with `Offset` |
 | `offsetParam` | `string` | `'offset'` | Query parameter of the offset, only for `Offset` |
 | `limitParam` | `string` | `'limit'` | Query parameter of the limit, only for `Offset` |
-| `firstPage` | `int` | `1` | Number of the first page, only for `Page` |
+| `firstPage` | `int` | `1` | Number of the first page, only for `Page`. Fails the build with any other style |
 | `itemsPath` | `?string` | `null` | Dot path of the items, relative to the payload after `unwrap`; `null` uses the format's collection |
-| `cursorPath` | `?string` | `null` | Dot path of the next cursor, relative to the full response document. Required for `Cursor` |
-| `cursorParam` | `string` | `'cursor'` | Query parameter of the cursor |
+| `cursorPath` | `?string` | `null` | Dot path of the next cursor, relative to the full response document. Required for `Cursor`, fails the build with any other style |
+| `cursorParam` | `string` | `'cursor'` | Query parameter of the cursor, only for `Cursor`. Fails the build with any other style |
 
-`#[Paginate]` and an `iterable` return type belong together; one without the other fails the build. So does `offsetParam` or `limitParam` on another style than `Offset`, and `pageParam` or `sizeParam` on `Offset`.
+`#[Paginate]` and an `iterable` return type belong together; one without the other fails the build. So does a parameter the style does not read: `offsetParam` or `limitParam` on another style than `Offset`, `pageParam` or `sizeParam` on `Offset`, `pageParam` or `firstPage` on another style than `Page`, and `cursorParam` or `cursorPath` on another style than `Cursor`. The check compares the value with the default of the attribute, so a value that equals the default (`firstPage: 1` on `Cursor`) is not told from an omitted one and passes.
 
 See also: [Pagination](../../usage/features.md#pagination)
 
