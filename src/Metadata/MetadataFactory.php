@@ -218,13 +218,28 @@ final readonly class MetadataFactory
             cache: $cache,
             mapKeys: Attributes::first($method, MapKeys::class),
             paginate: $paginate,
-            onStatus: array_map(static fn (ReflectionAttribute $attribute): OnStatus => $attribute->newInstance(), $method->getAttributes(OnStatus::class)),
+            onStatus: $this->onStatus($method, $key),
             healthCheck: $healthCheck,
             origins: $origins,
             invalidates: $invalidates,
             discriminators: $this->discriminators($method, $key),
             auth: $this->auth($method, $key, $connection),
         );
+    }
+
+    /**
+     * @return list<OnStatus>
+     */
+    private function onStatus(ReflectionMethod $method, string $key): array
+    {
+        $onStatus = [];
+        foreach ($method->getAttributes(OnStatus::class) as $attribute) {
+            $instance = $attribute->newInstance();
+            ValueValidator::onStatus($key, $instance, $attribute->getArguments());
+            $onStatus[] = $instance;
+        }
+
+        return $onStatus;
     }
 
     private function auth(ReflectionMethod $method, string $key, ConnectionMetadata $connection): ?Authentication

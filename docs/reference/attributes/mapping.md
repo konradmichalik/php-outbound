@@ -6,18 +6,35 @@ How a response becomes the return value.
 
 ## `#[OnStatus]`
 
-Turns a status code into a return value instead of an exception. Allowed on: method, repeatable.
+Turns a status code into a return value instead of an exception, or puts the body of the error on the exception. Allowed on: method, repeatable.
 
 ```php
 #[Get('/{id}')]
 #[OnStatus(404, returns: null)]
 public function find(int $id): ?ContactDto;
+
+#[Post('/payments')]
+#[OnStatus(409, error: InsufficientFundsDto::class)]
+public function pay(PaymentDto $payment): ReceiptDto;
 ```
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `status` | `int` | required | HTTP status code |
 | `returns` | `mixed` | `null` | Value returned for that status |
+| `error` | `?class-string` | `null` | DTO the error body is mapped onto. The usual exception is thrown and carries it in `$exception->error`. Fails the build together with `returns`, with a status below 300 and when the class cannot be instantiated |
+
+With `error`, the exception stays the one of the status (`ApiConflict` for 409, `ApiValidationFailed` for 400 and 422, and so on), so the existing exceptions remain the ones to catch:
+
+```php
+try {
+    $payments->pay($payment);
+} catch (ApiConflict $exception) {
+    $balance = $exception->error?->balance;
+}
+```
+
+Only the exact status is mapped, there are no ranges such as `4XX`, and other errors cost nothing. A body that is no JSON object or does not fit the DTO leaves `error` at `null`; the exception is thrown as without `error`. The body stays out of the message and the log. `outbound:spec:generate` writes `error:` for every documented 4xx and 5xx response with an object schema. Property names of the DTO have to equal the keys of the body (after the connection's key case), so a schema with keys that would need `#[MapKeys]` gets no `error:`.
 
 See also: [Return types](../../usage/endpoints.md#return-types)
 

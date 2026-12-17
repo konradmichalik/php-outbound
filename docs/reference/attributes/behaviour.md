@@ -143,3 +143,7 @@ public function all(): iterable;
 `#[Paginate]` and an `iterable` return type belong together; one without the other fails the build. So does `offsetParam` or `limitParam` on another style than `Offset`, and `pageParam` or `sizeParam` on `Offset`.
 
 See also: [Pagination](../../usage/features.md#pagination)
+
+## Error bodies
+
+An error status throws an exception of the hierarchy under `ApiException`. To read the body of a documented error, declare `#[OnStatus(409, error: InsufficientFundsDto::class)]`: the body is mapped onto the DTO and put on the exception as `$exception->error`, after retries and the circuit breaker have run as before. See [`#[OnStatus]`](mapping.md#onstatus).

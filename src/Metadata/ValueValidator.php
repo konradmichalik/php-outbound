@@ -16,14 +16,17 @@ namespace KonradMichalik\Outbound\Metadata;
 use DateInterval;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Attribute\Auth\{Authentication, OAuth2ClientCredentials, TokenLogin};
-use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, Paginate, RateLimit, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Cache, CircuitBreaker, Connection, OnStatus, Paginate, RateLimit, Retry, Timeout};
 use KonradMichalik\Outbound\Auth\TokenProvider;
 use KonradMichalik\Outbound\Exception\InvalidDefinition;
 use KonradMichalik\Outbound\Value\Setting;
+use ReflectionClass;
 use Throwable;
 
 use function array_filter;
+use function array_key_exists;
 use function array_keys;
+use function class_exists;
 use function is_int;
 use function is_string;
 use function sprintf;
@@ -40,6 +43,25 @@ use function sprintf;
  */
 final class ValueValidator
 {
+    /**
+     * @param array<int|string, mixed> $arguments the arguments as written, to tell `returns: null` from none
+     */
+    public static function onStatus(string $key, OnStatus $onStatus, array $arguments): void
+    {
+        if (null === $onStatus->error) {
+            return;
+        }
+        if (array_key_exists('returns', $arguments) || array_key_exists(1, $arguments)) {
+            throw new InvalidDefinition(sprintf('%s: #[OnStatus(%d)] declares both returns and error, but a status either returns a value or throws with the mapped body.', $key, $onStatus->status), 1794700340);
+        }
+        if (!class_exists($onStatus->error) || !(new ReflectionClass($onStatus->error))->isInstantiable()) {
+            throw new InvalidDefinition(sprintf('%s: #[OnStatus(%d)] error type %s is not an instantiable class.', $key, $onStatus->status, $onStatus->error), 1794700341);
+        }
+        if ($onStatus->status < 300) {
+            throw new InvalidDefinition(sprintf('%s: #[OnStatus(%d)] declares error, but only a status from 300 on throws.', $key, $onStatus->status), 1794700342);
+        }
+    }
+
     public static function authentication(string $name, ?Authentication $authentication, Connection $definition): void
     {
         if ($authentication instanceof OAuth2ClientCredentials && $authentication->tokenUrl instanceof Setting && [] === $definition->allowedHosts) {

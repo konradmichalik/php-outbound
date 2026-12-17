@@ -19,7 +19,10 @@ use Attribute;
  * OnStatus.
  *
  * Turns a status code into a return value instead of an exception, e.g.
- * #[OnStatus(404, returns: null)] on a nullable return type.
+ * #[OnStatus(404, returns: null)] on a nullable return type. With `error` the
+ * exception stays and carries the body mapped onto the DTO in `$exception->error`,
+ * e.g. #[OnStatus(409, error: InsufficientFundsDto::class)]. `returns` and `error`
+ * exclude each other.
  *
  * @api
  *
@@ -31,5 +34,7 @@ final readonly class OnStatus
     public function __construct(
         public int $status,
         public mixed $returns = null,
+        /** @var class-string|null */
+        public ?string $error = null,
     ) {}
 }

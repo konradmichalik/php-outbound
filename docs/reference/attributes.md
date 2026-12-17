@@ -16,7 +16,7 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[Header]`](attributes/parameters.md#header) | parameter | Send as request header |
 | [`#[Multipart]`](attributes/parameters.md#multipart) | parameter | Send as multipart/form-data body |
 | [`#[Sensitive]`](attributes/parameters.md#sensitive) | parameter | Redact in logs and debug output |
-| [`#[OnStatus]`](attributes/mapping.md#onstatus) | method | Turn a status code into a return value |
+| [`#[OnStatus]`](attributes/mapping.md#onstatus) | method | Turn a status code into a return value, or map the error body onto a DTO |
 | [`#[MapKeys]`](attributes/mapping.md#mapkeys) | method | Map response keys onto DTO properties |
 | [`#[Discriminator]`](attributes/mapping.md#discriminator) | method | Pick the class of an interface from the response |
 | [`#[Fallback]`](attributes/mapping.md#fallback) | enum case | Map an unknown enum value to this case |

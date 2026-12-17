@@ -25,6 +25,8 @@ use Psr\Log\LoggerInterface;
 use function feof;
 use function fread;
 use function in_array;
+use function is_array;
+use function is_object;
 use function is_resource;
 use function json_decode;
 use function method_exists;
@@ -63,7 +65,7 @@ final readonly class ResultMapper
         $endpoint = $execution->endpoint;
         if (!$result->isSuccessful()) {
             foreach ($endpoint->onStatus as $onStatus) {
-                if ($onStatus->status === $result->status) {
+                if ($onStatus->status === $result->status && null === $onStatus->error) {
                     return $onStatus->returns;
                 }
             }
@@ -140,6 +142,7 @@ final readonly class ResultMapper
         } catch (JsonException) {
         }
         $error = $execution->connection->definition->format->error($status, $document) ?? new ErrorDocument();
+        $body = $this->errorBody($document, $status, $execution);
         $requestId = $result->header('x-request-id') ?? $result->header('request-id') ?? $result->header('x-correlation-id');
         $message = sprintf('%s answered %d%s', $key, $status, null !== $error->title ? ': '.self::excerpt($error->title) : '');
         if (null !== $error->detail) {
@@ -149,15 +152,42 @@ final readonly class ResultMapper
         $this->logger->debug('{endpoint} answered {status} with {bytes} bytes of {type}.', ['endpoint' => $key, 'status' => $status, 'bytes' => strlen($result->body), 'type' => $result->header('content-type') ?? 'no content type']);
 
         return match (true) {
-            in_array($status, [400, 422], true) => new ApiValidationFailed($message, 1794700141, $key, $status, $requestId, $error->fieldErrors),
-            in_array($status, [401, 403], true) => new ApiUnauthorized($message, 1794700142, $key, $status, $requestId),
-            404 === $status, 410 === $status => new ApiNotFound($message, 1794700143, $key, $status, $requestId),
-            in_array($status, [409, 412], true) => new ApiConflict($message, 1794700144, $key, $status, $requestId),
-            429 === $status => new ApiRateLimited($message, 1794700145, $key, $status, $requestId, self::retryAfter($result)),
-            $status >= 500 => new ApiUnavailable($message, 1794700146, $key, $status, $requestId),
-            $status >= 300 && $status < 400 => new ApiRedirected(sprintf('%s answered %d, but redirects are not followed%s.', $key, $status, null !== $result->header('location') ? '; it points to '.Redactor::url($result->header('location')) : ''), 1794700148, $key, $status, $requestId),
-            default => new ApiValidationFailed($message, 1794700147, $key, $status, $requestId, $error->fieldErrors),
+            in_array($status, [400, 422], true) => new ApiValidationFailed($message, 1794700141, $key, $status, $requestId, $error->fieldErrors, error: $body),
+            in_array($status, [401, 403], true) => new ApiUnauthorized($message, 1794700142, $key, $status, $requestId, error: $body),
+            404 === $status, 410 === $status => new ApiNotFound($message, 1794700143, $key, $status, $requestId, error: $body),
+            in_array($status, [409, 412], true) => new ApiConflict($message, 1794700144, $key, $status, $requestId, error: $body),
+            429 === $status => new ApiRateLimited($message, 1794700145, $key, $status, $requestId, self::retryAfter($result), error: $body),
+            $status >= 500 => new ApiUnavailable($message, 1794700146, $key, $status, $requestId, error: $body),
+            $status >= 300 && $status < 400 => new ApiRedirected(sprintf('%s answered %d, but redirects are not followed%s.', $key, $status, null !== $result->header('location') ? '; it points to '.Redactor::url($result->header('location')) : ''), 1794700148, $key, $status, $requestId, error: $body),
+            default => new ApiValidationFailed($message, 1794700147, $key, $status, $requestId, $error->fieldErrors, error: $body),
         };
+    }
+
+    /**
+     * Maps the body onto the DTO declared with #[OnStatus(status, error: Dto::class)]. A body that
+     * does not map leaves null, so the exception of the status is thrown as it would be without it.
+     */
+    private function errorBody(mixed $document, int $status, Execution $execution): ?object
+    {
+        $endpoint = $execution->endpoint;
+        foreach ($endpoint->onStatus as $onStatus) {
+            if ($onStatus->status !== $status || null === $onStatus->error) {
+                continue;
+            }
+            if (!is_array($document)) {
+                return null;
+            }
+
+            try {
+                $mapped = $this->mapper->map($onStatus->error, $document, $execution->connection, null, $endpoint->key, $endpoint->discriminators);
+            } catch (ApiMappingFailed) {
+                return null;
+            }
+
+            return is_object($mapped) ? $mapped : null;
+        }
+
+        return null;
     }
 
     /**

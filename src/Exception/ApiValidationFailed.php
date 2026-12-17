@@ -38,7 +38,8 @@ final class ApiValidationFailed extends ApiException
         ?string $requestId = null,
         public readonly array $fieldErrors = [],
         ?Throwable $previous = null,
+        ?object $error = null,
     ) {
-        parent::__construct($message, $code, $endpoint, $status, $requestId, $previous);
+        parent::__construct($message, $code, $endpoint, $status, $requestId, $previous, $error);
     }
 }
