@@ -7,7 +7,7 @@ Add timeouts, retries, caching, limits, pagination, formats and parallel calls t
 Unless an example declares its own connection, the examples extend this one and use these imports:
 
 ```php
-use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidatesCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidateCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Cache\CacheTags;
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Format\JsonApi;
@@ -36,17 +36,17 @@ interface ContactsApi extends CrmApi
 
 - Each attempt may take 3 s in web requests and 30 s in CLI; `#[Timeout]` overrides it. All calls of one web request share a budget of 8 s
 - `#[Retry]` backs off exponentially with jitter. A `Retry-After` above 1 s (web) or 60 s (CLI) gives up instead of blocking the page
-- A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `force: true` on `#[Retry]`, so a timeout never creates a contact twice
+- A POST is only retried with `idempotencyKey: true`, `idempotent: true` on the verb or `allowNonIdempotent: true` on `#[Retry]`, so a timeout never creates a contact twice
 
 ## Caching
 
 ```php
 #[Get('/{id}')]
-#[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+#[Cache(ttl: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
 public function find(int $id): ContactDto;
 
 #[Put('/{id}')]
-#[InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
+#[InvalidateCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
 public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 
@@ -100,7 +100,7 @@ interface ShopApi {}
 - `PlainJson` (default) reads RFC 9457 problem details
 - `JsonApi` flattens resources and resolves `included` up to `includeDepth`
 - `Hydra` reads API Platform responses with and without the `hydra:` prefix
-- Custom formats implement `ResponseFormat`
+- Custom formats implement `DocumentFormat`
 
 ## Deferred calls
 

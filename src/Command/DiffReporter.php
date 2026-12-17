@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Command;
 
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use SebastianBergmann\Diff\Differ;
 use SebastianBergmann\Diff\Output\StrictUnifiedDiffOutputBuilder;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
 
+use function class_exists;
 use function file_get_contents;
 use function is_file;
 use function rtrim;
@@ -37,10 +39,16 @@ use function substr_count;
 final class DiffReporter
 {
     /**
-     * @param array<string, string> $files the code by its path below the directory
+     * @param array<string, string> $files           the code by its path below the directory
+     * @param bool|null             $differInstalled `null` looks for sebastian/diff, a value stands in for it in tests
+     *
+     * @throws MissingPackage when sebastian/diff is not installed
      */
-    public static function report(array $files, string $directory, OutputInterface $output): int
+    public static function report(array $files, string $directory, OutputInterface $output, ?bool $differInstalled = null): int
     {
+        if (!($differInstalled ?? class_exists(Differ::class))) {
+            throw new MissingPackage('--diff needs sebastian/diff. Run "composer require sebastian/diff" or leave --diff out.', 1794700291);
+        }
         if ('' === $directory) {
             $output->writeln('<error>--output is required.</error>');
 

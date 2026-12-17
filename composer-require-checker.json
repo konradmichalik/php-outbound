@@ -3,8 +3,11 @@
 		"PHPUnit\\Framework\\Assert",
 		"PHPUnit\\Framework\\Attributes\\After",
 		"posix_geteuid",
+		"SebastianBergmann\\Diff\\Differ",
+		"SebastianBergmann\\Diff\\Output\\StrictUnifiedDiffOutputBuilder",
 		"Symfony\\Component\\DependencyInjection\\Compiler\\CompilerPassInterface",
 		"Symfony\\Component\\DependencyInjection\\ContainerBuilder",
-		"Symfony\\Component\\DependencyInjection\\Reference"
+		"Symfony\\Component\\DependencyInjection\\Reference",
+		"Symfony\\Component\\Yaml\\Yaml"
 	]
 }

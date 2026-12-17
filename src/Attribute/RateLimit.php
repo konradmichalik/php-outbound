@@ -19,7 +19,8 @@ use Attribute;
  * RateLimit.
  *
  * Outgoing limit for the whole connection, shared by all its resources. In a web
- * request an exhausted limit fails immediately; in CLI the call waits.
+ * request an exhausted limit fails immediately; in CLI the call waits. The
+ * count lives in the StateStore, so processes sharing one store share the limit.
  *
  * @api
  *

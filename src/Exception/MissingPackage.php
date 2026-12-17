@@ -11,18 +11,19 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Outbound\Enum;
+namespace KonradMichalik\Outbound\Exception;
+
+use InvalidArgumentException;
 
 /**
- * BodyFormat.
+ * MissingPackage.
+ *
+ * A tool needs a package that is only suggested, such as symfony/yaml for YAML
+ * specs or sebastian/diff for `outbound:generate --diff`. The message names the
+ * Composer command that installs it.
  *
  * @api
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
-enum BodyFormat: string
-{
-    case Json = 'json';
-    case Form = 'form';
-    case Raw = 'raw';
-}
+final class MissingPackage extends InvalidArgumentException {}

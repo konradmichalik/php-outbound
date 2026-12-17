@@ -17,9 +17,10 @@ namespace KonradMichalik\Outbound\Http;
  * RequestSpec.
  *
  * A fully built request. `body` is a string for JSON and form bodies or an
- * iterable of chunks for multipart bodies.
+ * iterable of chunks for multipart bodies. A `Transport` decorator may change a
+ * request only through `withHeaders()`; the other `with*` methods are internal.
  *
- * @internal
+ * @api
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
@@ -39,18 +40,27 @@ final readonly class RequestSpec
     ) {}
 
     /**
+     * Adds or replaces headers. URL, method and body stay as built.
+     *
      * @param array<string, string> $headers
+     * @param list<string>          $sensitive Names of added headers to redact in logs and debug output
      */
-    public function withHeaders(array $headers): self
+    public function withHeaders(array $headers, array $sensitive = []): self
     {
-        return new self($this->method, $this->url, [...$this->headers, ...$headers], $this->body, $this->sensitiveKeys);
+        return new self($this->method, $this->url, [...$this->headers, ...$headers], $this->body, [] === $sensitive ? $this->sensitiveKeys : [...$this->sensitiveKeys, ...$sensitive]);
     }
 
+    /**
+     * @internal
+     */
     public function withUrl(string $url): self
     {
         return new self($this->method, $url, $this->headers, $this->body, $this->sensitiveKeys);
     }
 
+    /**
+     * @internal
+     */
     public function withoutHeader(string $name): self
     {
         $headers = $this->headers;

@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\DiffReporter;
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use SebastianBergmann\Diff\Differ;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 use function bin2hex;
+use function class_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function is_dir;
@@ -59,8 +62,26 @@ final class DiffReporterTest extends TestCase
     }
 
     #[Test]
+    public function withoutThePackageNothingIsComparedAndTheFixIsNamed(): void
+    {
+        mkdir($this->directory);
+        file_put_contents($this->directory.'/Top.php', 'old');
+        $output = new BufferedOutput();
+
+        try {
+            DiffReporter::report(['Top.php' => 'new'], $this->directory, $output, false);
+            self::fail('No exception without sebastian/diff.');
+        } catch (MissingPackage $exception) {
+            self::assertSame(1794700291, $exception->getCode());
+            self::assertStringContainsString('composer require sebastian/diff', $exception->getMessage());
+            self::assertSame('', $output->fetch());
+        }
+    }
+
+    #[Test]
     public function withoutAnOutputDirectoryNothingIsCompared(): void
     {
+        $this->requireDiffer();
         $output = new BufferedOutput();
 
         self::assertSame(Command::INVALID, DiffReporter::report(['A.php' => 'x'], '', $output));
@@ -70,6 +91,7 @@ final class DiffReporterTest extends TestCase
     #[Test]
     public function identicalFilesAreOnlyCounted(): void
     {
+        $this->requireDiffer();
         mkdir($this->directory);
         file_put_contents($this->directory.'/Top.php', "same\n");
         $output = new BufferedOutput();
@@ -83,6 +105,7 @@ final class DiffReporterTest extends TestCase
     #[Test]
     public function aChangedFileShowsAUnifiedDiffAndStaysAsItIs(): void
     {
+        $this->requireDiffer();
         mkdir($this->directory);
         file_put_contents($this->directory.'/Top.php', "one\ntwo\nthree\n");
         $output = new BufferedOutput();
@@ -101,6 +124,7 @@ final class DiffReporterTest extends TestCase
     #[Test]
     public function aMissingFileIsNewAndNothingIsCreated(): void
     {
+        $this->requireDiffer();
         $output = new BufferedOutput();
 
         $status = DiffReporter::report(['Api/PetApi.php' => "a\nb\n", 'Dto/Pet.php' => ''], $this->directory.'/', $output);
@@ -116,6 +140,7 @@ final class DiffReporterTest extends TestCase
     #[Test]
     public function aPathThatLooksLikeAFormatterTagIsPrintedAsItIs(): void
     {
+        $this->requireDiffer();
         $output = new BufferedOutput();
 
         DiffReporter::report(['A.php' => 'x'], $this->directory.'/<info>x</>', $output);
@@ -126,6 +151,7 @@ final class DiffReporterTest extends TestCase
     #[Test]
     public function changedAndNewFilesBothCountAsADifference(): void
     {
+        $this->requireDiffer();
         mkdir($this->directory);
         file_put_contents($this->directory.'/Top.php', 'old');
         $output = new BufferedOutput();
@@ -134,5 +160,12 @@ final class DiffReporterTest extends TestCase
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('1 changed, 1 new, 0 identical.', $output->fetch());
+    }
+
+    private function requireDiffer(): void
+    {
+        if (!class_exists(Differ::class)) {
+            self::markTestSkipped('sebastian/diff is not installed.');
+        }
     }
 }
