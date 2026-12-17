@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Spec;
 
 use InvalidArgumentException;
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use RuntimeException;
 use Symfony\Component\HttpClient\{HttpClient, NoPrivateNetworkHttpClient};
 use Symfony\Component\Yaml\Yaml;
@@ -21,6 +22,7 @@ use Symfony\Contracts\HttpClient\{HttpClientInterface, ResponseInterface};
 use Throwable;
 
 use function array_filter;
+use function class_exists;
 use function file_get_contents;
 use function filesize;
 use function is_array;
@@ -62,6 +64,7 @@ final readonly class SpecLoader
     public function __construct(
         private ?HttpClientInterface $client = null,
         private bool $allowPrivateNetwork = false,
+        private ?bool $yamlInstalled = null,
     ) {}
 
     /**
@@ -151,7 +154,9 @@ final readonly class SpecLoader
                 throw new InvalidArgumentException('the document is larger than 10 MiB');
             }
 
-            return self::parse((string) file_get_contents($path), str_ends_with(strtolower($path), '.json'));
+            return $this->parse((string) file_get_contents($path), str_ends_with(strtolower($path), '.json'));
+        } catch (MissingPackage $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             throw new InvalidArgumentException(sprintf('Cannot read %s: %s', $path, $exception->getMessage()), 1794700250, $exception);
         }
@@ -174,7 +179,9 @@ final readonly class SpecLoader
             }
             $json = str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.json') || str_contains(strtolower($response->getHeaders()['content-type'][0] ?? ''), 'json');
 
-            return self::parse(self::body($client, $response), $json);
+            return $this->parse(self::body($client, $response), $json);
+        } catch (MissingPackage $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             // The cause stays out of the exception chain, its message and trace carry the URL as given.
             // Symfony names the URL in its messages, normalized, so every URL in the text is cut back, not just the one that was typed.
@@ -200,8 +207,15 @@ final readonly class SpecLoader
         return $body;
     }
 
-    private static function parse(string $content, bool $json): mixed
+    private function parse(string $content, bool $json): mixed
     {
-        return $json ? json_decode($content, true, 512, JSON_THROW_ON_ERROR) : Yaml::parse($content);
+        if ($json) {
+            return json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+        }
+        if (!($this->yamlInstalled ?? class_exists(Yaml::class))) {
+            throw new MissingPackage('Reading a YAML spec needs symfony/yaml. Run "composer require symfony/yaml" or use a JSON spec.', 1794700290);
+        }
+
+        return Yaml::parse($content);
     }
 }

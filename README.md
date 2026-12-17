@@ -41,6 +41,8 @@ Requirements:
 - PHP 8.2+ with Symfony components 7.4
 - PHP 8.4+ with Symfony components 8.1 or later
 
+Optional, install them when you need them: `symfony/yaml` reads YAML OpenAPI documents (JSON works without it), `sebastian/diff` is needed for `outbound:generate --diff`.
+
 ```bash
 composer require konradmichalik/php-outbound
 ```

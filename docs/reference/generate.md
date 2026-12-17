@@ -4,6 +4,8 @@
 
 `outbound:spec:generate` writes the connection interface, one resource interface per tag, and DTOs and enums from an OpenAPI 3 document in JSON or YAML. Class: `Command\GenerateCommand`.
 
+A YAML document needs `symfony/yaml` and `--diff` needs `sebastian/diff`. Both are only suggested: without them the command ends with exit code 2 and names the `composer require` to run. JSON documents need nothing extra.
+
 ```bash
 outbound:spec:generate <name> --spec=FILE|URL --namespace=NAMESPACE --output=DIRECTORY [--force|--diff] [--allow-private-network] [--resolve-refs]
 ```
