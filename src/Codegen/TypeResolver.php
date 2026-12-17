@@ -27,6 +27,7 @@ use function in_array;
 use function is_array;
 use function is_scalar;
 use function is_string;
+use function ltrim;
 use function preg_match;
 use function sprintf;
 use function strrpos;
@@ -179,6 +180,36 @@ final class TypeResolver
         }
 
         return $response->hasContent ? ['string', null] : ['void', null];
+    }
+
+    /**
+     * The class an error response with an object schema is mapped onto, null for anything else.
+     *
+     * @param list<string> $uses
+     */
+    public function errorType(SpecResponse $response, string $context, array &$uses): ?string
+    {
+        $schema = $response->jsonSchema;
+        if (null === $schema) {
+            return null;
+        }
+        if (is_array($schema['allOf'] ?? null) && null === SchemaComposition::reference($schema)) {
+            $schema = $this->composition()->flatten($schema);
+        }
+        $reference = is_string($schema['$ref'] ?? null) ? $schema['$ref'] : SchemaComposition::reference($schema);
+        if (null !== $reference) {
+            $name = self::referenceName($reference);
+            $target = $this->contract->schemas[$name] ?? null;
+            if (!is_array($target) || isset($this->unions[$name]) || $this->isAlias($target)) {
+                return null;
+            }
+            $schema = $this->composition()->flatten($target);
+        }
+        if (!is_array($schema['properties'] ?? null)) {
+            return null;
+        }
+
+        return ltrim($this->phpType($response->jsonSchema, $context, $uses)[0], '?');
     }
 
     /**

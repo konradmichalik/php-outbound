@@ -22,6 +22,7 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function preg_match;
 use function preg_replace_callback;
 use function sprintf;
 use function str_starts_with;
@@ -195,6 +196,7 @@ final class SpecReader
                     SecurityRequirements::read($security = $operation['security'] ?? $spec['security'] ?? null),
                     SecurityRequirements::optional($security),
                     is_string($operation['description'] ?? null) ? $operation['description'] : null,
+                    $this->errorResponses($spec, (array) ($operation['responses'] ?? []), $pointer),
                 );
             }
         }
@@ -314,6 +316,34 @@ final class SpecReader
         }
 
         return null;
+    }
+
+    /**
+     * The responses of the exact 4xx and 5xx statuses; a range such as `4XX` and `default` name no status.
+     *
+     * @param array<string, mixed> $spec
+     * @param array<mixed>         $responses
+     *
+     * @return array<int, SpecResponse>
+     */
+    private function errorResponses(array $spec, array $responses, string $pointer): array
+    {
+        $errors = [];
+        foreach ($responses as $status => $response) {
+            if (1 !== preg_match('/^[45]\d\d$/', (string) $status) || null !== self::externalReference($response)) {
+                continue;
+            }
+            $response = $this->resolve($spec, $response);
+            if (!is_array($response)) {
+                continue;
+            }
+            $content = (array) ($response['content'] ?? []);
+            $json = $this->jsonSchema($content);
+            $location = sprintf('%s/responses/%s', $pointer, $status);
+            $errors[(int) $status] = new SpecResponse($json[0] ?? null, [] !== $content, $location, null === $json ? '' : $location.'/content/'.$json[1], mediaTypes: array_map(strval(...), array_keys($content)));
+        }
+
+        return $errors;
     }
 
     /**

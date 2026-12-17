@@ -35,7 +35,8 @@ final class ApiRateLimited extends ApiException
         ?string $requestId = null,
         public readonly ?int $retryAfterSeconds = null,
         ?Throwable $previous = null,
+        ?object $error = null,
     ) {
-        parent::__construct($message, $code, $endpoint, $status, $requestId, $previous);
+        parent::__construct($message, $code, $endpoint, $status, $requestId, $previous, $error);
     }
 }

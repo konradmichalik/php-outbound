@@ -155,6 +155,7 @@ final readonly class InterfaceWriter
         if (null !== $returnDoc) {
             $docs[] = sprintf('     * @return %s', $returnDoc);
         }
+        $errors = $this->errorAttributes($operation, Names::studly($name), $uses);
         $keys = new ResponseKeys($this->contract->schemas);
         $schema = $operation->successResponse?->jsonSchema;
         $text = array_map(static fn (string $paragraph): string => '     * '.ClassFile::docLine($paragraph), array_values(array_filter([self::lead($operation), $this->auth->methodNote($operation), ...self::clashNotes($keys->clashes($schema)), ...self::cycleNotes($keys->cycles($schema), (new ResponseKeys($this->contract->schemas, true))->cycles(self::bodySchema($operation->requestBody)))], is_string(...))));
@@ -162,17 +163,36 @@ final readonly class InterfaceWriter
         $verb = Names::studly($operation->method);
 
         return sprintf(
-            "%s    #[Outbound\\%s%s]\n%s%s%s    public function %s(%s): %s;\n",
+            "%s    #[Outbound\\%s%s]\n%s%s%s%s    public function %s(%s): %s;\n",
             $docBlock,
             $verb,
             self::verbArguments($path, $operation->successResponse),
             $keys->attribute($schema),
             $this->discriminators($schema, $uses),
+            $errors,
             $this->auth->authLine($operation),
             $name,
             self::signature(array_map(static fn (array $parameter): string => trim($parameter['code']), $parameters)),
             $returnType,
         );
+    }
+
+    /**
+     * @param list<string> $uses
+     */
+    private function errorAttributes(SpecOperation $operation, string $context, array &$uses): string
+    {
+        $lines = '';
+        foreach ($operation->errorResponses as $status => $response) {
+            $this->types->declaredAt(self::operationLabel($operation).', response '.$status);
+            $class = $this->types->errorType($response, $context.'Error'.$status, $uses);
+            // Renamed keys would need a #[MapKeys] of their own, so such a body is left unmapped instead of failing silently.
+            if (null !== $class && '' === (new ResponseKeys($this->contract->schemas))->attribute($response->jsonSchema)) {
+                $lines .= sprintf("    #[Outbound\\OnStatus(%d, error: %s::class)]\n", $status, $class);
+            }
+        }
+
+        return $lines;
     }
 
     /**

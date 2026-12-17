@@ -13,7 +13,7 @@ parameters:
 			path: src/Codegen/AuthWriter.php
 
 		-
-			message: '#^Class cognitive complexity is 88, keep it under 40$#'
+			message: '#^Class cognitive complexity is 92, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/InterfaceWriter.php
@@ -25,7 +25,7 @@ parameters:
 			path: src/Codegen/InterfaceWriter.php
 
 		-
-			message: '#^Class cognitive complexity is 64, keep it under 40$#'
+			message: '#^Class cognitive complexity is 73, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Codegen/TypeResolver.php
@@ -229,7 +229,7 @@ parameters:
 			path: src/Runtime/Paginator.php
 
 		-
-			message: '#^Class cognitive complexity is 84, keep it under 40$#'
+			message: '#^Class cognitive complexity is 92, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Spec/SpecReader.php
@@ -257,3 +257,9 @@ parameters:
 			identifier: ergebnis.noEval
 			count: 1
 			path: tests/src/Unit/Testing/OutboundTestTraitTest.php
+
+		-
+			message: '#^Class cognitive complexity is 51, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: src/Runtime/ResultMapper.php

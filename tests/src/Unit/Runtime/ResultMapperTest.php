@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\FakeClock;
-use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\{ResultApi, UserDto};
+use KonradMichalik\Outbound\Tests\Unit\Fixtures\Result\{FundsErrorDto, ResultApi, UserDto};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
@@ -194,6 +194,82 @@ final class ResultMapperTest extends TestCase
         $this->transport->reset();
         $this->transport->onKey('ResultApi::gone')->respondWith(409);
         self::assertSame('conflict', $this->api()->gone());
+    }
+
+    /**
+     * @return iterable<string, array{int, class-string<ApiException>}>
+     */
+    public static function declaredErrorStatuses(): iterable
+    {
+        yield '409' => [409, ApiConflict::class];
+        yield '500' => [500, ApiUnavailable::class];
+        yield '422' => [422, ApiValidationFailed::class];
+        yield '404' => [404, ApiNotFound::class];
+        yield '401' => [401, ApiUnauthorized::class];
+        yield '429' => [429, ApiRateLimited::class];
+        yield '418' => [418, ApiValidationFailed::class];
+        yield '302' => [302, ApiRedirected::class];
+    }
+
+    /**
+     * @param class-string<ApiException> $class
+     */
+    #[Test]
+    #[DataProvider('declaredErrorStatuses')]
+    public function aDeclaredErrorStatusThrowsTheUsualExceptionWithTheMappedBody(int $status, string $class): void
+    {
+        $this->transport->onKey('ResultApi::pay')->respondWith($status, (string) json_encode(['code' => 'insufficient_funds', 'balance' => 3]), ['content-type' => 'application/json']);
+
+        try {
+            $this->api()->pay();
+            self::fail('An error status must throw.');
+        } catch (ApiException $exception) {
+            self::assertSame($class, $exception::class);
+            self::assertSame($status, $exception->status);
+            self::assertEquals(new FundsErrorDto('insufficient_funds', 3), $exception->error);
+            self::assertStringNotContainsString('insufficient_funds', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function bodiesThatDoNotMap(): iterable
+    {
+        yield 'wrong shape' => [(string) json_encode(['code' => 'x'])];
+        yield 'wrong type' => [(string) json_encode(['code' => 'x', 'balance' => 'many'])];
+        yield 'a list' => [(string) json_encode([1, 2])];
+        yield 'not json' => ['<html>oops</html>'];
+        yield 'empty' => [''];
+    }
+
+    #[Test]
+    #[DataProvider('bodiesThatDoNotMap')]
+    public function aBodyThatDoesNotMapKeepsTheOriginalExceptionWithoutError(string $body): void
+    {
+        $this->transport->onKey('ResultApi::pay')->respondWith(409, $body);
+
+        try {
+            $this->api()->pay();
+            self::fail('409 must throw.');
+        } catch (ApiConflict $exception) {
+            self::assertNull($exception->error);
+            self::assertSame(1794700144, $exception->getCode());
+            self::assertSame(409, $exception->status);
+        }
+    }
+
+    #[Test]
+    public function anUndeclaredStatusCarriesNoError(): void
+    {
+        $this->transport->onKey('ResultApi::pay')->respondWith(403, (string) json_encode(['code' => 'insufficient_funds', 'balance' => 3]));
+
+        try {
+            $this->api()->pay();
+            self::fail('403 must throw.');
+        } catch (ApiUnauthorized $exception) {
+            self::assertNull($exception->error);
+        }
     }
 
     /**

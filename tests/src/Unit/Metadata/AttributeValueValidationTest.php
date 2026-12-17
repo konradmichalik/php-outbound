@@ -22,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/../Fixtures/InvalidValueDefinitions.php';
 require_once __DIR__.'/../Fixtures/CacheDefinitions.php';
+require_once __DIR__.'/../Fixtures/OnStatusErrorDefinitions.php';
 require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
 
 /**
@@ -65,6 +66,11 @@ final class AttributeValueValidationTest extends TestCase
      */
     public static function invalidDefinitions(): iterable
     {
+        yield 'onStatus with returns and error' => [F\OnStatusReturnsAndErrorApi::class, 1794700340];
+        yield 'onStatus with positional returns and error' => [F\OnStatusPositionalReturnsAndErrorApi::class, 1794700340];
+        yield 'onStatus error that is no class' => [F\OnStatusUnknownErrorClassApi::class, 1794700341];
+        yield 'onStatus error that is an enum' => [F\OnStatusEnumErrorApi::class, 1794700341];
+        yield 'onStatus error on a success status' => [F\OnStatusSuccessErrorApi::class, 1794700342];
         yield 'cache lifetime 0' => [F\ZeroLifetimeApi::class, 1794700230];
         yield 'negative cache lifetime' => [F\NegativeLifetimeApi::class, 1794700230];
         yield 'negative staleOnError' => [F\NegativeStaleApi::class, 1794700230];

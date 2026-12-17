@@ -22,6 +22,8 @@ use Throwable;
  * Base class of every failure caused by a call to an external API. Carries the
  * endpoint key and, where a response arrived, its status code. The response body
  * is never part of the message; it is only logged, redacted, on debug level.
+ * `$error` holds the body mapped onto the DTO of an `#[OnStatus(..., error: Dto::class)]`
+ * for the status, and is null when none is declared or the body does not map.
  *
  * @api
  *
@@ -36,6 +38,7 @@ abstract class ApiException extends RuntimeException
         public readonly ?int $status = null,
         public readonly ?string $requestId = null,
         ?Throwable $previous = null,
+        public readonly ?object $error = null,
     ) {
         parent::__construct($message, $code, $previous);
     }

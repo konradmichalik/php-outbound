@@ -32,6 +32,17 @@ final readonly class UserDto
 /**
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
+final readonly class FundsErrorDto
+{
+    public function __construct(
+        public string $code,
+        public int $balance,
+    ) {}
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
 #[Connection(baseUri: 'https://results.example.com', responseKeyCase: KeyCase::Camel)]
 interface ResultApi
 {
@@ -54,6 +65,17 @@ interface ResultApi
     #[OnStatus(404, returns: null)]
     #[OnStatus(409, returns: 'conflict')]
     public function gone(): mixed;
+
+    #[Post('/pay')]
+    #[OnStatus(409, error: FundsErrorDto::class)]
+    #[OnStatus(500, error: FundsErrorDto::class)]
+    #[OnStatus(422, error: FundsErrorDto::class)]
+    #[OnStatus(404, error: FundsErrorDto::class)]
+    #[OnStatus(401, error: FundsErrorDto::class)]
+    #[OnStatus(429, error: FundsErrorDto::class)]
+    #[OnStatus(418, error: FundsErrorDto::class)]
+    #[OnStatus(302, error: FundsErrorDto::class)]
+    public function pay(): UserDto;
 
     #[Get('/text')]
     public function text(): string;
