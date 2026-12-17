@@ -15,6 +15,7 @@ namespace KonradMichalik\Outbound\Command;
 
 use InvalidArgumentException;
 use KonradMichalik\Outbound\Codegen\OpenApiGenerator;
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use KonradMichalik\Outbound\Spec\SpecLoader;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -80,7 +81,13 @@ final class GenerateCommand extends Command
         $files = (new OpenApiGenerator())->generate($spec, OptionText::of($input->getOption('namespace')), OptionText::of($input->getOption('name')));
 
         if (true === $input->getOption('diff')) {
-            return DiffReporter::report($files, OptionText::of($input->getOption('output')), $output);
+            try {
+                return DiffReporter::report($files, OptionText::of($input->getOption('output')), $output);
+            } catch (MissingPackage $exception) {
+                $output->writeln('<error>'.OutputFormatter::escape($exception->getMessage()).'</error>');
+
+                return Command::INVALID;
+            }
         }
 
         return Writer::write($files, OptionText::of($input->getOption('output')), true === $input->getOption('force'), $output, static fn (string $path): string => $path);

@@ -14,15 +14,22 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Tests\Unit\Spec;
 
 use InvalidArgumentException;
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use KonradMichalik\Outbound\Spec\SpecLoader;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Yaml\Yaml;
 
+use function bin2hex;
+use function class_exists;
 use function file_put_contents;
 use function is_array;
+use function mkdir;
+use function random_bytes;
+use function rmdir;
 use function str_repeat;
 use function sys_get_temp_dir;
 use function tempnam;
@@ -38,6 +45,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function readsYamlAndJsonFiles(): void
     {
+        $this->requireYaml();
         $yaml = $this->file('openapi: 3.0.0', '.yaml');
         $json = $this->file("{\n\t\"openapi\": \"3.1.0\"\n}", '.JSON');
 
@@ -51,8 +59,74 @@ final class SpecLoaderTest extends TestCase
     }
 
     #[Test]
+    public function aJsonSpecLoadsWithoutTheYamlPackage(): void
+    {
+        $json = $this->file('{"openapi": "3.1.0"}', '.json');
+        $client = new MockHttpClient(new MockResponse('{"openapi": "3.0.1"}', ['response_headers' => ['Content-Type: application/json']]));
+
+        try {
+            self::assertSame(['openapi' => '3.1.0'], (new SpecLoader(yamlInstalled: false))->load($json));
+            self::assertSame(['openapi' => '3.0.1'], (new SpecLoader($client, true, false))->load('https://example.com/openapi'));
+        } finally {
+            unlink($json);
+        }
+    }
+
+    #[Test]
+    public function aYamlFileWithoutThePackageNamesTheFixAndKeepsItsOwnCode(): void
+    {
+        $yaml = $this->file('openapi: 3.0.0', '.yaml');
+
+        try {
+            (new SpecLoader(yamlInstalled: false))->load($yaml);
+            self::fail('No exception for a YAML file.');
+        } catch (MissingPackage $exception) {
+            self::assertSame(1794700290, $exception->getCode());
+            self::assertStringContainsString('composer require symfony/yaml', $exception->getMessage());
+        } finally {
+            unlink($yaml);
+        }
+    }
+
+    #[Test]
+    public function aYamlDocumentReferencedFromJsonWithoutThePackageIsNotLeftUnresolved(): void
+    {
+        $dir = sys_get_temp_dir().'/outbound-spec-'.bin2hex(random_bytes(6));
+        mkdir($dir);
+        file_put_contents($dir.'/defs.yaml', "schemas:\n  A:\n    type: string\n");
+        file_put_contents($dir.'/openapi.json', '{"openapi": "3.0.0", "components": {"schemas": {"A": {"$ref": "defs.yaml#/schemas/A"}}}}');
+
+        try {
+            (new SpecLoader(yamlInstalled: false))->load($dir.'/openapi.json');
+            self::fail('No exception for a referenced YAML document.');
+        } catch (MissingPackage $exception) {
+            self::assertSame(1794700290, $exception->getCode());
+        } finally {
+            unlink($dir.'/defs.yaml');
+            unlink($dir.'/openapi.json');
+            rmdir($dir);
+        }
+    }
+
+    #[Test]
+    public function aYamlDownloadWithoutThePackageNamesTheFixAndKeepsItsOwnCode(): void
+    {
+        $client = new MockHttpClient(new MockResponse('openapi: 3.0.1', ['response_headers' => ['Content-Type: application/yaml']]));
+
+        try {
+            (new SpecLoader($client, true, false))->load('https://example.com/openapi?token=abc');
+            self::fail('No exception for a YAML download.');
+        } catch (MissingPackage $exception) {
+            self::assertSame(1794700290, $exception->getCode());
+            self::assertStringContainsString('composer require symfony/yaml', $exception->getMessage());
+            self::assertStringNotContainsString('token', $exception->getMessage());
+        }
+    }
+
+    #[Test]
     public function acceptsAnUnquotedOpenApiVersionThatYamlReadsAsANumber(): void
     {
+        $this->requireYaml();
         self::assertSame(['openapi' => 3.1], (new SpecLoader())->load($this->file('openapi: 3.1', '.yaml')));
         self::assertSame(['openapi' => 3.0], (new SpecLoader())->load($this->file('openapi: 3.0', '.yaml')));
     }
@@ -60,6 +134,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function refusesAnUnquotedSwaggerVersionThatYamlReadsAsANumber(): void
     {
+        $this->requireYaml();
         $this->expectException(InvalidArgumentException::class);
 
         (new SpecLoader())->load($this->file('openapi: 2.0', '.yaml'));
@@ -68,6 +143,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function refusesAUrlAMissingFileBrokenJsonAndANonDocument(): void
     {
+        $this->requireYaml();
         $broken = $this->file('{nope', '.json');
         $text = $this->file('just text', '.yaml');
         $swagger = $this->file('swagger: "2.0"', '.yaml');
@@ -93,6 +169,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function downloadsAnHttpsUrlAndReadsItAsYamlOrJson(): void
     {
+        $this->requireYaml();
         $yaml = new MockHttpClient(new MockResponse('openapi: 3.0.1', ['response_headers' => ['Content-Type: application/yaml']]));
         $byPath = new MockHttpClient(new MockResponse("{\n\t\"openapi\": \"3.1.0\"\n}"));
         $byType = new MockHttpClient(new MockResponse("{\n\t\"openapi\": \"3.0.0\"\n}", ['response_headers' => ['Content-Type: Application/JSON; charset=utf-8']]));
@@ -105,6 +182,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function aDownloadSendsNoRedirectAndHasALimitInTimeAndSize(): void
     {
+        $this->requireYaml();
         $seen = [];
         $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$seen): MockResponse {
             $seen = [$method, $options['max_redirects'], $options['max_duration'], $options['timeout'], is_array($options['normalized_headers']) && is_array($options['normalized_headers']['accept'] ?? null) ? $options['normalized_headers']['accept'][0] : null];
@@ -180,6 +258,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function theSizeLimitIsInclusive(): void
     {
+        $this->requireYaml();
         $exactly = new MockHttpClient(new MockResponse(str_repeat('a', 10 * 1024 * 1024)));
 
         try {
@@ -193,6 +272,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function keysThatAreNotStringsAreDropped(): void
     {
+        $this->requireYaml();
         $path = $this->file("openapi: 3.0.0\n1: x\n", '.yaml');
 
         try {
@@ -205,6 +285,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function aPrivateNetworkIsOnlyReachedWhenAllowed(): void
     {
+        $this->requireYaml();
         $url = 'https://127.0.0.1/openapi.yaml?token=abc';
 
         try {
@@ -222,6 +303,7 @@ final class SpecLoaderTest extends TestCase
     #[Test]
     public function aDownloadedNonDocumentIsRefusedWithTheUrlWithoutItsQuery(): void
     {
+        $this->requireYaml();
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('https://example.com/x.yaml is not an OpenAPI 3 document.');
 
@@ -235,6 +317,13 @@ final class SpecLoaderTest extends TestCase
         $this->expectExceptionMessage('Cannot read /does/not/exist.yaml: no such file');
 
         (new SpecLoader())->load('/does/not/exist.yaml');
+    }
+
+    private function requireYaml(): void
+    {
+        if (!class_exists(Yaml::class)) {
+            self::markTestSkipped('symfony/yaml is not installed.');
+        }
     }
 
     private function codeOf(string $source): int

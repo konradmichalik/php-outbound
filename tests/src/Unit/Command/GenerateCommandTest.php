@@ -16,10 +16,14 @@ namespace KonradMichalik\Outbound\Tests\Unit\Command;
 use KonradMichalik\Outbound\Command\GenerateCommand;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+use SebastianBergmann\Diff\Differ;
+use stdClass;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Yaml;
 
 use function bin2hex;
+use function class_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function glob;
@@ -61,6 +65,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function aSpecFileBecomesInterfacesAndDtos(): void
     {
+        $this->requireYaml();
         $tester = new CommandTester(new GenerateCommand());
 
         $status = $tester->execute(['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out']);
@@ -72,6 +77,8 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function diffFindsNothingRightAfterGenerating(): void
     {
+        $this->requireYaml();
+        $this->requireDiffer();
         $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
         $tester = new CommandTester(new GenerateCommand());
         $tester->execute($input);
@@ -86,6 +93,8 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function diffShowsWhatAnEditedFileWouldChangeAndKeepsTheEdit(): void
     {
+        $this->requireYaml();
+        $this->requireDiffer();
         $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
         $tester = new CommandTester(new GenerateCommand());
         $tester->execute($input);
@@ -98,6 +107,22 @@ final class GenerateCommandTest extends TestCase
         self::assertStringContainsString('changed '.$file, $tester->getDisplay());
         self::assertStringContainsString('-// edited by hand', $tester->getDisplay());
         self::assertSame("<?php\n// edited by hand\n", file_get_contents($file));
+    }
+
+    #[Test]
+    public function diffWithoutThePackageEndsWithAMessageAndWritesNothing(): void
+    {
+        if (class_exists(Differ::class)) {
+            self::markTestSkipped('sebastian/diff is installed.');
+        }
+        file_put_contents($this->directory.'/openapi.json', json_encode(['openapi' => '3.0.3', 'info' => ['title' => 'T', 'version' => '1'], 'paths' => new stdClass()], \JSON_THROW_ON_ERROR));
+        $tester = new CommandTester(new GenerateCommand());
+
+        $status = $tester->execute(['--from' => $this->directory.'/openapi.json', '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out', '--diff' => true]);
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('composer require sebastian/diff', $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($this->directory.'/out');
     }
 
     #[Test]
@@ -115,6 +140,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function aPrivateNetworkUrlNeedsTheOptIn(): void
     {
+        $this->requireYaml();
         $tester = new CommandTester(new GenerateCommand());
         $input = ['--from' => 'https://127.0.0.1:1/openapi.json', '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
 
@@ -128,6 +154,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function aRefIntoAnotherFileIsReadAndAnHttpsRefIsReported(): void
     {
+        $this->requireYaml();
         file_put_contents($this->directory.'/defs.yaml', "schemas:\n  Tag:\n    type: object\n    required: [name]\n    properties:\n      name:\n        type: string\n");
         $spec = ['openapi' => '3.0.3', 'info' => ['title' => 'T', 'version' => '1'], 'servers' => [['url' => 'https://t.example.com']], 'paths' => ['/tags' => ['get' => ['operationId' => 'listTags', 'responses' => ['200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['$ref' => 'defs.yaml#/schemas/Tag']]]], '404' => ['$ref' => 'https://defs.example.com/r.yaml#/responses/NotFound']]]]]];
         file_put_contents($this->directory.'/openapi.yaml', json_encode($spec, \JSON_THROW_ON_ERROR));
@@ -165,6 +192,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function aDocumentThatIsNoOpenApi3SpecIsRefused(): void
     {
+        $this->requireYaml();
         $swagger = $this->directory.'/swagger.json';
         file_put_contents($swagger, '{"swagger":"2.0","paths":{}}');
         $tester = new CommandTester(new GenerateCommand());
@@ -179,6 +207,7 @@ final class GenerateCommandTest extends TestCase
     #[Test]
     public function existingFilesAreOnlyOverwrittenWithForce(): void
     {
+        $this->requireYaml();
         $tester = new CommandTester(new GenerateCommand());
         $input = ['--from' => self::SPEC, '--name' => 'Shop', '--namespace' => 'Vendor\\Shop', '--output' => $this->directory.'/out'];
 
@@ -212,5 +241,19 @@ final class GenerateCommandTest extends TestCase
 
         self::assertStringNotContainsString('secret', $tester->getDisplay());
         self::assertStringNotContainsString('token=abc', $tester->getDisplay());
+    }
+
+    private function requireDiffer(): void
+    {
+        if (!class_exists(Differ::class)) {
+            self::markTestSkipped('sebastian/diff is not installed.');
+        }
+    }
+
+    private function requireYaml(): void
+    {
+        if (!class_exists(Yaml::class)) {
+            self::markTestSkipped('symfony/yaml is not installed.');
+        }
     }
 }

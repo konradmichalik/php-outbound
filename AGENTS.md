@@ -35,6 +35,7 @@ Gotchas:
 - The Symfony loader keeps scanned interfaces only as `.abstract.<FQCN>` definitions tagged `container.excluded` (symfony/dependency-injection 7.4 and 8.2); the compiler pass walks `getDefinitions()`. Classes in `exclude` paths are skipped on purpose
 - `NoPrivateNetworkHttpClient` throws synchronously and needs `symfony/http-foundation`
 - Valinor runs in strict mode: list and array properties need a PHPDoc item type
+- `symfony/yaml` (YAML specs, `SpecLoader`) and `sebastian/diff` (`outbound:generate --diff`, `DiffReporter`) are `require-dev` and `suggest` only, with lower bounds in `conflict`. Both classes check with `class_exists()` at the point of use and throw `MissingPackage`; the analyser ignores `DEV_DEPENDENCY_IN_PROD` for them on those two paths. Tests of the optional features skip when the package is missing
 - Keep exception codes unique (`1794700xxx`, shared with `typo3-outbound`); `ExceptionCodeUniquenessTest` fails on duplicates
 - Tests carry no `#[CoversClass]`, `#[UsesClass]` or `#[CoversNothing]`. Without them PHPUnit credits everything a test executes, so coverage and mutation testing see every test; with them, tests of other classes (and all `#[CoversNothing]` ones) are invisible to Infection and its score drops
 

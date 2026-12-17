@@ -63,7 +63,7 @@ An ignore that covers nothing any more is reported as a `stale-ignore` warning a
 
 ## Load the spec from a URL
 
-A `--spec` URL must use `https`. The download follows no redirect, stops after 10 seconds or 10 MiB and needs the status 200. It is read as JSON when the path ends in `.json` or the server says so, otherwise as YAML. Error messages and reports name the URL without credentials, query and fragment.
+A `--spec` URL must use `https`. The download follows no redirect, stops after 10 seconds or 10 MiB and needs the status 200. It is read as JSON when the path ends in `.json` or the server says so, otherwise as YAML. Reading YAML needs `symfony/yaml`, which is only suggested: without it the run ends with exit code 2 and names the `composer require` to run. Error messages and reports name the URL without credentials, query and fragment.
 
 A host that does not resolve is reported as blocked unless `--allow-private-network` is set. Do not pass `--allow-private-network` for a URL you do not control, in CI especially: it lets that URL make the runner call hosts inside its network.
 

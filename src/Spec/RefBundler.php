@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Spec;
 
 use Closure;
+use KonradMichalik\Outbound\Exception\MissingPackage;
 use Throwable;
 
 use function array_diff_key;
@@ -286,6 +287,8 @@ final class RefBundler
         }
         try {
             return $this->documents[$location] = ($this->fetch)($location);
+        } catch (MissingPackage $exception) {
+            throw $exception;
         } catch (Throwable) {
             return $this->documents[$location] = null;
         }
