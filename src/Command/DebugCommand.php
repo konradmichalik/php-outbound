@@ -107,7 +107,7 @@ final class DebugCommand extends Command
             'method' => $endpoint->httpMethod(),
             'path' => '' === $endpoint->path ? '/' : $endpoint->path,
             'returns' => $endpoint->returnType->kind->value.' '.$endpoint->returnType->signature,
-            'cache' => null !== $endpoint->cache ? $endpoint->cache->lifetime.'s'.$origin('Cache') : '-',
+            'cache' => null !== $endpoint->cache ? $endpoint->cache->ttl.'s'.$origin('Cache') : '-',
             'retry' => null !== $endpoint->retry ? ($endpoint->idempotent || $endpoint->retry->force ? $endpoint->retry->maxRetries.'x' : 'inactive (not idempotent)').$origin('Retry') : '-',
             'timeout' => null !== $endpoint->timeout ? $endpoint->timeout->seconds.'s'.$origin('Timeout') : 'default',
         ];

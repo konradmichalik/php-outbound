@@ -7,7 +7,7 @@ Add timeouts, retries, caching, limits, pagination, formats and parallel calls t
 Unless an example declares its own connection, the examples extend this one and use these imports:
 
 ```php
-use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidatesCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
+use KonradMichalik\Outbound\Attribute\{Auth, Body, Cache, CircuitBreaker, Connection, Get, InvalidateCache, Multipart, Paginate, Post, Put, RateLimit, Resource, Retry, Timeout};
 use KonradMichalik\Outbound\Cache\CacheTags;
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 use KonradMichalik\Outbound\Format\JsonApi;
@@ -42,11 +42,11 @@ interface ContactsApi extends CrmApi
 
 ```php
 #[Get('/{id}')]
-#[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+#[Cache(ttl: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
 public function find(int $id): ContactDto;
 
 #[Put('/{id}')]
-#[InvalidatesCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
+#[InvalidateCache(tags: ['crm_contact_{id}', 'crm_contacts'])]
 public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 ```
 

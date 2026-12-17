@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Attribute;
 use Attribute;
 
 /**
- * InvalidatesCache.
+ * InvalidateCache.
  *
  * Flushes the given tags after a 2xx response of a write endpoint, never after
  * errors. Placeholders work like in #[Cache], e.g. "crm_contact_{id}". With a
@@ -27,7 +27,7 @@ use Attribute;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Attribute(Attribute::TARGET_METHOD)]
-final readonly class InvalidatesCache
+final readonly class InvalidateCache
 {
     /**
      * @param list<string> $tags

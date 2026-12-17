@@ -98,7 +98,7 @@ Posts the credentials as JSON to a login endpoint and sends the token from the a
 ```php
 #[Connection(baseUri: 'https://crm.example.com/api')]
 #[Auth\TokenLogin(
-    url: '/api/auth/token',
+    tokenUrl: '/api/auth/token',
     body: ['username' => new Env('CRM_USER'), 'password' => new Env('CRM_PASSWORD')],
     ttl: 43200,
 )]
@@ -107,7 +107,7 @@ interface CrmApi {}
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `url` | `string\|ValueSource` | required | Login endpoint. A string must start with `/` (resolved against the base URI) or `https://`. A `Setting` needs `allowedHosts` on the connection that include its host |
+| `tokenUrl` | `string\|ValueSource` | required | Login endpoint. A string must start with `/` (resolved against the base URI) or `https://`. A `Setting` needs `allowedHosts` on the connection that include its host |
 | `body` | `array<array-key, string\|ValueSource>` | required | Fields of the JSON body. Must not be empty, every key a non-empty string. Every value counts as sensitive |
 | `tokenField` | `string` | `'token'` | Field of the answer holding the token. Must not be empty |
 | `ttl` | `int` | `3600` | Seconds the token is used. Above 30, because the token is renewed 30 seconds before it expires |

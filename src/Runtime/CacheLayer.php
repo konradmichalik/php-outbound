@@ -49,7 +49,7 @@ use function strtolower;
  * - Expired entries with an ETag are revalidated with If-None-Match against the
  *   entry read in begin(); `staleOnError` serves an expired entry when the API fails.
  *
- * Successful write endpoints with #[InvalidatesCache] flush their tags. Every call,
+ * Successful write endpoints with #[InvalidateCache] flush their tags. Every call,
  * cached or not, ends with one record to the CallRecorder.
  *
  * @internal
@@ -203,7 +203,7 @@ final class CacheLayer
         if ($pending->leader) {
             return $result;
         }
-        $this->report($pending->execution, $result, $pending->execution->endpoint->cache->lifetime ?? 0);
+        $this->report($pending->execution, $result, $pending->execution->endpoint->cache->ttl ?? 0);
 
         // A follower sent nothing itself: it shares the leader's answer like a cache hit.
         return new Result($result->status, $result->headers, $result->body, $result->url, 0, $result->cache ?? CacheOutcome::Hit, $result->response);
@@ -232,10 +232,10 @@ final class CacheLayer
         $key = $this->key($execution);
 
         if (304 === $result->status && null !== $entry) {
-            $renewed = $entry->renewed($now, $cache->lifetime, $cache->staleOnError);
-            $this->cache->set($key, $renewed, $cache->lifetime + $cache->staleOnError, $this->tags($execution));
+            $renewed = $entry->renewed($now, $cache->ttl, $cache->staleOnError);
+            $this->cache->set($key, $renewed, $cache->ttl + $cache->staleOnError, $this->tags($execution));
             $result = $this->fromEntry($renewed, $execution, CacheOutcome::Revalidated);
-            $this->report($execution, $result, $cache->lifetime);
+            $this->report($execution, $result, $cache->ttl);
 
             return $result;
         }
@@ -256,11 +256,11 @@ final class CacheLayer
             $result->body,
             array_intersect_key($result->headers, array_flip(self::STORED_HEADERS)),
             $result->header('etag'),
-            $now + $cache->lifetime,
-            $now + $cache->lifetime + $cache->staleOnError,
+            $now + $cache->ttl,
+            $now + $cache->ttl + $cache->staleOnError,
         );
-        $this->cache->set($key, $stored, $cache->lifetime + $cache->staleOnError, $this->tags($execution));
-        $this->report($execution, $result, $cache->lifetime);
+        $this->cache->set($key, $stored, $cache->ttl + $cache->staleOnError, $this->tags($execution));
+        $this->report($execution, $result, $cache->ttl);
     }
 
     private function cacheable(Execution $execution): bool

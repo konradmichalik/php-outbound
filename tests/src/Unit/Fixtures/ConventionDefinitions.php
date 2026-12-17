@@ -32,7 +32,7 @@ final readonly class DocumentDto
 interface DocumentsApi
 {
     #[Get('/documents/{id}')]
-    #[Cache(lifetime: 60)]
+    #[Cache(ttl: 60)]
     public function find(int $id): DocumentDto;
 
     #[Put('/documents/{id}', ifMatch: true)]
