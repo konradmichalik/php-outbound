@@ -364,7 +364,7 @@ final readonly class InterfaceWriter
 
             return ['code' => sprintf('#[Outbound\\Body(encoding: BodyEncoding::Raw, contentType: %s)] string $%s', var_export($type, true), self::free('body', $taken)), 'doc' => null];
         }
-        [$phpType, $doc] = $this->types->phpType($schema, $context.'Body', $uses);
+        [$phpType, $doc] = $this->types->requestType($schema, $context.'Body', $uses);
         $arguments = match (true) {
             'application/x-www-form-urlencoded' === $type => 'encoding: BodyEncoding::Form',
             'application/json' !== $type => sprintf('contentType: %s', var_export($type, true)),

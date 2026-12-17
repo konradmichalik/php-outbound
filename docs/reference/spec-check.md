@@ -95,6 +95,12 @@ An enum class fits a `string` schema. One backed by integers also fits an `integ
 
 For an enum backed by strings, the values of a `string` schema count as strings, as `outbound:spec:generate` writes them, also where the spec lists them as numbers or booleans.
 
+### Read-only and write-only properties
+
+A property with `readOnly: true` is not compared in a request: the DTO of a request body need not have it, and it is not `new-property`. A property with `writeOnly: true` is not compared in a response. The flag counts on the property and on the component the property refers to, and a `required` entry for such a property does not make it required in that direction.
+
+[`outbound:spec:generate`](generate.md#read-only-and-write-only-properties) writes a `<Name>Input` DTO for a schema that travels both ways, so the response DTO has the `readOnly` property and the request DTO does not.
+
 ### Authentication
 
 The authentication of the connection, or of a method that has its own (`#[Auth\Bearer]`, `#[Auth\Basic]`, `#[Auth\ApiKey]`, `#[Auth\OAuth2ClientCredentials]`, `#[Auth\TokenLogin]`), is compared with the `security` of the matched operations.

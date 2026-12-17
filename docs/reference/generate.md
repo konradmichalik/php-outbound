@@ -94,6 +94,26 @@ With a `discriminator` and only component objects as members, the component beco
 
 The property of the discriminator has to be a valid PHP name, otherwise the union stays a plain union. Without a usable discriminator, a response that fits two classes equally well is rejected by the mapper.
 
+### Read-only and write-only properties
+
+A property with `readOnly: true` is not sent, one with `writeOnly: true` is not received. The generator leaves them out of the DTO that travels the other way. It reads the direction from the operations: a schema that a request body or a parameter reaches is sent, one that a success response reaches is received, through `$ref`, `allOf`, lists and properties.
+
+| Schema | Result |
+| --- | --- |
+| Without `readOnly` and `writeOnly` properties, in itself or in a schema it refers to | One DTO, shared by requests and responses |
+| With them, sent only | One DTO without the `readOnly` properties |
+| With them, received only | One DTO without the `writeOnly` properties |
+| With them, sent and received | `Pet` for responses without its `writeOnly` properties, and `PetInput` for request bodies and parameters without its `readOnly` properties |
+| Not reached by any operation | One DTO with all properties |
+
+- A schema that refers to such a schema is split too, so a request tree refers to the `…Input` classes only: `OrderInput` has a `PetInput`, `Order` a `Pet`. A reference through an alias or a list is followed.
+- A `readOnly` property listed as `required` is not required of the request DTO, it is not there.
+- A `$ref` property whose component is `readOnly` or `writeOnly`, and a property with the flag next to its `$ref`, count like the flag on the property.
+- Where a component already has the name `PetInput`, or another type of the run would take it, the request DTO is numbered (`PetInput2`). Its docblock names the schema it is made of.
+- A discriminated union and its variants are never split: a variant keeps all its properties, also when it travels both ways, and the schemas it refers to are the ones for responses.
+- A base that is only merged through `allOf` also gets an input DTO that nothing uses.
+- [`outbound:spec:check`](spec-check.md#read-only-and-write-only-properties) already skips these properties, so the pair passes.
+
 ## Request bodies
 
 A request body is generated for JSON (also `+json` types and a `charset`), form and multipart.

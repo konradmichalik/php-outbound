@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Codegen;
 
+use KonradMichalik\Outbound\Contract\Direction;
 use KonradMichalik\Outbound\Spec\{SpecContract, SpecOperation, SpecParameter, SpecResponse};
 use KonradMichalik\Outbound\Value\Date;
 
@@ -70,6 +71,11 @@ final class TypeResolver
     /** @var list<string> the property names that lead from there to the type being generated */
     private array $originPath = [];
 
+    /** @var ?Direction which way the type being resolved travels, null where it does not matter */
+    private ?Direction $direction = null;
+
+    private SchemaDirections $directions;
+
     /**
      * @param array<string, array{property: string, variants: array<string, string>}> $unions     the discriminated unions by component name
      * @param array<string, list<string>>                                             $implements the interfaces a variant implements by component name
@@ -89,12 +95,32 @@ final class TypeResolver
     {
         $this->reserved = $this->componentClasses();
         $this->inline = [];
+        $this->directions = new SchemaDirections($this->contract, fn (string $name, array $schema): ?bool => isset($this->unions[$name]) || isset($this->implements[Names::className($name)]) ? null : $this->isAlias($schema));
+        $this->reserved = [...$this->reserved, ...$this->directions->nameInputs($this->reserved)];
         foreach ($this->contract->schemas as $name => $schema) {
             if (!isset($this->unions[$name]) && !$this->isAlias($schema)) {
-                $this->schema(Names::className((string) $name), $schema);
+                $this->component((string) $name, $schema);
             }
         }
         $this->parameterEnums = new ParameterEnums($this->contract->operations, array_map(static fn (string $path): string => substr($path, 4, -4), $this->files->paths()));
+    }
+
+    /**
+     * The type of a request body, which leaves out what only a response holds.
+     *
+     * @param array<mixed> $schema
+     * @param list<string> $uses
+     *
+     * @return array{0: string, 1: ?string} PHP type and PHPDoc type
+     */
+    public function requestType(array $schema, string $context, array &$uses): array
+    {
+        $outer = $this->direction;
+        $this->direction = Direction::Request;
+        $type = $this->phpType($schema, $context, $uses);
+        $this->direction = $outer;
+
+        return $type;
     }
 
     /**
@@ -143,8 +169,14 @@ final class TypeResolver
         if (null === $response) {
             return ['void', null];
         }
-        if (null !== $response->jsonSchema) {
-            return $this->mapped($this->phpType($response->jsonSchema, $context.'Result', $uses));
+        $schema = $response->jsonSchema;
+        if (null !== $schema) {
+            $outer = $this->direction;
+            $this->direction = Direction::Response;
+            $type = $this->mapped($this->phpType($schema, $context.'Result', $uses));
+            $this->direction = $outer;
+
+            return $type;
         }
 
         return $response->hasContent ? ['string', null] : ['void', null];
@@ -191,12 +223,33 @@ final class TypeResolver
         $this->declaredAt(implode(', ', array_map(static fn (string $declaring): string => '`'.$declaring.'`', $this->parameterEnums->declaredBy($operation, $parameter))).', parameter `'.$parameter->name.'`');
         $schema = $parameter->schema;
         if (!ParameterEnums::isList($schema)) {
-            return $this->phpType($schema, $context, $uses);
+            return $this->requestType($schema, $context, $uses);
         }
         // A list of enum values needs no name of its own, the enum is the item.
-        [$item, $itemDoc] = $this->phpType((array) $schema['items'], $context, $uses);
+        [$item, $itemDoc] = $this->requestType((array) $schema['items'], $context, $uses);
 
         return [SchemaType::of($schema)->nullableType('array'), sprintf('list<%s>', $itemDoc ?? $item)];
+    }
+
+    /**
+     * The DTO of a component. One that travels both ways and has properties of one direction only has a second one for requests.
+     *
+     * @param array<mixed> $schema
+     */
+    private function component(string $name, array $schema): void
+    {
+        $class = Names::className($name);
+        $this->direction = $this->directions->onlyDirection($name);
+        if ($this->directions->isSplit($name)) {
+            $this->direction = Direction::Response;
+            $this->schema($class, $schema);
+            $this->direction = Direction::Request;
+            $this->declaredAt('schema `'.$class.'`');
+            $this->schema($this->directions->classFor($name, Direction::Request), $schema, 'schema `'.$class.'`, sent in requests without its read-only properties');
+        } else {
+            $this->schema($class, $schema);
+        }
+        $this->direction = null;
     }
 
     /**
@@ -349,13 +402,13 @@ final class TypeResolver
             // The alias is declared in the components, wherever the operation or property that refers to it is.
             [$outerOrigin, $outerPath] = [$this->origin, $this->originPath];
             $this->declaredAt('schema `'.$name.'`');
-            $type = $this->phpType($target, Names::className($name), $uses);
+            $type = $this->phpType($target, $this->directions->aliasContext($name, $this->direction), $uses);
             [$this->origin, $this->originPath] = [$outerOrigin, $outerPath];
             array_pop($this->aliases);
 
             return $type;
         }
-        $class = Names::className($name);
+        $class = $this->directions->classFor($name, $this->direction);
         $uses[] = $this->namespace.'\\Dto\\'.$class;
 
         return [$class, null];
@@ -439,7 +492,7 @@ final class TypeResolver
         $uses = [];
         $names = PropertyNames::of($schema);
         foreach ((array) ($schema['properties'] ?? []) as $name => $property) {
-            if (!is_array($property)) {
+            if (!is_array($property) || $this->directions->leavesOut($property, $this->direction)) {
                 continue;
             }
             $this->originPath[] = (string) $name;
