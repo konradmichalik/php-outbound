@@ -37,22 +37,22 @@ public function regions(): RegionDto;
 
 See also: [DTOs](../../usage/endpoints.md#dtos)
 
-## `#[Infer]`
+## `#[Discriminator]`
 
 Maps an interface or abstract class in the return type to a class chosen from the response data. Allowed on: method, repeatable. `outbound:generate` writes it for a `oneOf` with a `discriminator`.
 
 ```php
 #[Get('/pet')]
-#[Infer(Pet::class, [PetResolver::class, 'resolve'])]
+#[Discriminator(class: Pet::class, resolver: [PetResolver::class, 'resolve'])]
 public function pet(): Pet;
 ```
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `name` | `class-string` | required | The interface or abstract class to resolve |
-| `callback` | `array{class-string, string}` | required | A public static method. Its parameters are filled from the response keys of the same name, its `@return class-string<A>\|class-string<B>` lists the classes it may return, and all of them implement `name` |
+| `class` | `class-string` | required | The interface or abstract class to resolve |
+| `resolver` | `array{class-string, string}` | required | A public static method. Its parameters are filled from the response keys of the same name, its `@return class-string<A>\|class-string<B>` lists the classes it may return, and all of them implement `class` |
 
-A callback that is not a public static method fails the container build with `InvalidDefinition`. Without `#[Infer]`, an interface in a return type cannot be mapped.
+A resolver that is not a public static method fails the container build with `InvalidDefinition`. Without `#[Discriminator]`, an interface in a return type cannot be mapped.
 
 Known differences between the client and its OpenAPI document.
 

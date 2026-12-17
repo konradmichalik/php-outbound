@@ -16,10 +16,10 @@ namespace KonradMichalik\Outbound\Attribute;
 use Attribute;
 
 /**
- * Infer.
+ * Discriminator.
  *
  * Tells the response mapper which class to build for an interface or abstract class, from the data of the response.
- * The callback is a static method that takes the keys it needs as parameters and returns a class name; its return
+ * The resolver is a static method that takes the keys it needs as parameters and returns a class name; its return
  * type names the possible classes, as in `@return class-string<Cat>|class-string<Dog>`.
  * `outbound:generate` writes it for a `oneOf` with a `discriminator`.
  *
@@ -28,14 +28,14 @@ use Attribute;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
-final readonly class Infer
+final readonly class Discriminator
 {
     /**
-     * @param class-string                $name     the interface or abstract class that is mapped
-     * @param array{class-string, string} $callback the static method that returns the class for the data
+     * @param class-string                $class    the interface or abstract class that is mapped
+     * @param array{class-string, string} $resolver the static method that returns the class for the data
      */
     public function __construct(
-        public string $name,
-        public array $callback,
+        public string $class,
+        public array $resolver,
     ) {}
 }

@@ -18,7 +18,7 @@ Every attribute in `KonradMichalik\Outbound\Attribute` with its parameters, in t
 | [`#[Sensitive]`](attributes/parameters.md#sensitive) | parameter | Redact in logs and debug output |
 | [`#[OnStatus]`](attributes/mapping.md#onstatus) | method | Turn a status code into a return value |
 | [`#[MapKeys]`](attributes/mapping.md#mapkeys) | method | Map response keys onto DTO properties |
-| [`#[Infer]`](attributes/mapping.md#infer) | method | Pick the class of an interface from the response |
+| [`#[Discriminator]`](attributes/mapping.md#discriminator) | method | Pick the class of an interface from the response |
 | [`#[Timeout]`](attributes/behaviour.md#timeout) | class, method | Duration of a single attempt |
 | [`#[Retry]`](attributes/behaviour.md#retry) | class, method | Exponential backoff |
 | [`#[Cache]`](attributes/behaviour.md#cache) | class, method | Cache the decoded response |

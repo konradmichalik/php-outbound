@@ -35,8 +35,8 @@ final readonly class EndpointMetadata
      * @param class-string                                     $interface
      * @param list<ParameterMetadata>                          $parameters
      * @param list<OnStatus>                                   $onStatus
-     * @param array<string, string>                            $origins    Attribute name => interface or method it was taken from
-     * @param array<class-string, array{class-string, string}> $infers     interface => the static method that picks its class
+     * @param array<string, string>                            $origins        Attribute name => interface or method it was taken from
+     * @param array<class-string, array{class-string, string}> $discriminators interface => the static method that picks its class
      */
     public function __construct(
         public string $key,
@@ -57,7 +57,7 @@ final readonly class EndpointMetadata
         public bool $healthCheck = false,
         public array $origins = [],
         public ?InvalidateCache $invalidates = null,
-        public array $infers = [],
+        public array $discriminators = [],
         public ?Authentication $auth = null,
     ) {}
 

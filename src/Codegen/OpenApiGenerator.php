@@ -191,7 +191,7 @@ final class OpenApiGenerator
      * @param array<mixed>|null $schema
      * @param list<string>      $uses
      */
-    private function inferences(?array $schema, array &$uses): string
+    private function discriminators(?array $schema, array &$uses): string
     {
         $lines = '';
         foreach ((new UnionReach($this->contract()->schemas, $this->unions))->of($schema) as $name) {
@@ -199,7 +199,7 @@ final class OpenApiGenerator
             $resolver = $this->resolvers[$name];
             $uses[] = $this->namespace.'\\Dto\\'.$class;
             $uses[] = $this->namespace.'\\Dto\\'.$resolver;
-            $lines .= sprintf("    #[Outbound\\Infer(%s::class, [%s::class, 'resolve'])]\n", $class, $resolver);
+            $lines .= sprintf("    #[Outbound\\Discriminator(%s::class, [%s::class, 'resolve'])]\n", $class, $resolver);
         }
 
         return $lines;
@@ -471,7 +471,7 @@ final class OpenApiGenerator
             $verb,
             self::verbArguments($path, $operation->successResponse),
             $keys->attribute($schema),
-            $this->inferences($schema, $uses),
+            $this->discriminators($schema, $uses),
             $this->authLine($operation),
             $name,
             self::signature(array_map(static fn (array $parameter): string => trim($parameter['code']), $parameters)),

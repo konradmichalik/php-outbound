@@ -57,9 +57,9 @@ final class TypeParser
     private const BOOLEANS = ['bool', 'boolean', 'true', 'false'];
 
     /**
-     * @param array<class-string, array{class-string, string}> $infers the callbacks of `#[Infer]`, by the interface they resolve
+     * @param array<class-string, array{class-string, string}> $discriminators the resolvers of `#[Discriminator]`, by the interface they resolve
      */
-    public function parse(string $signature, array $infers = []): ContractType
+    public function parse(string $signature, array $discriminators = []): ContractType
     {
         $signature = trim($signature);
         $nullable = str_starts_with($signature, '?');
@@ -69,28 +69,28 @@ final class TypeParser
         $withoutNull = array_values(array_filter($parts, static fn (string $part): bool => 'null' !== trim($part)));
         $nullable = $nullable || count($withoutNull) < count($parts);
         if (1 !== count($withoutNull)) {
-            return $this->union($withoutNull, $nullable, $infers);
+            return $this->union($withoutNull, $nullable, $discriminators);
         }
 
-        return $this->atom(trim($withoutNull[0]), $infers)->withNullable($nullable);
+        return $this->atom(trim($withoutNull[0]), $discriminators)->withNullable($nullable);
     }
 
     /**
      * @param list<string>                                     $parts
-     * @param array<class-string, array{class-string, string}> $infers
+     * @param array<class-string, array{class-string, string}> $discriminators
      */
-    private function union(array $parts, bool $nullable, array $infers): ContractType
+    private function union(array $parts, bool $nullable, array $discriminators): ContractType
     {
-        return ContractType::union(array_map(fn (string $part): ContractType => $this->parse($part, $infers), $parts), $nullable);
+        return ContractType::union(array_map(fn (string $part): ContractType => $this->parse($part, $discriminators), $parts), $nullable);
     }
 
     /**
-     * @param array<class-string, array{class-string, string}> $infers
+     * @param array<class-string, array{class-string, string}> $discriminators
      */
-    private function atom(string $atom, array $infers): ContractType
+    private function atom(string $atom, array $discriminators): ContractType
     {
         if (1 === preg_match('/^(?:non-empty-)?(?:list|array|iterable)<(.+)>$/s', $atom, $match)) {
-            return $this->collection($this->split($match[1], ','), $infers);
+            return $this->collection($this->split($match[1], ','), $discriminators);
         }
 
         return match (true) {
@@ -100,30 +100,30 @@ final class TypeParser
             in_array($atom, self::NUMBERS, true) => new ContractType(TypeKind::Number),
             in_array($atom, self::STRINGS, true) => new ContractType(TypeKind::String),
             in_array($atom, self::BOOLEANS, true) => new ContractType(TypeKind::Boolean),
-            default => $this->named($atom, $infers),
+            default => $this->named($atom, $discriminators),
         };
     }
 
     /**
      * @param list<string>                                     $arguments
-     * @param array<class-string, array{class-string, string}> $infers
+     * @param array<class-string, array{class-string, string}> $discriminators
      */
-    private function collection(array $arguments, array $infers): ContractType
+    private function collection(array $arguments, array $discriminators): ContractType
     {
-        $value = $this->parse($arguments[count($arguments) - 1], $infers);
+        $value = $this->parse($arguments[count($arguments) - 1], $discriminators);
         $isMap = 2 === count($arguments) && TypeKind::Integer !== $this->parse($arguments[0])->kind;
 
         return new ContractType($isMap ? TypeKind::Map : TypeKind::List, items: $value);
     }
 
     /**
-     * @param array<class-string, array{class-string, string}> $infers
+     * @param array<class-string, array{class-string, string}> $discriminators
      */
-    private function named(string $name, array $infers): ContractType
+    private function named(string $name, array $discriminators): ContractType
     {
         $name = ltrim($name, '\\');
-        if (isset($infers[$name])) {
-            return $this->inferred($infers[$name]);
+        if (isset($discriminators[$name])) {
+            return $this->resolved($discriminators[$name]);
         }
 
         return match (true) {
@@ -137,13 +137,13 @@ final class TypeParser
     }
 
     /**
-     * The classes the callback of an `#[Infer]` names in its `@return class-string<A>|class-string<B>`, as one type.
+     * The classes the resolver of an `#[Discriminator]` names in its `@return class-string<A>|class-string<B>`, as one type.
      *
-     * @param array{class-string, string} $callback
+     * @param array{class-string, string} $resolver
      */
-    private function inferred(array $callback): ContractType
+    private function resolved(array $resolver): ContractType
     {
-        $method = new ReflectionMethod($callback[0], $callback[1]);
+        $method = new ReflectionMethod($resolver[0], $resolver[1]);
         $doc = ReturnTypeReader::docType((string) $method->getDocComment(), 'return');
         preg_match_all('/class-string<\\\\?([\\w\\\\]+)>/', null === $doc ? '' : (new TypeResolver())->resolve($doc, $method->getDeclaringClass()), $matches);
         $classes = array_unique($matches[1]);
