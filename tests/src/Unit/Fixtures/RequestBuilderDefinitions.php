@@ -88,13 +88,13 @@ interface BuilderApi
      * @param array<string, mixed> $data
      */
     #[Post('/keys')]
-    public function keys(#[Body(keys: ['code_geo' => 'code-geo', 'items.*.sub_id' => 'sub-id'])] array $data): string;
+    public function keys(#[Body(mapKeys: ['code_geo' => 'code-geo', 'items.*.sub_id' => 'sub-id'])] array $data): string;
 
     /**
      * @param array<string, mixed> $data
      */
     #[Post('/form-keys')]
-    public function formKeys(#[Body(BodyFormat::Form, keys: ['code_geo' => 'code-geo'])] array $data): string;
+    public function formKeys(#[Body(BodyFormat::Form, mapKeys: ['code_geo' => 'code-geo'])] array $data): string;
 
     #[Post('/plain')]
     public function plain(#[Body(BodyFormat::Raw)] mixed $bytes): string;

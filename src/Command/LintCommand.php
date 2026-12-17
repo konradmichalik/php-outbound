@@ -50,7 +50,7 @@ final class LintCommand extends Command
             Reports declarations the container build accepts but that are probably unintended:
             a base URI from an environment variable or setting without allowedHosts, an HTTPS
             proxy (DNS rebinding is not covered behind it), verifyTls: false, an
-            #[InvalidatesCache] tag no #[Cache] sets, #[Retry] on an endpoint that is not
+            #[InvalidateCache] tag no #[Cache] sets, #[Retry] on an endpoint that is not
             idempotent, and a high maxPages. Invalid declarations never get here, they fail the build.
 
               <info>%command.full_name%</info>
@@ -84,7 +84,7 @@ final class LintCommand extends Command
         foreach ($this->endpoints->all() as $endpoint) {
             foreach ($endpoint->invalidates->tags ?? [] as $template) {
                 if (!isset($cachedTags[$template]) && !str_starts_with($template, 'outbound_')) {
-                    $warnings[] = sprintf('%s: #[InvalidatesCache] tag "%s" is not set by any #[Cache], so flushing it clears nothing.', $endpoint->key, $template);
+                    $warnings[] = sprintf('%s: #[InvalidateCache] tag "%s" is not set by any #[Cache], so flushing it clears nothing.', $endpoint->key, $template);
                 }
             }
             if (null !== $endpoint->retry && !$endpoint->idempotent && !$endpoint->retry->force) {

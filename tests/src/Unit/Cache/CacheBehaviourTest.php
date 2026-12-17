@@ -264,7 +264,7 @@ final class CacheBehaviourTest extends TestCase
         $tester = new CommandTester(new LintCommand($registry, new EndpointLocator($registry)));
         $tester->execute([]);
 
-        self::assertStringContainsString('ProductsApi::remove: #[InvalidatesCache] tag "never_cached_{id}" is not set by any #[Cache]', $tester->getDisplay());
+        self::assertStringContainsString('ProductsApi::remove: #[InvalidateCache] tag "never_cached_{id}" is not set by any #[Cache]', $tester->getDisplay());
         self::assertStringNotContainsString('"products" is not set', $tester->getDisplay());
     }
 

@@ -182,7 +182,7 @@ final class TokenProvider
      */
     private function url(ConnectionMetadata $connection, OAuth2ClientCredentials|TokenLogin $auth): array
     {
-        $url = $this->values->resolve($auth instanceof TokenLogin ? $auth->url : $auth->tokenUrl);
+        $url = $this->values->resolve($auth->tokenUrl);
         if ($auth instanceof TokenLogin && str_starts_with($url, '/')) {
             $baseUri = $this->values->resolve($connection->definition->baseUri);
 
@@ -200,8 +200,8 @@ final class TokenProvider
     {
         $definition = $connection->definition;
         $allowedHosts = $auth instanceof TokenLogin || $auth->tokenUrl instanceof Setting ? $definition->allowedHosts : [];
-        // A relative login URL is resolved against the base URI, so that one decides whether its port is trusted.
-        $source = $url === $hostReference ? ($auth instanceof TokenLogin ? $auth->url : $auth->tokenUrl) : $definition->baseUri;
+        // A relative tokenUrl is resolved against the base URI, so that one decides whether its port is trusted.
+        $source = $url === $hostReference ? $auth->tokenUrl : $definition->baseUri;
         HostGuard::check($url, $source instanceof Setting ? null : $hostReference, $allowedHosts, $definition->allowsHttp(), $connection->name.' token');
     }
 

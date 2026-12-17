@@ -22,7 +22,7 @@ use KonradMichalik\Outbound\Enum\BodyFormat;
  * Sends the argument as request body, normalized and wrapped by the response
  * format of the connection. With `omitNull`, members that are `null` are
  * left out of JSON objects at every level, `null` inside lists stays.
- * `keys` maps a property path to the key sent, like `#[MapKeys]` does for a response.
+ * `mapKeys` maps a property path to the key sent, like `#[MapKeys]` does for a response.
  *
  * @api
  *
@@ -32,12 +32,12 @@ use KonradMichalik\Outbound\Enum\BodyFormat;
 final readonly class Body
 {
     /**
-     * @param array<string, string> $keys property path => key to send
+     * @param array<string, string> $mapKeys property path => key to send
      */
     public function __construct(
         public BodyFormat $format = BodyFormat::Json,
         public ?string $contentType = null,
         public bool $omitNull = false,
-        public array $keys = [],
+        public array $mapKeys = [],
     ) {}
 }

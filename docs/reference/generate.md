@@ -105,7 +105,7 @@ A requirement that several operations share and the connection does not send is 
 
 Properties are named like the JSON key. A key that is no valid PHP name, such as `@id` or `codice-geo`, becomes `$_id` or `$codice_geo`. The generated method carries a [`#[MapKeys]`](attributes/mapping.md#mapkeys) that maps the response onto it. Two keys that end up as one name are numbered (`$a_b`, `$a_b2`).
 
-A JSON or form request body gets the same through [`#[Body(keys: [...])]`](attributes/parameters.md#body), which sends `$codice_geo` as `codice-geo`.
+A JSON or form request body gets the same through [`#[Body(mapKeys: [...])]`](attributes/parameters.md#body), which sends `$codice_geo` as `codice-geo`.
 
 <details>
 <summary>Limits of the key mapping</summary>

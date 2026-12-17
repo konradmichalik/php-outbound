@@ -20,7 +20,7 @@ use KonradMichalik\Outbound\Value\{Env, Setting};
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')], ttl: 600)]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')], ttl: 600)]
 interface TokenLoginApi
 {
     #[Get('/items/{id}')]
@@ -31,7 +31,7 @@ interface TokenLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'http://login.example.com', allowHttp: true)]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
 interface HttpTokenLoginApi
 {
     #[Get('/items/{id}')]
@@ -42,7 +42,7 @@ interface HttpTokenLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: 'https://auth.example.com/login', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
+#[Auth\TokenLogin(tokenUrl: 'https://auth.example.com/login', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
 interface AbsoluteTokenLoginApi
 {
     #[Get('/items/{id}')]
@@ -53,7 +53,7 @@ interface AbsoluteTokenLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: [])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: [])]
 interface EmptyBodyLoginApi
 {
     #[Get('/a')]
@@ -64,7 +64,7 @@ interface EmptyBodyLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['user', 'secret'])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['user', 'secret'])]
 interface ListBodyLoginApi
 {
     #[Get('/a')]
@@ -75,7 +75,7 @@ interface ListBodyLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user'], tokenField: '')]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user'], tokenField: '')]
 interface EmptyTokenFieldLoginApi
 {
     #[Get('/a')]
@@ -86,7 +86,7 @@ interface EmptyTokenFieldLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user'], ttl: 0)]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user'], ttl: 0)]
 interface ZeroTtlLoginApi
 {
     #[Get('/a')]
@@ -97,7 +97,7 @@ interface ZeroTtlLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: 'http://login.example.com/auth/token', body: ['username' => 'user'])]
+#[Auth\TokenLogin(tokenUrl: 'http://login.example.com/auth/token', body: ['username' => 'user'])]
 interface PlainHttpLoginApi
 {
     #[Get('/a')]
@@ -108,7 +108,7 @@ interface PlainHttpLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: new Setting('auth.loginUrl'), body: ['username' => 'user'])]
+#[Auth\TokenLogin(tokenUrl: new Setting('auth.loginUrl'), body: ['username' => 'user'])]
 interface SiteLoginUrlWithoutHostsApi
 {
     #[Get('/a')]
@@ -119,7 +119,7 @@ interface SiteLoginUrlWithoutHostsApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: new Env('OUTBOUND_TEST_LOGIN_BASE'), allowedHosts: ['login.example.com', 'sandbox.login.example.com'])]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user', 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
 interface EnvBaseLoginApi
 {
     #[Get('/items/{id}')]
@@ -130,7 +130,7 @@ interface EnvBaseLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['grant_type' => 'password', 'username' => new Env('OUTBOUND_TEST_LOGIN_USER'), 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['grant_type' => 'password', 'username' => new Env('OUTBOUND_TEST_LOGIN_USER'), 'password' => new Env('OUTBOUND_TEST_PASSWORD')])]
 interface ConstantFirstFieldLoginApi
 {
     #[Get('/items/{id}')]
@@ -141,7 +141,7 @@ interface ConstantFirstFieldLoginApi
  * @author Konrad Michalik <hej@konradmichalik.dev>
  */
 #[Connection(baseUri: 'https://login.example.com')]
-#[Auth\TokenLogin(url: '/auth/token', body: ['username' => 'user'], ttl: 30)]
+#[Auth\TokenLogin(tokenUrl: '/auth/token', body: ['username' => 'user'], ttl: 30)]
 interface MarginTtlLoginApi
 {
     #[Get('/a')]

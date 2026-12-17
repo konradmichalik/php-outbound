@@ -34,6 +34,19 @@ require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
  */
 final class AttributeValueValidationTest extends TestCase
 {
+    #[Test]
+    public function messagesNameTheAttributeArgumentsByTheirCurrentNames(): void
+    {
+        foreach ([[F\ZeroLifetimeApi::class, '#[Cache] needs a ttl'], [F\PlainHttpLoginApi::class, 'the tokenUrl must be']] as [$interface, $text]) {
+            try {
+                Registry::build([$interface]);
+                self::fail('Expected an InvalidDefinition.');
+            } catch (InvalidDefinition $e) {
+                self::assertStringContainsString($text, $e->getMessage());
+            }
+        }
+    }
+
     /**
      * @param class-string $interface
      */
@@ -94,6 +107,6 @@ final class AttributeValueValidationTest extends TestCase
     {
         $registry = Registry::build([F\ProductsApi::class, F\ItemsApi::class]);
 
-        self::assertSame(60, $registry->endpoint(F\ProductsApi::class, 'find')->cache?->lifetime);
+        self::assertSame(60, $registry->endpoint(F\ProductsApi::class, 'find')->cache?->ttl);
     }
 }

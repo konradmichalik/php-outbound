@@ -178,8 +178,8 @@ final class AliasSchemasTest extends TestCase
         $json = self::generate(['requestBody' => ['content' => ['application/json' => ['schema' => $schema]]], 'responses' => ['204' => ['description' => 'ok']]]);
         $form = self::generate(['requestBody' => ['content' => ['application/x-www-form-urlencoded' => ['schema' => $schema]]], 'responses' => ['204' => ['description' => 'ok']]]);
 
-        self::assertStringContainsString("#[Body(omitNull: true, keys: ['codice_geo' => 'codice-geo'])]", $json['Api/DefaultApi.php']);
-        self::assertStringContainsString("#[Body(format: BodyFormat::Form, keys: ['codice_geo' => 'codice-geo'])]", $form['Api/DefaultApi.php']);
+        self::assertStringContainsString("#[Body(omitNull: true, mapKeys: ['codice_geo' => 'codice-geo'])]", $json['Api/DefaultApi.php']);
+        self::assertStringContainsString("#[Body(format: BodyFormat::Form, mapKeys: ['codice_geo' => 'codice-geo'])]", $form['Api/DefaultApi.php']);
     }
 
     #[Test]
