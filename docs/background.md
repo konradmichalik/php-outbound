@@ -28,3 +28,16 @@ The runtime adds about 0.18 ms per uncached call and 0.12 ms per cache hit (`Ove
 ## Comparison
 
 Saloon offers a mature ecosystem with request classes. php-outbound trades that for one method per endpoint, typed mapping without manual DTO code and web-safe retry defaults. Integrations bring per-scope credentials and the cache of their framework, see [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound). Symfony HttpClient provides the transport.
+
+- [Jane](https://github.com/janephp/janephp) generates a complete PHP HTTP client and its models from an OpenAPI or JSON Schema document. php-outbound can generate its interfaces and DTOs from OpenAPI too ([generate](reference/generate.md)), but the generated code stays a declaration: timeouts, retries, caching and the host checks come from the runtime, and [`outbound:spec:check`](reference/spec-check.md) compares the declared client with the spec later.
+- [Kiota](https://learn.microsoft.com/openapi/kiota/overview) is a command line tool that generates a client from an OpenAPI description, with a request adapter and [middleware handlers](https://learn.microsoft.com/openapi/kiota/middleware) such as retry and redirect that can be extended. php-outbound has no middleware chain to register: resilience, caching and safety are fixed stages of the runtime, configured by attributes.
+- [cline/relay](https://github.com/faustbrian/relay) is an attribute-driven HTTP client for PHP 8.4+ with authentication, caching, rate limiting and retries, and a Laravel dependency in its `composer.json`. php-outbound keeps the core free of any framework and puts framework specifics in integration packages.
+- [OpenAPI Generator](https://github.com/OpenAPITools/openapi-generator) generates client libraries, server stubs and documentation for many languages from one spec and runs on Java. Its PHP generator writes a client library on Guzzle by default. php-outbound only covers PHP clients, and the code it generates is plain interfaces.
+
+## Out of scope
+
+These are left out on purpose:
+
+- **Incoming webhooks.** php-outbound calls external APIs, it does not receive requests. A webhook endpoint is a route of the application.
+- **OAuth2 authorization code flows.** They need a redirect to the provider and a callback, which belong to the framework integrations. The core offers [`#[Auth\OAuth2ClientCredentials]`](reference/auth.md#authoauth2clientcredentials) for server to server tokens.
+- **Long-lived streams such as server-sent events.** They do not fit the timeouts and the shared request budget of a web request, see [timeouts and retries](usage/features.md#timeouts-and-retries). `RawResponse` returns a body unmapped, for downloads.
