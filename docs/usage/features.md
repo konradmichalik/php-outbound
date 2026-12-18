@@ -29,7 +29,7 @@ interface ContactsApi extends CrmApi
     #[Timeout(1.5)]
     public function find(int $id): ContactDto;
 
-    #[Post('', idempotencyKey: true)]
+    #[Post(idempotencyKey: true)]
     public function create(#[Body] ContactDto $contact): ContactDto;
 }
 ```
@@ -74,7 +74,7 @@ interface WeatherApi {}
 
 ```php
 /** @return iterable<ContactDto> */
-#[Get('')]
+#[Get]
 #[Paginate(style: PaginationStyle::Page, size: 100, maxPages: 50)]
 public function all(): iterable;
 

@@ -121,7 +121,7 @@ The method returns an iterable that loads page after page lazily. Allowed on: me
 
 ```php
 /** @return iterable<ContactDto> */
-#[Get('')]
+#[Get]
 #[Paginate(style: PaginationStyle::Page, size: 100, maxPages: 50)]
 public function all(): iterable;
 ```
