@@ -106,7 +106,7 @@ interface ContactsApi extends CrmApi
 ```
 
 - The token is fetched once and shared by all resources of the connection until shortly before it expires
-- `find()` is retried on 429, 502, 503 and 504 (`statusCodes` changes the list). `create()` is retried only because of `idempotencyKey: true`, so a timeout never creates a contact twice
+- `find()` is retried on 429, 502, 503 and 504 (`statusCodes` changes the list). `create()` is retried only because of `idempotencyKey: true`. That sends an `Idempotency-Key` header, so a timeout creates no second contact only if the API honors the key. Enable it for APIs that document idempotency keys
 - Credentials come from the environment and the secrets of the runtime, never from the code
 
 Reference: [Authentication](../reference/auth.md#authoauth2clientcredentials), [`#[Retry]` and `#[Timeout]`](../reference/attributes/behaviour.md), [Configuration](../configuration.md).
@@ -116,9 +116,10 @@ Reference: [Authentication](../reference/auth.md#authoauth2clientcredentials), [
 A list API that is read lazily, page by page, with each page cached and cleared by a write:
 
 ```php
-use KonradMichalik\Outbound\Attribute\{Body, Cache, Get, InvalidateCache, Paginate, Put};
+use KonradMichalik\Outbound\Attribute\{Body, Cache, Get, InvalidateCache, Paginate, Put, Resource};
 use KonradMichalik\Outbound\Enum\PaginationStyle;
 
+#[Resource('/contacts')]
 interface ContactsApi extends CrmApi
 {
     /** @return iterable<ContactDto> */
@@ -150,11 +151,12 @@ Reference: [`#[Paginate]`](../reference/attributes/behaviour.md#paginate), [`#[C
 Some APIs explain a rejection in the body. `#[OnStatus]` maps it onto a DTO and puts it on the exception that is thrown anyway:
 
 ```php
-use KonradMichalik\Outbound\Attribute\{Body, OnStatus, Post};
+use KonradMichalik\Outbound\Attribute\{Body, OnStatus, Post, Resource};
 
+#[Resource('/payments')]
 interface PaymentsApi extends CrmApi
 {
-    #[Post('/payments')]
+    #[Post]
     #[OnStatus(409, error: InsufficientFundsDto::class)]
     public function pay(#[Body] PaymentDto $payment): ReceiptDto;
 }
@@ -220,8 +222,19 @@ Reference: [Generate](../reference/generate.md).
 `MockTransport` answers by endpoint and arguments, never by URL, and fails on an unexpected call:
 
 ```php
+use KonradMichalik\Outbound\Attribute\{Connection, Get, Resource};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Testing\MockTransport;
+
+#[Connection(baseUri: 'https://crm.example.com/api')]
+interface CrmApi {}
+
+#[Resource('/contacts')]
+interface ContactsApi extends CrmApi
+{
+    #[Get('/{id}')]
+    public function find(int $id): ContactDto;
+}
 
 $mock = new MockTransport();
 $mock->on(ContactsApi::class, 'find', ['id' => 42])->respondWithJson(['id' => 42, 'name' => 'Ada']);
@@ -233,6 +246,7 @@ self::assertSame('Ada', $contacts->find(42)->name);
 self::assertSame(1, $mock->count(ContactsApi::class, 'find'));
 ```
 
+- The connection is plain on purpose: a `Setting` or `Secret` needs a context, and `Outbound::create()` has none, so such a call throws `MissingContext`
 - `respondWithFixture()` reads the body from a file, `failWith()` simulates a connection error
 - A 404 throws `ApiNotFound` unless the endpoint declares `#[OnStatus(404, returns: null)]`
 
