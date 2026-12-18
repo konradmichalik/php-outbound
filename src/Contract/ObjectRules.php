@@ -367,7 +367,7 @@ final class ObjectRules
         }
         foreach ($operation->parameters as $parameter) {
             if (ParameterKind::Body === $parameter->kind) {
-                return $parameter->bodyKeys;
+                return $parameter->mapKeys;
             }
         }
 

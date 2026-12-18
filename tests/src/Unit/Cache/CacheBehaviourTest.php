@@ -61,8 +61,8 @@ final class CacheBehaviourTest extends TestCase
         $this->clock->advance(45);
         $api->find(1);
 
-        self::assertSame(60, $this->reporter->reports[0]['lifetime']);
-        self::assertSame(15, $this->reporter->reports[1]['lifetime']);
+        self::assertSame(60, $this->reporter->reports[0]['ttl']);
+        self::assertSame(15, $this->reporter->reports[1]['ttl']);
     }
 
     #[Test]
@@ -199,8 +199,8 @@ final class CacheBehaviourTest extends TestCase
 
         self::assertSame('old', $api->find(1)->name);
 
-        self::assertSame(60, $this->reporter->reports[0]['lifetime']);
-        self::assertLessThanOrEqual(10, $this->reporter->reports[1]['lifetime']);
+        self::assertSame(60, $this->reporter->reports[0]['ttl']);
+        self::assertLessThanOrEqual(10, $this->reporter->reports[1]['ttl']);
     }
 
     #[Test]
@@ -382,9 +382,9 @@ final class CountingCache implements ResponseCache
         return $this->inner->get($key);
     }
 
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void
     {
-        $this->inner->set($key, $entry, $lifetime, $tags);
+        $this->inner->set($key, $entry, $ttl, $tags);
     }
 
     public function flushTags(array $tags): void

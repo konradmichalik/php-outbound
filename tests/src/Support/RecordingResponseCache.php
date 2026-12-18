@@ -25,7 +25,7 @@ use KonradMichalik\Outbound\Cache\{CacheEntry, InMemoryResponseCache, ResponseCa
 final class RecordingResponseCache implements ResponseCache
 {
     /** @var list<int> */
-    public array $lifetimes = [];
+    public array $ttls = [];
 
     private readonly InMemoryResponseCache $inner;
 
@@ -39,10 +39,10 @@ final class RecordingResponseCache implements ResponseCache
         return $this->inner->get($key);
     }
 
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void
     {
-        $this->lifetimes[] = $lifetime;
-        $this->inner->set($key, $entry, $lifetime, $tags);
+        $this->ttls[] = $ttl;
+        $this->inner->set($key, $entry, $ttl, $tags);
     }
 
     public function flushTags(array $tags): void

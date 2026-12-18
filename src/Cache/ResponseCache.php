@@ -27,7 +27,7 @@ interface ResponseCache
     /**
      * @param list<string> $tags
      */
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void;
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void;
 
     /**
      * @param list<string> $tags

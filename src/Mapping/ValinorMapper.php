@@ -158,9 +158,9 @@ final class ValinorMapper implements ResponseMapper
         return $builder;
     }
 
-    private function builder(string $dateFormat, bool $permissive = false): MapperBuilder
+    private function builder(string $dateFormat, bool $allowMixed = false): MapperBuilder
     {
-        $key = $dateFormat.($permissive ? '|permissive' : '');
+        $key = $dateFormat.($allowMixed ? '|allowMixed' : '');
         if (isset($this->builders[$key])) {
             return $this->builders[$key];
         }
@@ -168,7 +168,7 @@ final class ValinorMapper implements ResponseMapper
             ->allowSuperfluousKeys()
             ->allowUndefinedValues()
             ->supportDateFormats('' !== $dateFormat ? $dateFormat : DateTimeInterface::ATOM, DateTimeInterface::ATOM, 'Y-m-d\TH:i:s.uP', 'Y-m-d', 'U');
-        if ($permissive) {
+        if ($allowMixed) {
             $builder = $builder->allowPermissiveTypes();
         }
         if (null !== $this->cache) {

@@ -22,11 +22,11 @@ use KonradMichalik\Outbound\Cache\CacheTagReporter;
  */
 final class RecordingTagReporter implements CacheTagReporter
 {
-    /** @var list<array{tags: list<string>, lifetime: int}> */
+    /** @var list<array{tags: list<string>, ttl: int}> */
     public array $reports = [];
 
-    public function report(array $tags, int $lifetime): void
+    public function report(array $tags, int $ttl): void
     {
-        $this->reports[] = ['tags' => $tags, 'lifetime' => $lifetime];
+        $this->reports[] = ['tags' => $tags, 'ttl' => $ttl];
     }
 }

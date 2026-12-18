@@ -69,7 +69,7 @@ final class PetstoreTest extends TestCase
 
         self::assertSame(1, $this->mock->count(PetApi::class, 'find'));
         self::assertSame(['outbound_petstore', 'petstore_pet_10'], $this->reporter->reports[1]['tags']);
-        self::assertSame(60, $this->reporter->reports[1]['lifetime']);
+        self::assertSame(60, $this->reporter->reports[1]['ttl']);
     }
 
     #[Test]

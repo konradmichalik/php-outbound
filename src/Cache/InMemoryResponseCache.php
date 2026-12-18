@@ -32,7 +32,7 @@ final class InMemoryResponseCache implements ResponseCache
         return $this->entries[$key]['entry'] ?? null;
     }
 
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void
     {
         $this->entries[$key] = ['entry' => $entry, 'tags' => $tags];
     }

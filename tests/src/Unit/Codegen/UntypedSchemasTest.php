@@ -84,7 +84,7 @@ final class UntypedSchemasTest extends TestCase
     }
 
     #[Test]
-    public function aFreeFormObjectIsAMapOfMixedAndMakesTheConnectionPermissive(): void
+    public function aFreeFormObjectIsAMapOfMixedAndAllowsMixedOnTheConnection(): void
     {
         $files = self::generate(['schema' => ['type' => 'object', 'properties' => ['free' => ['type' => 'object']]]], 'Generated\\FreeForm');
 

@@ -116,7 +116,7 @@ final class ObjectRulesTest extends TestCase
         $pet = new ContractObject(PetDto::class, [self::property('code_geo', TypeKind::String, true), new ContractProperty('owners', new ContractType(TypeKind::List, items: new ContractType(TypeKind::Object, class: OwnerDto::class)), true)], 'PetDto.php', 7);
         $itemSchema = ['type' => 'object', 'required' => ['code-geo'], 'properties' => ['code-geo' => ['type' => 'string']]];
         $schema = ['type' => 'object', 'required' => ['code-geo', 'owners'], 'properties' => ['code-geo' => ['type' => 'string'], 'owners' => ['type' => 'array', 'items' => $itemSchema]]];
-        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, bodyKeys: ['code_geo' => 'code-geo', 'owners.*.code_geo' => 'code-geo']);
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, mapKeys: ['code_geo' => 'code-geo', 'owners.*.code_geo' => 'code-geo']);
         $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', [$body], ReturnKind::Mapped, null);
         $rules = $this->rules([], KeyCase::None, [$pet, $item]);
 
@@ -128,7 +128,7 @@ final class ObjectRulesTest extends TestCase
     public function aPropertyThatTheBodyKeysSendUnderAnotherKeyIsNotPairedWithTheOldOne(): void
     {
         $dto = self::dto([self::property('foo', TypeKind::String, true)]);
-        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, bodyKeys: ['foo' => 'bar']);
+        $body = new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object, class: PetDto::class), true, mapKeys: ['foo' => 'bar']);
         $operation = new ContractOperation('PetApi::add', 'PetApi.php', 12, 'POST', '/pets', [$body], ReturnKind::Mapped, null);
         $rules = $this->rules([], KeyCase::None, [$dto]);
 

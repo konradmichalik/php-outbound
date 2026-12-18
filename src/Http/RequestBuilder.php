@@ -188,19 +188,19 @@ final readonly class RequestBuilder
             if (ParameterKind::Body !== $parameter->kind) {
                 continue;
             }
-            if (BodyEncoding::Form === $parameter->bodyFormat) {
-                $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->bodyKeys, $endpoint->key);
+            if (BodyEncoding::Form === $parameter->encoding) {
+                $form = BodyKeys::apply($normalizer->forQuery($value), $parameter->mapKeys, $endpoint->key);
 
                 return [http_build_query(is_array($form) ? $form : [$parameter->name => $form]), ['Content-Type' => $parameter->bodyContentType ?? 'application/x-www-form-urlencoded']];
             }
-            if (BodyEncoding::Raw === $parameter->bodyFormat) {
+            if (BodyEncoding::Raw === $parameter->encoding) {
                 if (!is_string($value) && !$value instanceof Stringable) {
                     throw new BlockedRequest(sprintf('%s: a raw #[Body] argument must be a string.', $endpoint->key), 1794700124, $endpoint->key);
                 }
 
                 return [(string) $value, ['Content-Type' => $parameter->bodyContentType ?? 'application/octet-stream']];
             }
-            $payload = BodyKeys::apply($normalizer->forBody($value, $parameter->omitNull), $parameter->bodyKeys, $endpoint->key);
+            $payload = BodyKeys::apply($normalizer->forBody($value, $parameter->omitNull), $parameter->mapKeys, $endpoint->key);
             if (is_array($payload)) {
                 $payload = $connection->definition->format->encodeBody($payload);
             }

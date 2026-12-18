@@ -72,7 +72,7 @@ final readonly class InterfaceWriter
         $https = array_filter($contract->serverUrls, static fn (string $url): bool => str_starts_with($url, 'https://'));
         $url = reset($https) ?: ($contract->serverUrls[0] ?? 'https://api.example.com');
         $http = str_starts_with($url, 'http://');
-        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->types->isPermissive() ? ', allowMixed: true' : ''), ...$this->auth->connectionAttributes()];
+        $attributes = [sprintf('#[Outbound\\Connection(baseUri: %s%s%s)]', var_export($url, true), $http ? ', allowHttp: true' : '', $this->types->allowsMixed() ? ', allowMixed: true' : ''), ...$this->auth->connectionAttributes()];
         $title = ClassFile::docLine($contract->title ?? $base);
 
         $commonNote = $this->auth->commonNote();

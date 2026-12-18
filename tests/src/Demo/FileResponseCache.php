@@ -43,7 +43,7 @@ final readonly class FileResponseCache implements ResponseCache
         return is_array($data) && is_array($data['entry'] ?? null) ? CacheEntry::fromArray($data['entry']) : null;
     }
 
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void
     {
         file_put_contents($this->directory.'/'.$key.'.json', json_encode(['entry' => $entry->toArray(), 'tags' => $tags]));
     }

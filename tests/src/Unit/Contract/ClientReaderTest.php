@@ -211,7 +211,7 @@ final class ClientReaderTest extends TestCase
         $body = $this->operation('PetApi::add')->parameters[0];
 
         self::assertSame(ParameterKind::Body, $body->kind);
-        self::assertSame(BodyEncoding::Json, $body->bodyFormat);
+        self::assertSame(BodyEncoding::Json, $body->encoding);
         self::assertSame(PetDto::class, $body->type->class);
     }
 

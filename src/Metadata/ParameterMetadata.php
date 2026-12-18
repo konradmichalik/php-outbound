@@ -25,7 +25,7 @@ use KonradMichalik\Outbound\Enum\{BodyEncoding, QueryStyle};
 final readonly class ParameterMetadata
 {
     /**
-     * @param array<string, string> $bodyKeys property path => key to send
+     * @param array<string, string> $mapKeys property path => key to send
      */
     public function __construct(
         public string $name,
@@ -33,10 +33,10 @@ final readonly class ParameterMetadata
         public ParameterKind $kind,
         public string $wireName,
         public QueryStyle $style = QueryStyle::Form,
-        public BodyEncoding $bodyFormat = BodyEncoding::Json,
+        public BodyEncoding $encoding = BodyEncoding::Json,
         public bool $sensitive = false,
         public bool $omitNull = false,
         public ?string $bodyContentType = null,
-        public array $bodyKeys = [],
+        public array $mapKeys = [],
     ) {}
 }

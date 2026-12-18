@@ -96,7 +96,7 @@ final class BodyRulesTest extends TestCase
     #[Test]
     public function aFormBodyAgainstAJsonOnlySpecIsAFormatMismatch(): void
     {
-        $findings = $this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object), true, bodyFormat: BodyEncoding::Form), new SpecRequestBody(['application/json' => []], true));
+        $findings = $this->check(new ContractParameter('pet', 'pet', ParameterKind::Body, new ContractType(TypeKind::Object), true, encoding: BodyEncoding::Form), new SpecRequestBody(['application/json' => []], true));
 
         self::assertSame(['body-format'], $this->codes($findings));
         self::assertSame('PetApi::add sends application/x-www-form-urlencoded, the spec accepts application/json', $findings[0]->message);
@@ -105,7 +105,7 @@ final class BodyRulesTest extends TestCase
     #[Test]
     public function aRawBodyIsMatchedByItsContentTypeOnly(): void
     {
-        $raw = new ContractParameter('bytes', 'bytes', ParameterKind::Body, new ContractType(TypeKind::String), true, bodyFormat: BodyEncoding::Raw, bodyContentType: 'application/zip');
+        $raw = new ContractParameter('bytes', 'bytes', ParameterKind::Body, new ContractType(TypeKind::String), true, encoding: BodyEncoding::Raw, bodyContentType: 'application/zip');
 
         self::assertSame([], $this->check($raw, new SpecRequestBody(['application/zip' => ['type' => 'string', 'format' => 'binary']], true)));
         self::assertSame(['body-format'], $this->codes($this->check($raw, new SpecRequestBody(['application/json' => []], true))));

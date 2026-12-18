@@ -138,12 +138,12 @@ final class CacheLayerStaleTest extends TestCase
         $api = $this->api();
         $api->doc(1);
 
-        self::assertSame([360], $this->cache->lifetimes);
+        self::assertSame([360], $this->cache->ttls);
 
         $this->clock->advance(61);
         $api->doc(1);
 
-        self::assertSame([360, 360], $this->cache->lifetimes, 'A revalidated entry is kept as long as a new one.');
+        self::assertSame([360, 360], $this->cache->ttls, 'A revalidated entry is kept as long as a new one.');
     }
 
     #[Test]
@@ -157,7 +157,7 @@ final class CacheLayerStaleTest extends TestCase
         $api->flaky();
 
         self::assertCount(1, $this->reporter->reports, 'An uncached endpoint reports nothing.');
-        self::assertSame(60, $this->reporter->reports[0]['lifetime']);
+        self::assertSame(60, $this->reporter->reports[0]['ttl']);
         self::assertContains('outbound_'.$this->connection(), $this->reporter->reports[0]['tags']);
     }
 
