@@ -54,8 +54,8 @@ final class TypeResolver
     /** @var list<string> the aliases being resolved, a reference that leads back to one of them ends the chain */
     private array $aliases = [];
 
-    /** @var bool whether a generated type holds `mixed`, which the mapper only accepts with permissive types */
-    private bool $permissive = false;
+    /** @var bool whether a generated type holds `mixed`, which the mapper only accepts with `allowMixed` */
+    private bool $allowMixed = false;
 
     private ParameterEnums $parameterEnums;
 
@@ -133,9 +133,9 @@ final class TypeResolver
     /**
      * Whether a type the mapper fills holds `mixed`, so the connection has to allow it.
      */
-    public function isPermissive(): bool
+    public function allowsMixed(): bool
     {
-        return $this->permissive;
+        return $this->allowMixed;
     }
 
     public static function referenceName(string $reference): string
@@ -282,7 +282,7 @@ final class TypeResolver
      */
     private function mapped(array $type): array
     {
-        $this->permissive = $this->permissive || 1 === preg_match('/\\bmixed\\b/', $type[1] ?? $type[0]);
+        $this->allowMixed = $this->allowMixed || 1 === preg_match('/\\bmixed\\b/', $type[1] ?? $type[0]);
 
         return $type;
     }

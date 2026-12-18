@@ -82,7 +82,7 @@ final readonly class BodyRules
 
         [$name, $schema] = $declared;
 
-        return ParameterKind::Body === $body->kind && BodyEncoding::Json === $body->bodyFormat ? $this->checkType($client, $body, $schema, '' === $name ? $pointer : sprintf('%s/content/%s/schema', $pointer, Pointer::escape($name))) : [];
+        return ParameterKind::Body === $body->kind && BodyEncoding::Json === $body->encoding ? $this->checkType($client, $body, $schema, '' === $name ? $pointer : sprintf('%s/content/%s/schema', $pointer, Pointer::escape($name))) : [];
     }
 
     /**
@@ -122,7 +122,7 @@ final readonly class BodyRules
             return 'multipart/form-data';
         }
 
-        return $body->bodyContentType ?? match ($body->bodyFormat) {
+        return $body->bodyContentType ?? match ($body->encoding) {
             BodyEncoding::Json => 'application/json',
             BodyEncoding::Form => 'application/x-www-form-urlencoded',
             BodyEncoding::Raw => 'application/octet-stream',

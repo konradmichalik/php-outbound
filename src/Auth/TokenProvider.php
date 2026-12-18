@@ -128,7 +128,7 @@ final class TokenProvider
     }
 
     /**
-     * @return array{string, int} token and lifetime in seconds
+     * @return array{string, int} token and ttl in seconds
      */
     private function fetch(ConnectionMetadata $connection, OAuth2ClientCredentials|TokenLogin $auth, string $url, TransportOptions $options): array
     {
@@ -146,13 +146,13 @@ final class TokenProvider
             throw new ApiUnauthorized(sprintf('Connection %s: token request answered %d without a token.', $connection->name, $status), $noTokenCode, $endpoint, $status);
         }
 
-        return [$token, self::lifetime($auth, $payload)];
+        return [$token, self::ttl($auth, $payload)];
     }
 
     /**
      * @param array<array-key, mixed> $payload
      */
-    private static function lifetime(OAuth2ClientCredentials|TokenLogin $auth, array $payload): int
+    private static function ttl(OAuth2ClientCredentials|TokenLogin $auth, array $payload): int
     {
         if ($auth instanceof TokenLogin) {
             return $auth->ttl;

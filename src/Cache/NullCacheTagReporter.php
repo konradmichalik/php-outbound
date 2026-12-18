@@ -22,5 +22,5 @@ namespace KonradMichalik\Outbound\Cache;
  */
 final readonly class NullCacheTagReporter implements CacheTagReporter
 {
-    public function report(array $tags, int $lifetime): void {}
+    public function report(array $tags, int $ttl): void {}
 }

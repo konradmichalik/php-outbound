@@ -26,7 +26,7 @@ use KonradMichalik\Outbound\Metadata\ParameterKind;
 final readonly class ContractParameter
 {
     /**
-     * @param array<string, string> $bodyKeys property path => key to send
+     * @param array<string, string> $mapKeys property path => key to send
      */
     public function __construct(
         public string $name,
@@ -35,9 +35,9 @@ final readonly class ContractParameter
         public ContractType $type,
         public bool $required,
         public QueryStyle $style = QueryStyle::Form,
-        public BodyEncoding $bodyFormat = BodyEncoding::Json,
+        public BodyEncoding $encoding = BodyEncoding::Json,
         public ?string $bodyContentType = null,
-        public array $bodyKeys = [],
+        public array $mapKeys = [],
         public bool $omitNull = false,
     ) {}
 }

@@ -16,7 +16,7 @@ namespace KonradMichalik\Outbound\Cache;
 /**
  * CacheTagReporter.
  *
- * Passes the tags and lifetime of API data to the cache of whatever renders it,
+ * Passes the tags and ttl of API data to the cache of whatever renders it,
  * in TYPO3 the page cache.
  *
  * @api
@@ -28,5 +28,5 @@ interface CacheTagReporter
     /**
      * @param list<string> $tags
      */
-    public function report(array $tags, int $lifetime): void;
+    public function report(array $tags, int $ttl): void;
 }
