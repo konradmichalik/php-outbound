@@ -41,19 +41,7 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 - PHP 8.2+ with Symfony components 7.4
 - PHP 8.4+ with Symfony components 8.1 or later
 
-| Package | Needed for | Status |
-| --- | --- | --- |
-| `symfony/http-client` | Transport, see [why Symfony HttpClient](docs/background.md#why-symfony-httpclient) | required |
-| `symfony/http-foundation` | The private network check, see [why it is required](docs/background.md#why-symfonyhttp-foundation-is-required) | required |
-| `cuyz/valinor` | Mapping responses to DTOs | required |
-| `symfony/console` | The console commands | required |
-| `symfony/mime` | Multipart request bodies | required |
-| `psr/log` | Logging | required |
-| `symfony/yaml` | YAML OpenAPI documents (JSON works without it) | optional |
-| `sebastian/diff` | `outbound:spec:generate --diff` | optional |
-| `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in a Symfony container | optional |
-| `phpunit/phpunit` | `OutboundTestTrait` | optional |
-| `ext-posix` | `FileProxyStore` checks that its directory belongs to the current user | optional |
+Composer installs the required packages with it. Features such as YAML specs or `--diff` need an optional package, see the [package list](docs/background.md#packages).
 
 ```bash
 composer require konradmichalik/php-outbound
@@ -102,8 +90,8 @@ Everything else is opt-in: resources, configuration from the runtime, DTOs, retr
 
 ## 🔗 Related
 
-- [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) wires php-outbound into TYPO3 and ties the responses to the page cache
-- [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) autowires your API interfaces in Symfony and uses the caches of your application
+- <img src="https://github.com/konradmichalik/typo3-outbound/raw/main/Resources/Public/Icons/Extension.png?raw=true" width="16" height="16" alt=""> [`typo3-outbound`](https://github.com/konradmichalik/typo3-outbound) wires php-outbound into TYPO3 and ties the responses to the page cache
+- <img src="https://github.com/konradmichalik/symfony-outbound-bundle/raw/main/icon.png?raw=true" width="16" height="16" alt=""> [`symfony-outbound-bundle`](https://github.com/konradmichalik/symfony-outbound-bundle) autowires your API interfaces in Symfony and uses the caches of your application
 
 ## 🧑‍💻 Contributing
 
