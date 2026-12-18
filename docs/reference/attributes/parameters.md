@@ -30,7 +30,7 @@ use KonradMichalik\Outbound\Enum\QueryStyle;
  * @param list<string> $tags
  * @return list<ContactDto>
  */
-#[Get('')]
+#[Get]
 public function search(#[Query('tag', style: QueryStyle::CommaDelimited)] array $tags): array;
 ```
 
@@ -46,7 +46,7 @@ Objects are normalized and written according to the style; null values and empty
 Sends the argument as request body, normalized and wrapped by the document format of the connection. Allowed on: parameter.
 
 ```php
-#[Post('')]
+#[Post]
 public function create(#[Body] ContactDto $contact): ContactDto;
 ```
 

@@ -81,7 +81,7 @@ use KonradMichalik\Outbound\Attribute\{Body, Get, Post};
 #[Get('/{id}', unwrap: 'data')]
 public function find(int $id): ContactDto;
 
-#[Post('', idempotencyKey: true)]
+#[Post(idempotencyKey: true)]
 public function create(#[Body] ContactDto $contact): ContactDto;
 ```
 
