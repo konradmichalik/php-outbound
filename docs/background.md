@@ -46,9 +46,23 @@ Symfony adapts only outward: `Psr18Client` and `HttplugClient` expose a Symfony 
 
 Nothing in `src/` imports it. `NoPrivateNetworkHttpClient` of `symfony/http-client` uses `IpUtils` from it to recognise private addresses and throws a `LogicException` without it. Since that check is part of the [security model](#security-model), the package is required instead of suggested.
 
-### Optional packages
+### Packages
 
-`symfony/yaml`, `sebastian/diff` and `symfony/dependency-injection` serve one feature each and are not installed with this package, see the [requirements](../README.md#requirements) and the [upgrade notes](migration.md#optional-packages).
+| Package | Needed for | Status |
+| --- | --- | --- |
+| `symfony/http-client` | Transport, see [why Symfony HttpClient](#why-symfony-httpclient) | required |
+| `symfony/http-foundation` | The private network check, see [why it is required](#why-symfonyhttp-foundation-is-required) | required |
+| `cuyz/valinor` | Mapping responses to DTOs | required |
+| `symfony/console` | The console commands | required |
+| `symfony/mime` | Multipart request bodies | required |
+| `psr/log` | Logging | required |
+| `symfony/yaml` | YAML OpenAPI documents (JSON works without it) | optional |
+| `sebastian/diff` | `outbound:spec:generate --diff` | optional |
+| `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in a Symfony container | optional |
+| `phpunit/phpunit` | `OutboundTestTrait` | optional |
+| `ext-posix` | `FileProxyStore` checks that its directory belongs to the current user | optional |
+
+The optional packages serve one feature each and are not installed with this package, see the [upgrade notes](migration.md#optional-packages).
 
 ## Out of scope
 

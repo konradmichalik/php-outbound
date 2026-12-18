@@ -71,7 +71,7 @@ Four packages are no longer installed with this one. If you used the feature, re
 | `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in `src/DependencyInjection/` | `composer require symfony/dependency-injection`. `symfony/framework-bundle`, the Symfony bundle and TYPO3 already bring it |
 | `symfony/rate-limiter` | Nothing in this package anymore | Remove it if only this package needed it |
 
-`Outbound::create()->api(…)` runs without `symfony/dependency-injection`. Installed versions outside `^7.4 || ^8.1` of `symfony/yaml` and `symfony/dependency-injection`, or below 6.0 of `sebastian/diff`, conflict with this package. The full list is in the [README](../README.md#requirements).
+`Outbound::create()->api(…)` runs without `symfony/dependency-injection`. Installed versions outside `^7.4 || ^8.1` of `symfony/yaml` and `symfony/dependency-injection`, or below 6.0 of `sebastian/diff`, conflict with this package. The full list is in the [package table](background.md#packages).
 
 ### From 0.6.1
 
