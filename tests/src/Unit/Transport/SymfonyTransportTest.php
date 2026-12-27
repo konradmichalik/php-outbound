@@ -17,6 +17,7 @@ use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Transport\{Call, SymfonyTransport, TransportOptions};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\{AsyncResponse, MockResponse};
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -70,15 +71,49 @@ final class SymfonyTransportTest extends TestCase
         self::assertSame(['http://93.184.216.34:3128', 'localhost'], $seen);
     }
 
-    #[Test]
-    public function theSizeLimitCountsDecodedBytes(): void
+    /**
+     * @return iterable<string, array{string|list<string>}>
+     */
+    public static function bodiesAboveTheLimit(): iterable
     {
-        $transport = SymfonyTransport::fromClient($this->compressing(str_repeat('a', 1025)));
+        yield 'one chunk' => [str_repeat('a', 1025)];
+        yield 'two chunks that only exceed it together' => [[str_repeat('a', 600), str_repeat('a', 600)]];
+    }
 
-        $this->expectException(TransportExceptionInterface::class);
+    /**
+     * @param string|list<string> $body
+     */
+    #[Test]
+    #[DataProvider('bodiesAboveTheLimit')]
+    public function theSizeLimitCountsDecodedBytes(string|array $body): void
+    {
+        $transport = SymfonyTransport::fromClient($this->compressing($body));
+
+        try {
+            $transport->request($this->call('https://93.184.216.34/'))->getContent();
+            self::fail('The body was returned.');
+        } catch (TransportExceptionInterface $exception) {
+            self::assertSame('Api::call: response exceeds 1024 bytes.', $exception->getMessage());
+            // Symfony hands the exception on as the previous one of its own.
+            self::assertSame(1794700363, $exception->getPrevious()?->getCode());
+        }
+    }
+
+    #[Test]
+    public function theSizeLimitHoldsForTheBytesOnTheWire(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
+            self::assertIsCallable($options['on_progress'] ?? null);
+            $options['on_progress'](1025, 1025, []);
+
+            return new MockResponse('ok');
+        });
+
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Api::call: response exceeds 1024 bytes.');
+        $this->expectExceptionCode(1794700080);
 
-        $transport->request($this->call('https://93.184.216.34/'))->getContent();
+        SymfonyTransport::fromClient($client)->request(new Call('Api::call', [], new RequestSpec('GET', 'https://93.184.216.34/'), new TransportOptions(5.0, 1024, allowPrivateNetwork: true)));
     }
 
     #[Test]
@@ -117,8 +152,10 @@ final class SymfonyTransportTest extends TestCase
 
     /**
      * A client that reports no downloaded bytes, like a gzip answer whose wire size stays far below the decoded size.
+     *
+     * @param string|list<string> $body
      */
-    private function compressing(string $body): HttpClientInterface
+    private function compressing(string|array $body): HttpClientInterface
     {
         return new class(new MockHttpClient(new MockResponse($body, ['primary_ip' => '93.184.216.34']))) implements HttpClientInterface {
             public function __construct(private readonly HttpClientInterface $client) {}
