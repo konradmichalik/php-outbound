@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Http;
 
 use KonradMichalik\Outbound\Exception\BlockedRequest;
+use KonradMichalik\Outbound\Support\Redactor;
 
 use function in_array;
 use function is_int;
@@ -38,15 +39,16 @@ use function strtolower;
 final class HostGuard
 {
     /**
-     * @param string|null  $baseUri      null when the base URI comes from settings; then only explicit ports count
+     * @param string|null  $baseUri       null when the base URI comes from settings; then only explicit ports count
      * @param list<string> $allowedHosts
+     * @param list<string> $sensitiveKeys query keys to mask where the URL is quoted
      */
-    public static function check(string $url, ?string $baseUri, array $allowedHosts, bool $allowInsecure, string $endpoint): void
+    public static function check(string $url, ?string $baseUri, array $allowedHosts, bool $allowInsecure, string $endpoint, array $sensitiveKeys = []): void
     {
         $scheme = parse_url($url, \PHP_URL_SCHEME);
         $host = parse_url($url, \PHP_URL_HOST);
         if (!is_string($host) || '' === $host || !is_string($scheme)) {
-            throw new BlockedRequest(sprintf('%s: "%s" is not an absolute URL.', $endpoint, $url), 1794700060, $endpoint);
+            throw new BlockedRequest(sprintf('%s: "%s" is not an absolute URL.', $endpoint, Redactor::url($url, $sensitiveKeys)), 1794700060, $endpoint);
         }
         $scheme = strtolower($scheme);
         if ('https' !== $scheme && !('http' === $scheme && $allowInsecure)) {
