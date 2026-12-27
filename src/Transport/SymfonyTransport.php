@@ -13,21 +13,26 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Transport;
 
+use Closure;
+use Iterator;
 use RuntimeException;
 use Symfony\Component\HttpClient\Exception\{InvalidArgumentException, TransportException};
 use Symfony\Component\HttpClient\{HttpClient, NoPrivateNetworkHttpClient};
+use Symfony\Component\HttpClient\Response\AsyncResponse;
+use Symfony\Contracts\HttpClient\ChunkInterface;
 use Symfony\Contracts\HttpClient\{HttpClientInterface, ResponseInterface};
 
 use function min;
 use function sprintf;
 use function str_starts_with;
+use function strlen;
 
 /**
  * SymfonyTransport.
  *
  * Symfony HttpClient with redirects disabled, a total duration per attempt
- * (`max_duration`), a response size limit and NoPrivateNetworkHttpClient unless
- * the connection opts out for intranet APIs.
+ * (`max_duration`), a response size limit on the decoded body and
+ * NoPrivateNetworkHttpClient unless the connection opts out for intranet APIs.
  *
  * @internal
  *
@@ -91,9 +96,10 @@ final class SymfonyTransport implements Transport
         $options = $call->options;
         $client = $options->allowPrivateNetwork ? $this->client : ($this->guarded ??= new NoPrivateNetworkHttpClient($this->client));
         $limit = $options->maxResponseBytes;
+        $endpoint = $call->endpoint;
 
         try {
-            return $client->request($call->request->method, $call->request->url, [
+            return new AsyncResponse($client, $call->request->method, $call->request->url, [
                 'headers' => $call->request->headers,
                 'body' => $call->request->body ?? '',
                 'max_duration' => $options->maxDuration,
@@ -101,12 +107,12 @@ final class SymfonyTransport implements Transport
                 'max_redirects' => 0,
                 'verify_peer' => $options->verifyTls,
                 'verify_host' => $options->verifyTls,
-                'on_progress' => static function (int $downloaded) use ($limit, $call): void {
+                'on_progress' => static function (int $downloaded) use ($limit, $endpoint): void {
                     if ($downloaded > $limit) {
-                        throw new RuntimeException(sprintf('%s: response exceeds %d bytes.', $call->endpoint, $limit), 1794700080);
+                        throw new RuntimeException(sprintf('%s: response exceeds %d bytes.', $endpoint, $limit), 1794700080);
                     }
                 },
-            ]);
+            ], self::decodedLimit($limit, $endpoint));
         } catch (InvalidArgumentException $exception) {
             // Symfony quotes the whole header line, credentials included.
             if (str_starts_with($exception->getMessage(), 'Invalid header:')) {
@@ -115,5 +121,26 @@ final class SymfonyTransport implements Transport
 
             throw $exception;
         }
+    }
+
+    /**
+     * on_progress counts bytes on the wire and a gzip answer is inflated after it, so the limit has to hold for the decoded body too.
+     *
+     * @return Closure(ChunkInterface): Iterator<ChunkInterface>
+     */
+    private static function decodedLimit(int $limit, string $endpoint): Closure
+    {
+        $received = 0;
+
+        return static function (ChunkInterface $chunk) use ($limit, $endpoint, &$received): Iterator {
+            if (!$chunk->isTimeout()) {
+                $received += strlen($chunk->getContent());
+                if ($received > $limit) {
+                    throw new TransportException(sprintf('%s: response exceeds %d bytes.', $endpoint, $limit), 1794700363);
+                }
+            }
+
+            yield $chunk;
+        };
     }
 }
