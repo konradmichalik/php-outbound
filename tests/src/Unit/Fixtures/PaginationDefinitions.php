@@ -72,3 +72,30 @@ interface PagesApi
     #[Auth\ApiKey(name: 'api key', value: 'k', in: ApiKeyLocation::Query)]
     public function spaced(): iterable;
 }
+
+/**
+ * Plain http is allowed for the connection, but the base URI uses https.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(baseUri: 'https://mixed.example.com', allowedHosts: ['mixed.example.com', 'plain.example.com'], allowHttp: true)]
+#[Auth\Bearer('t0k3n')]
+interface MixedSchemeApi
+{
+    /** @return iterable<int, ItemDto> */
+    #[Get('/linked')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    public function linked(): iterable;
+}
+
+/**
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ */
+#[Connection(baseUri: 'http://open-pages.example.com', allowHttp: true)]
+interface PlainSchemeApi
+{
+    /** @return iterable<int, ItemDto> */
+    #[Get('/linked')]
+    #[Paginate(style: PaginationStyle::LinkHeader, size: 2)]
+    public function linked(): iterable;
+}
