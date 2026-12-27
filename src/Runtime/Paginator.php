@@ -138,7 +138,7 @@ final readonly class Paginator
             return null;
         }
         // The link carries the credentials of the connection, which must not travel in clear text after an https page.
-        if ('https' === self::scheme($current) && 'https' !== self::scheme($next)) {
+        if ('https' === self::scheme($current) && 'http' === self::scheme($next)) {
             throw new BlockedRequest(sprintf('%s: a next-page link must not leave https for http.', $endpoint), 1794700365, $endpoint);
         }
 
