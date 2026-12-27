@@ -25,6 +25,4 @@ return (new Configuration())
     ->ignoreErrorsOnPackageAndPath('sebastian/diff', __DIR__.'/src/Command/DiffReporter.php', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     // NoPrivateNetworkHttpClient needs IpUtils at runtime and only checks for it with class_exists().
     ->ignoreErrorsOnPackage('symfony/http-foundation', [ErrorType::UNUSED_DEPENDENCY])
-    // FileProxyStore skips the owner check when ext-posix is missing, so the extension is only suggested.
-    ->ignoreErrorsOnExtension('ext-posix', [ErrorType::SHADOW_DEPENDENCY])
 ;
