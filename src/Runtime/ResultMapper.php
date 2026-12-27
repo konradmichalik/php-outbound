@@ -13,14 +13,16 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Runtime;
 
+use Closure;
 use JsonException;
-use KonradMichalik\Outbound\Exception\{ApiConflict, ApiException, ApiMappingFailed, ApiNotFound, ApiRateLimited, ApiRedirected, ApiUnauthorized, ApiUnavailable, ApiValidationFailed};
+use KonradMichalik\Outbound\Exception\{ApiConflict, ApiException, ApiMappingFailed, ApiNotFound, ApiRateLimited, ApiRedirected, ApiTransportFailed, ApiUnauthorized, ApiUnavailable, ApiValidationFailed};
 use KonradMichalik\Outbound\Format\{ErrorDocument, PlainJson};
 use KonradMichalik\Outbound\Metadata\ReturnKind;
 use KonradMichalik\Outbound\Resilience\RetryPolicy;
 use KonradMichalik\Outbound\Support\{DotPath, Redactor};
 use KonradMichalik\Outbound\Value\RawResponse;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 use function feof;
 use function fread;
@@ -32,6 +34,8 @@ use function json_decode;
 use function method_exists;
 use function preg_match;
 use function preg_replace;
+use function restore_error_handler;
+use function set_error_handler;
 use function sprintf;
 use function str_contains;
 use function strlen;
@@ -75,7 +79,7 @@ final readonly class ResultMapper
 
         return match ($endpoint->returnType->kind) {
             ReturnKind::Void => null,
-            ReturnKind::Raw => $this->raw($result),
+            ReturnKind::Raw => $this->raw($result, $execution),
             default => $this->mapDocument($this->decode($result, $execution), $execution),
         };
     }
@@ -158,7 +162,7 @@ final readonly class ResultMapper
             in_array($status, [409, 412], true) => new ApiConflict($message, 1794700144, $key, $status, $requestId, error: $body),
             429 === $status => new ApiRateLimited($message, 1794700145, $key, $status, $requestId, self::retryAfter($result), error: $body),
             $status >= 500 => new ApiUnavailable($message, 1794700146, $key, $status, $requestId, error: $body),
-            $status >= 300 && $status < 400 => new ApiRedirected(sprintf('%s answered %d, but redirects are not followed%s.', $key, $status, null !== $result->header('location') ? '; it points to '.Redactor::url($result->header('location')) : ''), 1794700148, $key, $status, $requestId, error: $body),
+            $status >= 300 && $status < 400 => new ApiRedirected(sprintf('%s answered %d, but redirects are not followed%s.', $key, $status, null !== $result->header('location') ? '; it points to '.Redactor::url($result->header('location'), $execution->request->sensitiveKeys) : ''), 1794700148, $key, $status, $requestId, error: $body),
             default => new ApiValidationFailed($message, 1794700147, $key, $status, $requestId, $error->fieldErrors, error: $body),
         };
     }
@@ -200,22 +204,34 @@ final readonly class ResultMapper
         return strlen($text) > 200 ? substr($text, 0, 200).'...' : $text;
     }
 
-    private function raw(Result $result): RawResponse
+    /**
+     * The body is read after the dispatcher is done, so a failure while reading is redacted here.
+     */
+    private function raw(Result $result, Execution $execution): RawResponse
     {
         $response = $result->response;
+        $failed = static fn (string $message): ApiTransportFailed => new ApiTransportFailed(sprintf('%s: %s', $execution->endpoint->key, Redactor::text($message, $execution->request->sensitiveKeys)), 1794700364, $execution->endpoint->key, $result->status);
 
         return new RawResponse(
             $result->status,
             $result->headers,
-            static fn (): string => $response?->getContent(false) ?? $result->body,
-            static fn (): iterable => self::chunks($result),
+            static function () use ($response, $result, $failed): string {
+                try {
+                    return $response?->getContent(false) ?? $result->body;
+                } catch (TransportExceptionInterface $exception) {
+                    throw $failed($exception->getMessage());
+                }
+            },
+            static fn (): iterable => self::chunks($result, $failed),
         );
     }
 
     /**
+     * @param Closure(string): ApiTransportFailed $failed
+     *
      * @return iterable<string>
      */
-    private static function chunks(Result $result): iterable
+    private static function chunks(Result $result, Closure $failed): iterable
     {
         $response = $result->response;
         if (null === $response) {
@@ -230,7 +246,21 @@ final readonly class ResultMapper
             return;
         }
         while (!feof($stream)) {
-            $chunk = fread($stream, 65_536);
+            $warning = null;
+            // Symfony's stream wrapper reports a transport error as a warning that quotes the URL, and ends the stream.
+            set_error_handler(static function (int $level, string $message) use (&$warning): bool {
+                $warning = $message;
+
+                return true;
+            });
+            try {
+                $chunk = fread($stream, 65_536);
+            } finally {
+                restore_error_handler();
+            }
+            if (null !== $warning) {
+                throw $failed($warning);
+            }
             if (false === $chunk || '' === $chunk) {
                 break;
             }
