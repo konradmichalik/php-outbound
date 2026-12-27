@@ -94,3 +94,5 @@ parameters:
 				- '$_REQUEST'
 				- '$_COOKIE'
 			message: 'Use PSR-7 API instead'
+			allowIn:
+				- tests/src/Unit/Context/ValueResolverTest.php

@@ -2,6 +2,19 @@
 
 What changes between versions and how to update your code.
 
+## Upgrading from 0.8 to 0.9
+
+`Secret` requires a prefix, and the environment variable named in its setting must start with it. Before, the setting could name any variable, so whoever edits the settings could send `DATABASE_URL` or another API's key to the API. PHP reports a `Secret` without the prefix as too few arguments when the attribute is instantiated.
+
+| Before | After |
+| --- | --- |
+| `new Secret('crm.token')` with the setting `env:CRM_TOKEN` | `new Secret('crm.token', prefix: 'CRM_')` |
+| A setting naming a variable outside the prefix | Fails the call with `MissingContext` (1794700367). Rename the variable so it starts with the prefix |
+| An empty prefix | Fails the call (1794700368) |
+| A variable only present in `$_SERVER` | No longer read for a `Secret`. Set it as a real environment variable or in `$_ENV`. `Env` still reads `$_SERVER` |
+
+Clients generated before carry no prefix. Regenerate them with `outbound:spec:generate`, which writes the connection name in upper case, or add `prefix:` by hand.
+
 ## Upgrading from 0.7 to 0.8
 
 0.8 turns two declarations that were accepted but could not take effect into build failures. Run `outbound:lint` or build the container once after the update.

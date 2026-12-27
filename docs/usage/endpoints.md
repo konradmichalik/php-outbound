@@ -13,7 +13,7 @@ use KonradMichalik\Outbound\Attribute\{Auth, Cache, Connection, Get, OnStatus, R
 use KonradMichalik\Outbound\Value\{Secret, Setting};
 
 #[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'CRM_'))]
 #[Retry(maxRetries: 2)]
 interface CrmApi {}
 

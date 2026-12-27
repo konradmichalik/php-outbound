@@ -24,7 +24,7 @@ use KonradMichalik\Outbound\Attribute\{Auth, Connection};
 use KonradMichalik\Outbound\Value\Secret;
 
 #[Connection(baseUri: 'https://crm.example.com/api')]
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'CRM_'))]
 interface CrmApi {}
 ```
 
@@ -57,7 +57,7 @@ Sends a key as request header or query parameter. The key is redacted in logs an
 use KonradMichalik\Outbound\Enum\ApiKeyLocation;
 
 #[Connection(baseUri: 'https://crm.example.com/api')]
-#[Auth\ApiKey(name: 'X-Api-Key', value: new Secret('crm.apiKey'), in: ApiKeyLocation::Header)]
+#[Auth\ApiKey(name: 'X-Api-Key', value: new Secret('crm.apiKey', prefix: 'CRM_'), in: ApiKeyLocation::Header)]
 interface CrmApi {}
 ```
 
@@ -76,7 +76,7 @@ Fetches an access token with the client credentials grant and shares it across a
 #[Auth\OAuth2ClientCredentials(
     tokenUrl: 'https://crm.example.com/oauth/token',
     clientId: new Env('CRM_CLIENT_ID'),
-    clientSecret: new Secret('crm.clientSecret'),
+    clientSecret: new Secret('crm.clientSecret', prefix: 'CRM_'),
     scope: 'contacts.read',
 )]
 interface CrmApi {}
