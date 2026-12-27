@@ -20,7 +20,9 @@ use function sprintf;
  *
  * A setting that holds a reference of the form `env:NAME` instead of the
  * secret itself. The secret is read from the environment variable, so it never
- * lands in a settings file, in Git or in TypoScript.
+ * lands in a settings file, in Git or in TypoScript. The variable must start
+ * with the prefix, so the settings can only choose among the variables of this
+ * API, never another secret of the application.
  *
  * @api
  *
@@ -30,6 +32,7 @@ final readonly class Secret implements ValueSource
 {
     public function __construct(
         public string $key,
+        public string $prefix,
     ) {}
 
     public function describe(): string

@@ -30,6 +30,8 @@ final class ValueResolverTest extends TestCase
     {
         putenv('OUTBOUND_TEST_EMPTY');
         putenv('OUTBOUND_TEST_SET');
+        putenv('OUTBOUND_TEST_TOKEN');
+        putenv('DATABASE_URL_OUTBOUND_TEST');
     }
 
     #[Test]
@@ -38,7 +40,7 @@ final class ValueResolverTest extends TestCase
         putenv('OUTBOUND_TEST_TOKEN=s3cret');
         $resolver = new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:OUTBOUND_TEST_TOKEN', 'crm.baseUri' => 'https://crm.example.com']));
 
-        self::assertSame('s3cret', $resolver->resolve(new Secret('crm.token')));
+        self::assertSame('s3cret', $resolver->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_')));
         self::assertSame('https://crm.example.com', $resolver->resolve(new Setting('crm.baseUri')));
         self::assertSame('s3cret', $resolver->resolve(new Env('OUTBOUND_TEST_TOKEN')));
     }
@@ -47,7 +49,7 @@ final class ValueResolverTest extends TestCase
     public function aSecretWrittenIntoSettingsIsRejected(): void
     {
         $this->expectExceptionCode(1794700054);
-        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'plain-secret'])))->resolve(new Secret('crm.token'));
+        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'plain-secret'])))->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_'));
     }
 
     /**
@@ -69,7 +71,54 @@ final class ValueResolverTest extends TestCase
     public function aSecretCannotReferenceRequestData(string $name): void
     {
         $this->expectExceptionCode(1794700247);
-        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:'.$name])))->resolve(new Secret('crm.token'));
+        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:'.$name])))->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_'));
+    }
+
+    #[Test]
+    public function aSecretCannotReferenceAVariableOutsideItsPrefix(): void
+    {
+        putenv('DATABASE_URL_OUTBOUND_TEST=mysql://db/app');
+
+        $this->expectExceptionCode(1794700367);
+        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:DATABASE_URL_OUTBOUND_TEST'])))->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_'));
+    }
+
+    #[Test]
+    public function aSecretNeedsAPrefix(): void
+    {
+        putenv('OUTBOUND_TEST_TOKEN=s3cret');
+
+        $this->expectExceptionCode(1794700368);
+        (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:OUTBOUND_TEST_TOKEN'])))->resolve(new Secret('crm.token', prefix: ''));
+    }
+
+    #[Test]
+    public function aSecretIsNotReadFromServerVariables(): void
+    {
+        putenv('OUTBOUND_TEST_SERVER_ONLY');
+        $_SERVER['OUTBOUND_TEST_SERVER_ONLY'] = 'from-server';
+        $resolver = new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:OUTBOUND_TEST_SERVER_ONLY']));
+
+        try {
+            self::assertSame('from-server', $resolver->resolve(new Env('OUTBOUND_TEST_SERVER_ONLY')));
+            $this->expectExceptionCode(1794700052);
+            $resolver->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_'));
+        } finally {
+            unset($_SERVER['OUTBOUND_TEST_SERVER_ONLY']);
+        }
+    }
+
+    #[Test]
+    public function aSecretIsReadFromTheEnvArray(): void
+    {
+        putenv('OUTBOUND_TEST_ENV_ONLY');
+        $_ENV['OUTBOUND_TEST_ENV_ONLY'] = 'from-env';
+
+        try {
+            self::assertSame('from-env', (new ValueResolver(new StaticCallContext('main', ['crm.token' => 'env:OUTBOUND_TEST_ENV_ONLY'])))->resolve(new Secret('crm.token', prefix: 'OUTBOUND_TEST_')));
+        } finally {
+            unset($_ENV['OUTBOUND_TEST_ENV_ONLY']);
+        }
     }
 
     #[Test]

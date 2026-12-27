@@ -31,7 +31,9 @@ use function substr;
  * Resolves Env, Setting and Secret at call time. A Secret's setting must
  * hold a reference `env:NAME`; anything else is rejected, so a secret written
  * into settings.yaml by mistake fails loudly instead of being used. A reference
- * to request data such as a header or the Basic auth password is rejected too.
+ * to request data such as a header or the Basic auth password is rejected too,
+ * and so is a variable outside the Secret's prefix: a settings editor can point
+ * a Secret only at the variables meant for its API, not at DATABASE_URL.
  *
  * @internal
  *
@@ -56,12 +58,12 @@ final readonly class ValueResolver
         };
     }
 
-    private function env(Env $env): string
+    private function env(Env $env, bool $server = true): string
     {
         $name = $env->name;
         $value = getenv($name);
         if (false === $value || '' === $value) {
-            $value = $_ENV[$name] ?? $_SERVER[$name] ?? null;
+            $value = $_ENV[$name] ?? ($server ? $_SERVER[$name] ?? null : null);
         }
         // Values read from secret files usually end with a newline, which no header accepts.
         $value = is_string($value) ? rtrim($value, "\r\n") : null;
@@ -87,6 +89,10 @@ final readonly class ValueResolver
 
     private function secret(Secret $secret): string
     {
+        if ('' === $secret->prefix) {
+            throw new MissingContext(sprintf('Secret "%s" needs a prefix that the referenced environment variable must start with.', $secret->key), 1794700368);
+        }
+
         $reference = $this->setting($secret->key);
         if (!str_starts_with($reference, 'env:')) {
             throw new MissingContext(sprintf('Setting "%s" must reference an environment variable as "env:NAME", not hold the secret itself.', $secret->key), 1794700054);
@@ -98,6 +104,11 @@ final readonly class ValueResolver
             throw new MissingContext(sprintf('Setting "%s" references "%s", request data and not an environment variable.', $secret->key, $name), 1794700247);
         }
 
-        return $this->env(new Env($name));
+        if (!str_starts_with($name, $secret->prefix)) {
+            throw new MissingContext(sprintf('Setting "%s" references "%s", which does not start with the prefix "%s" of the Secret.', $secret->key, $name, $secret->prefix), 1794700367);
+        }
+
+        // $_SERVER also holds web server and request values, none of which a settings editor may point a Secret at.
+        return $this->env(new Env($name), server: false);
     }
 }

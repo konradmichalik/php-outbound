@@ -91,6 +91,6 @@ interface ScopedMethodApi
 interface SecretMethodApi
 {
     #[Get('/a')]
-    #[Auth\ApiKey(name: 'X-Key', value: new \KonradMichalik\Outbound\Value\Secret('tenant.key'))]
+    #[Auth\ApiKey(name: 'X-Key', value: new \KonradMichalik\Outbound\Value\Secret('tenant.key', prefix: 'TENANT_'))]
     public function a(): string;
 }

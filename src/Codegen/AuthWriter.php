@@ -28,6 +28,7 @@ use function sprintf;
 use function str_replace;
 use function str_starts_with;
 use function strtolower;
+use function strtoupper;
 use function uasort;
 use function var_export;
 
@@ -199,19 +200,27 @@ final readonly class AuthWriter
 
         return match (true) {
             'apiKey' === $scheme->type && in_array($scheme->in, ['header', 'query'], true) => sprintf(
-                '#[Outbound\\Auth\\ApiKey(name: %s, value: new Secret(%s)%s)]',
+                '#[Outbound\\Auth\\ApiKey(name: %s, value: %s%s)]',
                 var_export($scheme->name ?? 'api_key', true),
-                var_export($key, true),
+                $this->secret($key),
                 'query' === $scheme->in ? ', in: ApiKeyLocation::Query' : '',
             ),
-            'http' === $scheme->type && 'bearer' === strtolower($scheme->scheme ?? '') => sprintf('#[Outbound\\Auth\\Bearer(token: new Secret(%s))]', var_export($key, true)),
+            'http' === $scheme->type && 'bearer' === strtolower($scheme->scheme ?? '') => sprintf('#[Outbound\\Auth\\Bearer(token: %s)]', $this->secret($key)),
             'oauth2' === $scheme->type && null !== $scheme->clientCredentialsTokenUrl => sprintf(
-                '#[Outbound\\Auth\\OAuth2ClientCredentials(tokenUrl: %s, clientId: new Secret(%s), clientSecret: new Secret(%s))]',
+                '#[Outbound\\Auth\\OAuth2ClientCredentials(tokenUrl: %s, clientId: %s, clientSecret: %s)]',
                 var_export($scheme->clientCredentialsTokenUrl, true),
-                var_export($key.'ClientId', true),
-                var_export($key.'ClientSecret', true),
+                $this->secret($key.'ClientId'),
+                $this->secret($key.'ClientSecret'),
             ),
             default => sprintf('// Security scheme "%s" (%s) is not generated; add an authentication attribute if needed.', Names::slug($name), Names::slug($scheme->type)),
         };
+    }
+
+    /**
+     * The prefix keeps the settings of this connection to its own environment variables, `PETSTORE_` for the connection `petstore`.
+     */
+    private function secret(string $key): string
+    {
+        return sprintf('new Secret(%s, prefix: %s)', var_export($key, true), var_export(strtoupper($this->connection).'_', true));
     }
 }

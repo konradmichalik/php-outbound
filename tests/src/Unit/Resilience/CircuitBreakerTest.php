@@ -109,7 +109,7 @@ final class CircuitBreakerTest extends TestCase
     #[Test]
     public function aConnectionWithSiteSpecificCredentialsTripsOnlyForItsSite(): void
     {
-        $perSite = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), new Bearer(new Secret('crm.token')), circuitBreaker: new CircuitBreakerSettings(failureThreshold: 3, cooldown: 30));
+        $perSite = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), new Bearer(new Secret('crm.token', prefix: 'CRM_')), circuitBreaker: new CircuitBreakerSettings(failureThreshold: 3, cooldown: 30));
         $this->recordFailures($perSite, 3);
 
         $this->assertBlocked($perSite);
@@ -121,7 +121,7 @@ final class CircuitBreakerTest extends TestCase
     #[Test]
     public function aConnectionWithSiteSpecificLoginCredentialsTripsOnlyForItsSite(): void
     {
-        $login = new TokenLogin('https://x/login', ['user' => 'api', 'password' => new Secret('crm.password')]);
+        $login = new TokenLogin('https://x/login', ['user' => 'api', 'password' => new Secret('crm.password', prefix: 'CRM_')]);
         $perSite = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'), $login, circuitBreaker: new CircuitBreakerSettings(failureThreshold: 3, cooldown: 30));
         $this->recordFailures($perSite, 3);
 
@@ -134,7 +134,7 @@ final class CircuitBreakerTest extends TestCase
     #[Test]
     public function aConnectionWithASiteSpecificHeaderTripsOnlyForItsSite(): void
     {
-        $perSite = $this->connection('crm', new Connection('https://x', headers: ['X-Api-Key' => new Secret('crm.key')]));
+        $perSite = $this->connection('crm', new Connection('https://x', headers: ['X-Api-Key' => new Secret('crm.key', prefix: 'CRM_')]));
         $this->recordFailures($perSite, 3);
 
         $this->assertBlocked($perSite);

@@ -14,7 +14,7 @@ use KonradMichalik\Outbound\Format\JsonApi;
 use KonradMichalik\Outbound\Value\{Deferred, FilePart, Secret, Setting};
 
 #[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'CRM_'))]
 interface CrmApi {}
 ```
 

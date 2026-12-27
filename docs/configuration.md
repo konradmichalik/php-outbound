@@ -30,9 +30,11 @@ A base URI, OAuth token URL or login URL from a setting needs `allowedHosts` on 
 
 ## `Secret`
 
-`new Secret('crm.token')` reads a setting holding `env:NAME` and resolves it from that environment variable. A plain value and a name of request data (`HTTP_*`, `REDIRECT_*`, `PHP_AUTH_*`, `SSL_CLIENT_*`, `QUERY_STRING`, `REQUEST_URI` and similar) are rejected, so secrets never live in settings.
+`new Secret('crm.token', prefix: 'CRM_')` reads a setting holding `env:NAME` and resolves it from that environment variable, through `getenv()` and `$_ENV` only. The variable must start with the prefix, so whoever edits the settings can choose among the variables of this API (`env:CRM_TOKEN`) but cannot send another secret of the application such as `DATABASE_URL` to the API. A plain value, a variable outside the prefix and a name of request data (`HTTP_*`, `REDIRECT_*`, `PHP_AUTH_*`, `SSL_CLIENT_*`, `QUERY_STRING`, `REQUEST_URI` and similar) are rejected, so secrets never live in settings. `outbound:spec:generate` derives the prefix from the connection name, `PETSTORE_` for `petstore`.
+
+The prefix separates APIs, not sites: two sites that share one API also share its variables. An integration that needs a separate secret per site gives each site its own variables and keeps the prefix, for example `CRM_SITE_A_TOKEN` and `CRM_SITE_B_TOKEN`; which site may use which of them only the integration knows.
 
 ```php
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'CRM_'))]
 interface CrmApi {}
 ```

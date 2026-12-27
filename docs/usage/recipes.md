@@ -88,7 +88,7 @@ use KonradMichalik\Outbound\Value\{Env, Secret, Setting};
 #[Auth\OAuth2ClientCredentials(
     tokenUrl: 'https://crm.example.com/oauth/token',
     clientId: new Env('CRM_CLIENT_ID'),
-    clientSecret: new Secret('crm.clientSecret'),
+    clientSecret: new Secret('crm.clientSecret', prefix: 'CRM_'),
 )]
 #[Timeout(2.0)]
 #[Retry(maxRetries: 2)]

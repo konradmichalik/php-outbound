@@ -66,7 +66,7 @@ final class CodegenTest extends TestCase
         self::assertSame('/pet/findByStatus', $registry->endpoint($petApi, 'findPetsByStatus')->path);
         self::assertSame('list<'.$namespace.'\\Dto\\Pet>', $registry->endpoint($petApi, 'findPetsByStatus')->returnType->signature);
         self::assertSame('array<string, int>', $registry->endpoint($storeApi, 'getInventory')->returnType->signature);
-        self::assertStringContainsString("new Secret('petstore.apiKey')", $files['Api/PetstoreApi.php']);
+        self::assertStringContainsString("new Secret('petstore.apiKey', prefix: 'PETSTORE_')", $files['Api/PetstoreApi.php']);
     }
 
     /**
@@ -555,13 +555,13 @@ final class CodegenTest extends TestCase
      */
     public static function securitySchemes(): iterable
     {
-        yield 'api key in a header' => [['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], "#[Auth\\ApiKey(name: 'X-Key', value: new Secret('shop.scheme'))]"];
-        yield 'api key in the query' => [['type' => 'apiKey', 'in' => 'query', 'name' => 'k'], "#[Auth\\ApiKey(name: 'k', value: new Secret('shop.scheme'), in: ApiKeyLocation::Query)]"];
-        yield 'api key without a name' => [['type' => 'apiKey', 'in' => 'header'], "#[Auth\\ApiKey(name: 'api_key', value: new Secret('shop.scheme'))]"];
-        yield 'bearer token' => [['type' => 'http', 'scheme' => 'Bearer'], "#[Auth\\Bearer(token: new Secret('shop.scheme'))]"];
+        yield 'api key in a header' => [['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'], "#[Auth\\ApiKey(name: 'X-Key', value: new Secret('shop.scheme', prefix: 'SHOP_'))]"];
+        yield 'api key in the query' => [['type' => 'apiKey', 'in' => 'query', 'name' => 'k'], "#[Auth\\ApiKey(name: 'k', value: new Secret('shop.scheme', prefix: 'SHOP_'), in: ApiKeyLocation::Query)]"];
+        yield 'api key without a name' => [['type' => 'apiKey', 'in' => 'header'], "#[Auth\\ApiKey(name: 'api_key', value: new Secret('shop.scheme', prefix: 'SHOP_'))]"];
+        yield 'bearer token' => [['type' => 'http', 'scheme' => 'Bearer'], "#[Auth\\Bearer(token: new Secret('shop.scheme', prefix: 'SHOP_'))]"];
         yield 'oauth2 client credentials' => [
             ['type' => 'oauth2', 'flows' => ['clientCredentials' => ['tokenUrl' => 'https://auth.example.com/token']]],
-            "#[Auth\\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: new Secret('shop.schemeClientId'), clientSecret: new Secret('shop.schemeClientSecret'))]",
+            "#[Auth\\OAuth2ClientCredentials(tokenUrl: 'https://auth.example.com/token', clientId: new Secret('shop.schemeClientId', prefix: 'SHOP_'), clientSecret: new Secret('shop.schemeClientSecret', prefix: 'SHOP_'))]",
         ];
         yield 'api key in a cookie' => [['type' => 'apiKey', 'in' => 'cookie', 'name' => 'c'], '// Security scheme "scheme" (apiKey) is not generated; add an authentication attribute if needed.'];
         yield 'basic auth' => [['type' => 'http', 'scheme' => 'basic'], '// Security scheme "scheme" (http) is not generated; add an authentication attribute if needed.'];
