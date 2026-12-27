@@ -204,7 +204,7 @@ final class Outbound
         $budget = new RequestBudget($this->settings, $this->execution, $this->clock);
         $tokens = new TokenProvider($this->transport, $this->store, $values, $this->context, $this->clock, $budget);
         $authenticator = new Authenticator($values, $tokens, $this->context);
-        $rateLimit = new RateLimitGuard($this->store, $this->execution, $this->clock, $this->context);
+        $rateLimit = new RateLimitGuard($this->store, $this->execution, $this->clock, $this->context, $this->settings);
         $dispatcher = new Dispatcher(
             $this->transport,
             new CircuitBreaker($this->store, $this->clock, $this->logger, $this->context),
