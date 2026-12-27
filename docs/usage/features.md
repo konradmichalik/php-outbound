@@ -65,7 +65,7 @@ public function update(int $id, #[Body] ContactDto $contact): ContactDto;
 interface WeatherApi {}
 ```
 
-- An exhausted limit throws `ApiRateLimited` in web requests and waits in CLI. Quotas the API announces (`X-RateLimit-Remaining`/`-Reset`) count the same way
+- An exhausted limit throws `ApiRateLimited` in web requests and waits in CLI. Quotas the API announces (`X-RateLimit-Remaining`/`-Reset`) count the same way, with two bounds: CLI waits only up to the Retry-After cap (60 s by default) and throws beyond it, and an announced quota blocks the connection for an hour at most
 - An open breaker fails fast with `ApiUnavailable` without touching the network
 - Retries need a rate limit token and a closed breaker like the first request
 - State is shared by all scopes; with a base URI, default headers or credentials from a setting or secret, every scope keeps its own
