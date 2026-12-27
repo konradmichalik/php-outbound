@@ -16,7 +16,7 @@ The compiler pass reads all API interfaces once and bakes their metadata into th
 - URLs from settings (base URI, token or login URL) need `allowedHosts`, enforced when the container is built
 - Redirects are off: a 3xx answer throws `ApiRedirected` naming the target; the response size is limited during and after the download
 - Path values are percent-encoded, dot segments are rejected, and generated proxy code contains no attribute values
-- `FileProxyStore` only uses a proxy directory that is no symbolic link, owned by the current user (checked when `ext-posix` is available) and not writable by group or others, so nobody else can plant code in it; a failed write throws instead of being skipped
+- `FileProxyStore` only uses a proxy directory that is no symbolic link, owned by the current user and not writable by group or others, so nobody else can plant code in it; a failed write throws instead of being skipped
 - Secrets come from environment variables via `Secret`, never from settings
 - Logs and exception messages mask credentials and sensitive query or header names; error bodies and argument values are never logged
 - TLS verification can only be switched off in the Development context; cached entries are raw JSON and never unserialized into objects
@@ -60,7 +60,6 @@ Nothing in `src/` imports it. `NoPrivateNetworkHttpClient` of `symfony/http-clie
 | `sebastian/diff` | `outbound:spec:generate --diff` | optional |
 | `symfony/dependency-injection` | `OutboundCompilerPass` and `OutboundServices` in a Symfony container | optional |
 | `phpunit/phpunit` | `OutboundTestTrait` | optional |
-| `ext-posix` | `FileProxyStore` checks that its directory belongs to the current user | optional |
 
 The optional packages serve one feature each and are not installed with this package, see the [upgrade notes](migration.md#optional-packages).
 
