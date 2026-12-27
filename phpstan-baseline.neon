@@ -217,7 +217,7 @@ parameters:
 			path: src/Runtime/Dispatcher.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\Paginator\:\:iterate\(\)" is 33, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\Paginator\:\:iterate\(\)" is 30, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/Paginator.php
