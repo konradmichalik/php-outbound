@@ -22,24 +22,29 @@ use function bin2hex;
 use function chmod;
 use function constant;
 use function defined;
+use function dirname;
 use function file_get_contents;
 use function file_put_contents;
 use function fileowner;
 use function fileperms;
-use function function_exists;
-use function getmyuid;
+use function fstat;
 use function glob;
 use function is_dir;
 use function mkdir;
-use function posix_geteuid;
+use function proc_close;
+use function proc_open;
 use function random_bytes;
 use function restore_error_handler;
 use function rmdir;
 use function scandir;
 use function set_error_handler;
+use function sprintf;
+use function stream_get_contents;
 use function symlink;
 use function sys_get_temp_dir;
+use function tmpfile;
 use function unlink;
+use function var_export;
 
 /**
  * FileProxyStoreTest.
@@ -134,6 +139,26 @@ final class FileProxyStoreTest extends TestCase
     }
 
     #[Test]
+    public function theOwnerIsCheckedWithoutExtPosix(): void
+    {
+        $directory = $this->foreignPrivateDirectory();
+        $script = sprintf(
+            'require %s; try { (new %s(%s))->has("Proxy_H"); echo "trusted"; } catch (RuntimeException $e) { echo $e->getCode(); }',
+            var_export(dirname(__DIR__, 4).'/vendor/autoload.php', true),
+            FileProxyStore::class,
+            var_export($directory, true),
+        );
+        $process = proc_open([\PHP_BINARY, '-n', '-d', 'disable_functions=posix_geteuid', '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $output = stream_get_contents($pipes[1]);
+        $errors = stream_get_contents($pipes[2]);
+        proc_close($process);
+
+        self::assertSame('', $errors);
+        self::assertSame('1794700244', $output);
+    }
+
+    #[Test]
     public function aSymbolicLinkIsNotTrustedEvenWhenItPointsAtAPrivateDirectory(): void
     {
         if ('Windows' === \PHP_OS_FAMILY) {
@@ -213,6 +238,8 @@ final class FileProxyStoreTest extends TestCase
 
     private static function effectiveUid(): int|false
     {
-        return function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+        $file = tmpfile();
+
+        return false === $file ? false : (fstat($file)['uid'] ?? false);
     }
 }

@@ -66,7 +66,6 @@
 		"symfony/yaml": "<7.4 || >=8.0 <8.1"
 	},
 	"suggest": {
-		"ext-posix": "Lets FileProxyStore verify that its proxy directory belongs to the current user.",
 		"phpunit/phpunit": "Required for OutboundTestTrait.",
 		"sebastian/diff": "Needed for outbound:generate --diff.",
 		"symfony/dependency-injection": "Required for OutboundCompilerPass and OutboundServices, which register interfaces in a Symfony container.",

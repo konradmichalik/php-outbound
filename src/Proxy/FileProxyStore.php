@@ -19,15 +19,16 @@ use function bin2hex;
 use function file_put_contents;
 use function fileowner;
 use function fileperms;
-use function function_exists;
+use function fstat;
 use function is_dir;
 use function is_file;
+use function is_int;
 use function is_link;
 use function mkdir;
-use function posix_geteuid;
 use function random_bytes;
 use function rename;
 use function sprintf;
+use function tmpfile;
 use function unlink;
 
 use const PHP_OS_FAMILY;
@@ -89,14 +90,29 @@ final readonly class FileProxyStore implements ProxyStore
         if (false === $permissions || 0 !== ($permissions & 0o022)) {
             throw new RuntimeException(sprintf('Proxy directory "%s" is writable by group or others; refusing to load code from it.', $this->directory), 1794700164);
         }
-        // Without ext-posix the effective user is unknown: getmyuid() returns the owner of the script, not of the process.
-        if ('Windows' === PHP_OS_FAMILY || !function_exists('posix_geteuid')) {
+        if ('Windows' === PHP_OS_FAMILY) {
             return;
         }
         $owner = fileowner($this->directory);
-        if (false === $owner || $owner !== posix_geteuid()) {
+        if (false === $owner || $owner !== self::effectiveUid()) {
             throw new RuntimeException(sprintf('Proxy directory "%s" is owned by another user; refusing to load code from it.', $this->directory), 1794700244);
         }
+    }
+
+    /**
+     * A new file belongs to the effective user of the process. getmyuid() would name the owner of the script,
+     * and posix_geteuid() needs an extension that may be missing.
+     */
+    private static function effectiveUid(): int
+    {
+        // The file is closed and removed as soon as $file goes out of scope.
+        $file = tmpfile();
+        $uid = false === $file ? null : (fstat($file)['uid'] ?? null);
+        if (!is_int($uid)) {
+            throw new RuntimeException('Cannot determine the user of this process to check the proxy directory.', 1794700366);
+        }
+
+        return $uid;
     }
 
     private function path(string $identifier): string

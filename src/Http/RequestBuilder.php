@@ -88,7 +88,8 @@ final readonly class RequestBuilder
         } else {
             $url = self::withCredentials($url, $credentials->query);
         }
-        HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowsHttp(), $endpoint->key);
+        $sensitiveKeys = [...$credentials->sensitiveKeys, ...$this->sensitiveNames($endpoint)];
+        HostGuard::check($url, $definition->baseUri instanceof Setting ? null : $baseUri, $definition->allowedHosts, $definition->allowsHttp(), $endpoint->key, $sensitiveKeys);
 
         $headers = ['Accept' => $definition->format->accept()];
         $secretHeaders = [];
@@ -117,7 +118,7 @@ final readonly class RequestBuilder
             $url,
             [...$headers, ...$bodyHeaders],
             $body,
-            [...$credentials->sensitiveKeys, ...$secretHeaders, ...$this->sensitiveNames($endpoint)],
+            [...$sensitiveKeys, ...$secretHeaders],
         );
     }
 

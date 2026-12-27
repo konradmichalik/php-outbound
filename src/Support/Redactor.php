@@ -19,6 +19,7 @@ use function implode;
 use function in_array;
 use function preg_match;
 use function preg_replace;
+use function preg_replace_callback;
 use function str_contains;
 use function strtolower;
 use function urldecode;
@@ -60,6 +61,21 @@ final class Redactor
         }
 
         return $base.'?'.implode('&', $pairs);
+    }
+
+    /**
+     * Redacts every URL quoted in a text, such as the message of a transport error.
+     *
+     * @param list<string> $extraKeys
+     */
+    public static function text(string $text, array $extraKeys = []): string
+    {
+        // An apostrophe is valid in a URL path, so it must not end the match.
+        return (string) preg_replace_callback(
+            '~https?://[^\s"<>]+~i',
+            static fn (array $match): string => self::url($match[0], $extraKeys),
+            $text,
+        );
     }
 
     /**

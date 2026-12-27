@@ -34,7 +34,7 @@ interface CrmApi {}
 | `quoteIdempotencyKey` | `bool` | `true` | Send the idempotency key in double quotes |
 | `rateLimitHeaders` | `array{remaining?: string, reset?: string}` | `['remaining' => 'X-RateLimit-Remaining', 'reset' => 'X-RateLimit-Reset']` | Response headers announcing the remaining quota |
 | `allowMixed` | `bool` | `false` | Allows `mixed` in mapped types, for responses handed on as raw arrays |
-| `allowHttp` | `bool` | `false` | Permits plain `http` for the base URI, next-page links and token URLs, for public APIs without https; credentials then travel unencrypted. The private network block stays on |
+| `allowHttp` | `bool` | `false` | Permits plain `http` for the base URI, next-page links and token URLs, for public APIs without https; credentials then travel unencrypted. A next-page link from an https page still has to use https. The private network block stays on |
 
 See also: [Connection and resources](../../usage/endpoints.md#connection-and-resources), [Security model](../../background.md#security-model)
 

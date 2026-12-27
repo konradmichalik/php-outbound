@@ -217,7 +217,7 @@ parameters:
 			path: src/Runtime/Dispatcher.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\Paginator\:\:iterate\(\)" is 33, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Runtime\\Paginator\:\:iterate\(\)" is 30, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Runtime/Paginator.php
@@ -259,7 +259,7 @@ parameters:
 			path: tests/src/Unit/Testing/OutboundTestTraitTest.php
 
 		-
-			message: '#^Class cognitive complexity is 51, keep it under 40$#'
+			message: '#^Class cognitive complexity is 55, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: src/Runtime/ResultMapper.php

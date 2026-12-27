@@ -183,12 +183,7 @@ final readonly class Dispatcher
     private static function safeMessage(Throwable $exception, Execution $execution): string
     {
         // Every URL, not only the one sent: curl quotes it normalized (port, trailing slash, encoding).
-        // An apostrophe is valid in a URL path, so it must not end the match.
-        return (string) preg_replace_callback(
-            '~https?://[^\s"<>]+~i',
-            static fn (array $match): string => Redactor::url($match[0], $execution->request->sensitiveKeys),
-            $exception->getMessage(),
-        );
+        return Redactor::text($exception->getMessage(), $execution->request->sensitiveKeys);
     }
 
     /**

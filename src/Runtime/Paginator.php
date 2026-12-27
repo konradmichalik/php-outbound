@@ -15,6 +15,7 @@ namespace KonradMichalik\Outbound\Runtime;
 
 use Generator;
 use KonradMichalik\Outbound\Enum\PaginationStyle;
+use KonradMichalik\Outbound\Exception\BlockedRequest;
 use KonradMichalik\Outbound\Format\PlainJson;
 use KonradMichalik\Outbound\Http\{HostGuard, LinkHeader};
 use KonradMichalik\Outbound\Metadata\{ConnectionMetadata, EndpointMetadata};
@@ -26,6 +27,9 @@ use function array_filter;
 use function count;
 use function is_array;
 use function is_scalar;
+use function parse_url;
+use function sprintf;
+use function strtolower;
 
 /**
  * Paginator.
@@ -110,18 +114,39 @@ final readonly class Paginator
                 case PaginationStyle::LinkHeader:
                 case PaginationStyle::Format:
                     $next = PaginationStyle::LinkHeader === $pagination->style ? LinkHeader::next($result->header('link')) : $format->nextLink($document);
-                    if (null === $next) {
+                    $url = self::nextUrl($next, $result->url, $endpoint->key);
+                    if (null === $url) {
                         return;
                     }
-                    $nextUrl = HostGuard::absolute($next, $result->url);
-                    if ($nextUrl === $result->url) {
-                        return;
-                    }
-                    $url = $nextUrl;
                     break;
             }
         }
 
         $this->logger->notice('{endpoint} stopped paginating after maxPages={max}.', ['endpoint' => $endpoint->key, 'max' => $pagination->maxPages]);
+    }
+
+    /**
+     * The absolute URL of the next page, or null when there is none.
+     */
+    private static function nextUrl(?string $link, string $current, string $endpoint): ?string
+    {
+        if (null === $link) {
+            return null;
+        }
+        $next = HostGuard::absolute($link, $current);
+        if ($next === $current) {
+            return null;
+        }
+        // The link carries the credentials of the connection, which must not travel in clear text after an https page.
+        if ('https' === self::scheme($current) && 'http' === self::scheme($next)) {
+            throw new BlockedRequest(sprintf('%s: a next-page link must not leave https for http.', $endpoint), 1794700365, $endpoint);
+        }
+
+        return $next;
+    }
+
+    private static function scheme(string $url): string
+    {
+        return strtolower((string) parse_url($url, \PHP_URL_SCHEME));
     }
 }
