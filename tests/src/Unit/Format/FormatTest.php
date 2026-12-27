@@ -42,6 +42,66 @@ final class FormatTest extends TestCase
     }
 
     #[Test]
+    public function jsonApiResolvesAtMostIncludeLimitResourcesOfADocument(): void
+    {
+        $person = ['id' => '9', 'type' => 'people'];
+        $document = [
+            'data' => ['type' => 'articles', 'id' => '1', 'relationships' => ['authors' => ['data' => [$person, $person, $person]], 'editor' => ['data' => $person]]],
+            'included' => [['type' => 'people', 'id' => '9', 'attributes' => ['name' => 'Ada']]],
+        ];
+        $resolved = ['id' => '9', 'type' => 'people', 'name' => 'Ada'];
+
+        self::assertSame(
+            ['id' => '1', 'type' => 'articles', 'authors' => [$resolved, $resolved, $person], 'editor' => $person],
+            (new JsonApi(includeLimit: 2))->item($document),
+        );
+        self::assertSame(
+            ['id' => '1', 'type' => 'articles', 'authors' => [$resolved, $resolved, $resolved], 'editor' => $resolved],
+            (new JsonApi(includeLimit: 4))->item($document),
+        );
+    }
+
+    #[Test]
+    public function jsonApiSharesTheIncludeLimitAmongTheMembersOfACollection(): void
+    {
+        $article = ['type' => 'articles', 'relationships' => ['author' => ['data' => ['type' => 'people', 'id' => '9']]]];
+        $document = [
+            'data' => [['id' => '1'] + $article, ['id' => '2'] + $article, ['id' => '3'] + $article],
+            'included' => [['type' => 'people', 'id' => '9', 'attributes' => ['name' => 'Ada']]],
+        ];
+
+        $items = (new JsonApi(includeLimit: 2))->collection($document);
+
+        self::assertSame(
+            [['id' => '9', 'type' => 'people', 'name' => 'Ada'], ['id' => '9', 'type' => 'people', 'name' => 'Ada'], ['id' => '9', 'type' => 'people']],
+            array_column($items, 'author'),
+        );
+    }
+
+    #[Test]
+    public function jsonApiKeepsASmallDocumentThatReferencesItselfSmall(): void
+    {
+        $identifiers = array_fill(0, 40, ['type' => 'nodes', 'id' => '1']);
+        $document = [
+            'data' => ['type' => 'roots', 'id' => '1', 'relationships' => ['children' => ['data' => $identifiers]]],
+            'included' => [['type' => 'nodes', 'id' => '1', 'relationships' => ['children' => ['data' => $identifiers]]]],
+        ];
+        $format = new JsonApi();
+        $resolved = 0;
+
+        $item = $format->item($document);
+        self::assertIsArray($item);
+        array_walk_recursive($item, static function (mixed $value, int|string $key) use (&$resolved): void {
+            $resolved += 'type' === $key && 'nodes' === $value ? 1 : 0;
+        });
+
+        self::assertSame(50_000, $format->includeLimit);
+        // Beyond the limit only the identifiers of the resources already being resolved are left: 40 on each of 4 levels at most.
+        self::assertGreaterThanOrEqual(50_000, $resolved);
+        self::assertLessThanOrEqual(50_000 + 4 * 40, $resolved);
+    }
+
+    #[Test]
     public function jsonApiDataNullIsNull(): void
     {
         self::assertNull((new JsonApi())->item(['data' => null]));
