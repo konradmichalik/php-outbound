@@ -98,7 +98,7 @@ interface ShopApi {}
 ```
 
 - `PlainJson` (default) reads RFC 9457 problem details
-- `JsonApi` flattens resources and resolves `included` up to `includeDepth`
+- `JsonApi` flattens resources and resolves `included` up to `includeDepth` levels (default 3) and for at most `includeLimit` identifiers per document (default 50,000). Beyond either limit a relationship keeps its identifier `{id, type}`
 - `Hydra` reads API Platform responses with and without the `hydra:` prefix
 - Custom formats implement `DocumentFormat`
 
