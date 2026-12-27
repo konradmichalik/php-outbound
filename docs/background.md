@@ -15,7 +15,7 @@ The compiler pass reads all API interfaces once and bakes their metadata into th
 - Every URL, next-page links included, must match the allowed hosts; ports other than 80 and 443 must be listed as `host:port` or be the port of a base URI from code or an environment variable, never one from settings
 - A next-page link from a page loaded over https must stay on https, even when the connection allows plain HTTP
 - URLs from settings (base URI, token or login URL) need `allowedHosts`, enforced when the container is built
-- Redirects are off: a 3xx answer throws `ApiRedirected` naming the target; the response size is limited during and after the download
+- Redirects are off: a 3xx answer throws `ApiRedirected` naming the target; the response size is limited during and after the download, counted on the decoded body, so a compressed answer cannot exceed it
 - Path values are percent-encoded, dot segments are rejected, and generated proxy code contains no attribute values
 - `FileProxyStore` only uses a proxy directory that is no symbolic link, owned by the current user (checked when `ext-posix` is available) and not writable by group or others, so nobody else can plant code in it; a failed write throws instead of being skipped
 - Secrets come from environment variables via `Secret`, never from settings

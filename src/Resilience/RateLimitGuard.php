@@ -18,6 +18,7 @@ use DateTimeImmutable;
 use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext};
 use KonradMichalik\Outbound\Exception\ApiRateLimited;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Support\Clock;
 
 use function ceil;
@@ -25,6 +26,7 @@ use function floor;
 use function is_int;
 use function is_numeric;
 use function max;
+use function min;
 use function sprintf;
 use function strtolower;
 
@@ -33,7 +35,8 @@ use function strtolower;
  *
  * Applies the connection's #[RateLimit] as a sliding window in the StateStore
  * and honours a quota the server announced in its rate-limit headers. A web request fails
- * immediately when a limit is exhausted; CLI waits.
+ * immediately when a limit is exhausted; CLI waits, for an announced quota up to the
+ * Retry-After cap. An announced quota blocks for an hour at most, whatever the header says.
  *
  * @internal
  *
@@ -42,6 +45,7 @@ use function strtolower;
 final class RateLimitGuard
 {
     private const QUOTA_RECHECK = 5.0;
+    private const MAX_QUOTA_BLOCK = 3600;
 
     private readonly SlidingWindowLimiter $limiter;
 
@@ -53,6 +57,7 @@ final class RateLimitGuard
         private readonly ExecutionContext $context,
         private readonly Clock $clock,
         private readonly ?CallContext $calls = null,
+        private readonly Settings $settings = new Settings(),
     ) {
         $this->limiter = new SlidingWindowLimiter($store, $clock);
     }
@@ -97,6 +102,8 @@ final class RateLimitGuard
         $reset = $headers[strtolower($names['reset'] ?? '')][0] ?? null;
         $now = (int) $this->clock->now();
         $resetAt = is_numeric($reset) ? ((int) $reset > 1_000_000_000 ? (int) $reset : $now + (int) $reset) : $now + 60;
+        // The header is the server's word: a wrong unit or a bogus value must not block the connection for years.
+        $resetAt = min($resetAt, $now + self::MAX_QUOTA_BLOCK);
         $this->store->set('quota_'.$this->scope($connection), ['resetAt' => $resetAt], max(1, $resetAt - $now));
         $this->quotas[$this->scope($connection)] = ['resetAt' => $resetAt, 'readAt' => $this->clock->now()];
     }
@@ -114,7 +121,7 @@ final class RateLimitGuard
             return;
         }
         $wait = $resetAt - $this->clock->now();
-        if ($this->context->isWeb()) {
+        if ($this->context->isWeb() || $wait > $this->settings->cliRetryAfterCap) {
             throw new ApiRateLimited(sprintf('Connection %s: the API announced an exhausted quota until %d.', $connection->name, $resetAt), 1794700102, $endpoint, null, null, (int) ceil($wait));
         }
         $this->clock->sleep($wait);

@@ -18,10 +18,11 @@ use KonradMichalik\Outbound\Context\SapiExecutionContext;
 use KonradMichalik\Outbound\Exception\ApiRateLimited;
 use KonradMichalik\Outbound\Metadata\ConnectionMetadata;
 use KonradMichalik\Outbound\Resilience\{InMemoryStateStore, RateLimitGuard, RetryPolicy};
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, SwitchableCallContext};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\MyCRMApi;
 use KonradMichalik\Outbound\Value\Setting;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -113,6 +114,65 @@ final class ResilienceTest extends TestCase
         $web->acquire($connection, 'E');
         $this->expectException(ApiRateLimited::class);
         $web->acquire($connection, 'E');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function resetsFarInTheFuture(): iterable
+    {
+        yield 'seconds from now' => ['999999999'];
+        yield 'epoch seconds' => ['9999999999'];
+        yield 'epoch milliseconds' => ['1800000030000'];
+    }
+
+    #[Test]
+    #[DataProvider('resetsFarInTheFuture')]
+    public function anAnnouncedQuotaBlocksForAnHourAtMost(string $reset): void
+    {
+        $connection = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'));
+        $clock = new FakeClock();
+        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(true), $clock);
+        $guard->record($connection, ['x-ratelimit-remaining' => ['0'], 'x-ratelimit-reset' => [$reset]]);
+
+        try {
+            $guard->acquire($connection, 'E');
+            self::fail('Expected the announced quota to block.');
+        } catch (ApiRateLimited $exception) {
+            self::assertSame(3600, $exception->retryAfterSeconds);
+        }
+        $clock->advance(3600);
+        $guard->acquire($connection, 'E');
+    }
+
+    #[Test]
+    public function theCliWaitsForAnAnnouncedQuotaUpToTheRetryAfterCap(): void
+    {
+        $connection = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'));
+        $clock = new FakeClock();
+        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(false), $clock);
+        $guard->record($connection, ['x-ratelimit-remaining' => ['0'], 'x-ratelimit-reset' => ['60']]);
+
+        $guard->acquire($connection, 'E');
+
+        self::assertSame([60.0], $clock->sleeps);
+    }
+
+    #[Test]
+    public function theCliGivesUpOnAnAnnouncedQuotaBeyondTheRetryAfterCap(): void
+    {
+        $connection = new ConnectionMetadata('crm', MyCRMApi::class, new Connection('https://x'));
+        $clock = new FakeClock();
+        $guard = new RateLimitGuard(new InMemoryStateStore(), new SapiExecutionContext(false), $clock, settings: new Settings(cliRetryAfterCap: 5.0));
+        $guard->record($connection, ['x-ratelimit-remaining' => ['0'], 'x-ratelimit-reset' => ['6']]);
+
+        try {
+            $guard->acquire($connection, 'E');
+            self::fail('Expected the announced quota to end the call.');
+        } catch (ApiRateLimited $exception) {
+            self::assertSame(6, $exception->retryAfterSeconds);
+        }
+        self::assertSame([], $clock->sleeps);
     }
 
     #[Test]

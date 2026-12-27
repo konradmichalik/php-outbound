@@ -29,7 +29,9 @@ use function trim;
  *
  * JSON:API profile. Resource objects are flattened (`id`, `type` and the
  * attributes on one level) and relationships are replaced by the resources from
- * `included`, up to `includeDepth` levels, so cycles cannot recurse endlessly.
+ * `included`, up to `includeDepth` levels, so cycles cannot recurse endlessly,
+ * and for at most `includeLimit` identifiers per document, so a small document
+ * whose resources reference each other cannot grow without bound.
  * Unresolved relationships keep their identifier object `{id, type}`.
  *
  * @api
@@ -40,6 +42,7 @@ final readonly class JsonApi implements DocumentFormat
 {
     public function __construct(
         public int $includeDepth = 3,
+        public int $includeLimit = 50_000,
     ) {}
 
     public function accept(): string
@@ -75,7 +78,9 @@ final readonly class JsonApi implements DocumentFormat
             return $document;
         }
 
-        return $this->flatten($document['data'], $this->index($document), $this->includeDepth);
+        $budget = $this->includeLimit;
+
+        return $this->flatten($document['data'], $this->index($document), $this->includeDepth, $budget);
     }
 
     public function collection(mixed $document): array
@@ -84,11 +89,11 @@ final readonly class JsonApi implements DocumentFormat
             return [];
         }
         $included = $this->index($document);
+        $budget = $this->includeLimit;
 
-        return array_map(
-            fn (mixed $resource): mixed => is_array($resource) ? $this->flatten($resource, $included, $this->includeDepth) : $resource,
-            $document['data'],
-        );
+        return array_map(function (mixed $resource) use ($included, &$budget): mixed {
+            return is_array($resource) ? $this->flatten($resource, $included, $this->includeDepth, $budget) : $resource;
+        }, $document['data']);
     }
 
     public function nextLink(mixed $document): ?string
@@ -148,7 +153,7 @@ final readonly class JsonApi implements DocumentFormat
      *
      * @return array<array-key, mixed>
      */
-    private function flatten(array $resource, array $included, int $depth): array
+    private function flatten(array $resource, array $included, int $depth, int &$budget): array
     {
         $flat = [];
         if (isset($resource['id'])) {
@@ -167,8 +172,10 @@ final readonly class JsonApi implements DocumentFormat
             $data = $relationship['data'];
             $flat[$name] = match (true) {
                 null === $data => null,
-                is_array($data) && array_is_list($data) => array_map(fn (mixed $identifier): mixed => $this->resolve($identifier, $included, $depth), $data),
-                default => $this->resolve($data, $included, $depth),
+                is_array($data) && array_is_list($data) => array_map(function (mixed $identifier) use ($included, $depth, &$budget): mixed {
+                    return $this->resolve($identifier, $included, $depth, $budget);
+                }, $data),
+                default => $this->resolve($data, $included, $depth, $budget),
             };
         }
 
@@ -178,16 +185,17 @@ final readonly class JsonApi implements DocumentFormat
     /**
      * @param array<string, array<array-key, mixed>> $included
      */
-    private function resolve(mixed $identifier, array $included, int $depth): mixed
+    private function resolve(mixed $identifier, array $included, int $depth, int &$budget): mixed
     {
         if (!is_array($identifier) || !is_scalar($identifier['type'] ?? null) || !is_scalar($identifier['id'] ?? null)) {
             return $identifier;
         }
         $key = sprintf('%s:%s', $identifier['type'], $identifier['id']);
-        if ($depth <= 0 || !isset($included[$key])) {
+        // Every identifier counts, resolved or not: the ones left at the last level are what multiplies.
+        if (--$budget < 0 || $depth <= 0 || !isset($included[$key])) {
             return ['id' => $identifier['id'], 'type' => $identifier['type']];
         }
 
-        return $this->flatten($included[$key], $included, $depth - 1);
+        return $this->flatten($included[$key], $included, $depth - 1, $budget);
     }
 }
