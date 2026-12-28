@@ -91,7 +91,7 @@ public function create(#[Body] ContactDto $contact): ContactDto;
 | `unwrap` | `?string` | `null` | Dot path of the payload inside an envelope, e.g. `'data'` |
 | `idempotent` | `?bool` | `null` | Overrides the idempotency derived from the HTTP method. GET, PUT, DELETE and QUERY count as idempotent |
 | `idempotencyKey` | `bool` | `false` | Send an `Idempotency-Key` header, reused across retries; header name per `idempotencyHeader` on the connection. Also makes the endpoint idempotent unless `idempotent` is set |
-| `ifMatch` | `bool` | `false` | Send the last known ETag of this resource as `If-Match` |
+| `ifMatch` | `bool` | `false` | Send the last known ETag of this resource as `If-Match`, read with the same credentials and language |
 | `accept` | `?string` | `null` | `Accept` header of this endpoint, e.g. `'application/xml'`, over an `Accept` in the connection's `headers`; a `#[Header('Accept')]` parameter overrides it. The document format of the connection sets it otherwise |
 
 GET requests carry no body, so `#[Body]` and `#[Multipart]` fail the build there.

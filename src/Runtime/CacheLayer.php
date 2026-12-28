@@ -368,7 +368,7 @@ final class CacheLayer
         }
         $etag = $result->header('etag');
         if (null !== $etag && $result->isSuccessful() && 'GET' === $execution->request->method) {
-            $this->store->set(EtagMemory::key($execution->connection->name, $execution->request->url), ['etag' => $etag], EtagMemory::TTL);
+            $this->store->set(EtagMemory::key($execution->connection->name, $execution->request, $execution->identity), ['etag' => $etag], EtagMemory::TTL);
         }
     }
 }
