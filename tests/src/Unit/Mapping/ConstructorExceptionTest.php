@@ -61,7 +61,9 @@ final class ConstructorExceptionTest extends TestCase
             self::fail('The signature names no class.');
         } catch (ApiMappingFailed $exception) {
             self::assertSame(1794700111, $exception->getCode());
-            self::assertStringStartsWith('CuyZ\\Valinor\\', $exception->getPrevious()::class);
+            $previous = $exception->getPrevious();
+            self::assertNotNull($previous);
+            self::assertStringStartsWith('CuyZ\\Valinor\\', $previous::class);
         }
     }
 }
