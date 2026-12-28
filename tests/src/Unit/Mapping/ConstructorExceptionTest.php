@@ -11,6 +11,8 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
+namespace KonradMichalik\Outbound\Tests\Unit\Mapping;
+
 use KonradMichalik\Outbound\Attribute\Connection;
 use KonradMichalik\Outbound\Exception\{ApiException, ApiMappingFailed};
 use KonradMichalik\Outbound\Mapping\ValinorMapper;
