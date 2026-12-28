@@ -63,6 +63,20 @@ final class DiffReporterTest extends TestCase
     }
 
     #[Test]
+    public function controlCharactersInTheGeneratedCodeAreShownAsEscapes(): void
+    {
+        mkdir($this->directory);
+        file_put_contents($this->directory.'/Top.php', "old\n");
+        $output = new BufferedOutput();
+
+        DiffReporter::report(['Top.php' => "new \e[2J\u{202E}\n"], $this->directory, $output, true);
+
+        $display = $output->fetch();
+        self::assertStringContainsString("-old\n+new \\x1B[2J\\u{202E}", $display);
+        self::assertStringNotContainsString("\e", $display);
+    }
+
+    #[Test]
     public function withoutThePackageNothingIsComparedAndTheFixIsNamed(): void
     {
         mkdir($this->directory);

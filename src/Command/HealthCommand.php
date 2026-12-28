@@ -15,7 +15,9 @@ namespace KonradMichalik\Outbound\Command;
 
 use KonradMichalik\Outbound\Resilience\StateStore;
 use KonradMichalik\Outbound\Runtime\{ConventionObserver, EndpointInvoker};
+use KonradMichalik\Outbound\Support\ConsoleText;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
@@ -66,7 +68,7 @@ final class HealthCommand extends Command
         foreach ($this->endpoints->all() as $endpoint) {
             $deprecation = $this->store->get(ConventionObserver::deprecationKey($endpoint->key));
             if (null !== $deprecation) {
-                $output->writeln(sprintf('<comment>deprecated</comment> %s (Deprecation: %s, Sunset: %s)', $endpoint->key, is_string($deprecation['deprecation'] ?? null) ? $deprecation['deprecation'] : '-', is_string($deprecation['sunset'] ?? null) ? $deprecation['sunset'] : '-'));
+                $output->writeln(sprintf('<comment>deprecated</comment> %s (Deprecation: %s, Sunset: %s)', $endpoint->key, self::shown($deprecation['deprecation'] ?? null), self::shown($deprecation['sunset'] ?? null)));
             }
             if (!$endpoint->healthCheck) {
                 continue;
@@ -87,5 +89,10 @@ final class HealthCommand extends Command
         $output->writeln(sprintf('%d health checks, %d failed.', $checks, $failed));
 
         return 0 === $failed ? Command::SUCCESS : Command::FAILURE;
+    }
+
+    private static function shown(mixed $header): string
+    {
+        return is_string($header) ? OutputFormatter::escape(ConsoleText::printable($header)) : '-';
     }
 }

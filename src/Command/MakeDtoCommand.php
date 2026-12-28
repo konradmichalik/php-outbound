@@ -23,6 +23,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 use function array_map;
 use function implode;
+use function preg_match;
 use function sprintf;
 
 /**
@@ -36,6 +37,8 @@ use function sprintf;
  */
 final class MakeDtoCommand extends Command
 {
+    private const NAME = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*';
+
     protected function configure(): void
     {
         $this->setHelp(<<<'HELP'
@@ -60,6 +63,8 @@ final class MakeDtoCommand extends Command
     {
         try {
             $keyCase = self::keyCase(OptionText::of($input->getOption('key-case')));
+            $class = self::name(OptionText::of($input->getArgument('class')), '/^'.self::NAME.'$/', 'The class');
+            $namespace = self::name(OptionText::of($input->getOption('namespace')), '/^('.self::NAME.'(\\\\'.self::NAME.')*)?$/', '--namespace');
         } catch (InvalidArgumentException $exception) {
             $output->writeln(sprintf('<error>%s</error>', OutputFormatter::escape($exception->getMessage())));
 
@@ -73,9 +78,17 @@ final class MakeDtoCommand extends Command
 
             return Command::INVALID;
         }
-        $files = (new DtoGenerator())->generate(OptionText::of($input->getOption('namespace')), OptionText::of($input->getArgument('class')), $sample, KeyCase::Camel === $keyCase);
+        $files = (new DtoGenerator())->generate($namespace, $class, $sample, KeyCase::Camel === $keyCase);
 
         return Writer::write($files, OptionText::of($input->getOption('output')), true === $input->getOption('force'), $output, static fn (string $class): string => $class.'.php');
+    }
+
+    /**
+     * The name becomes a file name and code, so it must be a PHP name and nothing else.
+     */
+    private static function name(string $value, string $pattern, string $label): string
+    {
+        return 1 === preg_match($pattern, $value) ? $value : throw new InvalidArgumentException(sprintf('%s must be a PHP class or namespace name.', $label), 1794700370);
     }
 
     private static function keyCase(string $value): KeyCase

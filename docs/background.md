@@ -20,6 +20,7 @@ The compiler pass reads all API interfaces once and bakes their metadata into th
 - `FileProxyStore` only uses a proxy directory that is no symbolic link, owned by the current user and not writable by group or others, so nobody else can plant code in it; a failed write throws instead of being skipped
 - Secrets come from environment variables via `Secret`, never from settings; the settings only name the variable, which must start with the prefix of the `Secret` and is not read from `$_SERVER`
 - Logs and exception messages mask credentials and sensitive query or header names; error bodies and argument values are never logged
+- Console output shows control and bidi characters from specs and API answers as escapes (`\x1B`, `\u{202E}`), so they cannot forge report lines, CI workflow commands or terminal sequences; `outbound:make:dto` accepts only PHP names as class and namespace
 - TLS verification can only be switched off in the Development context; cached entries are raw JSON and never unserialized into objects
 
 ## Performance

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Contract;
 
+use KonradMichalik\Outbound\Support\ConsoleText;
+
 use function array_map;
 use function count;
 use function implode;
@@ -73,6 +75,8 @@ final class FindingReport
         if ($showIgnored) {
             $lines = [...$lines, ...array_map(static fn (IgnoredFinding $item): string => self::line('ignored', $item->finding).sprintf(' [reason: %s]', $item->reason), $ignored)];
         }
+        // Spec text could otherwise start a line of its own, a forged finding or a CI workflow command.
+        $lines = array_map(ConsoleText::printable(...), $lines);
         $lines[] = self::summary($findings, count($ignored));
 
         return implode("\n", $lines);

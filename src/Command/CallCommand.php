@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Context\ScopeRunner;
 use KonradMichalik\Outbound\Mapping\Normalizer;
 use KonradMichalik\Outbound\Metadata\{ParameterKind, ParameterMetadata, Registry};
 use KonradMichalik\Outbound\Runtime\{CallFactory, EndpointInvoker};
-use KonradMichalik\Outbound\Support\Redactor;
+use KonradMichalik\Outbound\Support\{ConsoleText, Redactor};
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
@@ -132,7 +132,7 @@ final class CallCommand extends Command
             if ($result instanceof Traversable) {
                 $result = iterator_to_array($result, false);
             }
-            $output->writeln(json_encode((new Normalizer(redact: true))->forBody($result), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            $output->writeln(ConsoleText::printable(json_encode((new Normalizer(redact: true))->forBody($result), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), true), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         };
