@@ -11,6 +11,8 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
+namespace KonradMichalik\Outbound\Tests\Unit\Runtime;
+
 use KonradMichalik\Outbound\Http\RequestSpec;
 use KonradMichalik\Outbound\Runtime\EtagMemory;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
