@@ -15,6 +15,15 @@ What changes between versions and how to update your code.
 
 Clients generated before carry no prefix. Regenerate them with `outbound:spec:generate`, which writes the connection name in upper case, or add `prefix:` by hand.
 
+Other changes that can affect a caller:
+
+| Before | After |
+| --- | --- |
+| A DTO or value object constructor that rejects a response value (`Decimal`, `Date` or your own) threw its own exception, for example `InvalidArgumentException` | Fails the call with `ApiMappingFailed` (1794700369), which names the exception class and code but not the value. Catch `ApiMappingFailed` or `ApiException` instead |
+| `ifMatch: true` sent the last ETag of the resource, whoever had read it | Sends only an ETag read with the same credentials and language. The first update after the upgrade goes without `If-Match` until the resource is read again |
+| `outbound:make:dto` took any class and namespace | Accepts only PHP names (1794700370) |
+| Every spec was walked to the end | Generating stops after 100,000 references in one walk (1794700371), and a YAML spec whose aliases expand beyond its size is refused (1794700372) |
+
 ## Upgrading from 0.7 to 0.8
 
 0.8 turns two declarations that were accepted but could not take effect into build failures. Run `outbound:lint` or build the container once after the update.
