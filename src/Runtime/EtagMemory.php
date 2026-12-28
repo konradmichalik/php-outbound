@@ -16,6 +16,7 @@ namespace KonradMichalik\Outbound\Runtime;
 use KonradMichalik\Outbound\Http\RequestSpec;
 
 use function hash;
+use function implode;
 use function parse_url;
 
 /**
@@ -36,8 +37,8 @@ final class EtagMemory
 
     public static function key(string $connection, RequestSpec $request, string $identity): string
     {
-        $url = $request->url;
+        $parts = [$connection, $identity, $request->headers['Accept-Language'] ?? '', parse_url($request->url, \PHP_URL_HOST), parse_url($request->url, \PHP_URL_PATH)];
 
-        return 'etag_'.hash('xxh128', $connection.' '.$identity.' '.($request->headers['Accept-Language'] ?? '').' '.(string) parse_url($url, \PHP_URL_HOST).(string) parse_url($url, \PHP_URL_PATH));
+        return 'etag_'.hash('xxh128', implode("\0", $parts));
     }
 }
