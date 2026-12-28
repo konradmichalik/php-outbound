@@ -26,6 +26,7 @@ use Psr\Log\{LoggerInterface, NullLogger};
 use Throwable;
 
 use function array_slice;
+use function basename;
 use function count;
 use function implode;
 use function is_array;
@@ -88,17 +89,23 @@ final class ValinorMapper implements ResponseMapper
 
             throw new ApiMappingFailed(sprintf('%s: the response does not match %s (%s%s).', $endpoint, $signature, implode('; ', array_slice($messages, 0, 3)), count($messages) > 3 ? '; ...' : ''), 1794700110, $endpoint);
         } catch (Throwable $exception) {
-            if (!str_starts_with($exception::class, 'CuyZ\\Valinor\\')) {
-                throw $exception;
-            }
-
-            throw new ApiMappingFailed(sprintf('%s: %s cannot be mapped: %s Declare list and array types in PHPDoc, e.g. @param list<string> $tags.', $endpoint, $signature, $exception->getMessage()), 1794700111, $endpoint, null, null, $exception);
+            throw self::failure($exception, $signature, $endpoint);
         }
     }
 
     public function warmup(string ...$signatures): void
     {
         $this->builder(DateTimeInterface::ATOM)->warmupCacheFor(...$signatures);
+    }
+
+    private static function failure(Throwable $exception, string $signature, string $endpoint): Throwable
+    {
+        return match (true) {
+            str_starts_with($exception::class, 'KonradMichalik\\Outbound\\Exception\\') => $exception,
+            str_starts_with($exception::class, 'CuyZ\\Valinor\\') => new ApiMappingFailed(sprintf('%s: %s cannot be mapped: %s Declare list and array types in PHPDoc, e.g. @param list<string> $tags.', $endpoint, $signature, $exception->getMessage()), 1794700111, $endpoint, null, null, $exception),
+            // A value object such as Decimal rejects a response value from its constructor; its message quotes that value.
+            default => new ApiMappingFailed(sprintf('%s: %s cannot be mapped, a constructor threw %s (%d) in %s:%d.', $endpoint, $signature, $exception::class, $exception->getCode(), basename($exception->getFile()), $exception->getLine()), 1794700369, $endpoint),
+        };
     }
 
     /**

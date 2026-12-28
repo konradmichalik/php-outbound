@@ -133,7 +133,7 @@ parameters:
 			path: src/Http/RequestBuilder.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Mapping\\ValinorMapper\:\:map\(\)" is 13, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Mapping\\ValinorMapper\:\:map\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: src/Mapping/ValinorMapper.php
