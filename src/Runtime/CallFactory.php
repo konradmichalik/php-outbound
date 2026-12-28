@@ -73,7 +73,7 @@ final readonly class CallFactory
             $credentials = $this->authenticator->credentials($connection, $options, $endpoint->auth);
             $request = $this->builder->build($endpoint, $connection, $arguments, $credentials, $extraQuery, $url);
             if ($endpoint->verb->ifMatch) {
-                $etag = $this->store->get(EtagMemory::key($connection->name, $request->url))['etag'] ?? null;
+                $etag = $this->store->get(EtagMemory::key($connection->name, $request, $credentials->identity))['etag'] ?? null;
                 if (is_string($etag)) {
                     $extraHeaders['If-Match'] = $etag;
                 }

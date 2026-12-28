@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Outbound\Tests\Unit\Conventions;
 
+use KonradMichalik\Outbound\Context\StaticCallContext;
 use KonradMichalik\Outbound\Exception\ApiConflict;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\FileProxyStore;
@@ -23,7 +24,7 @@ use KonradMichalik\Outbound\Tests\Support\{FakeClock, RecordingLogger};
 use KonradMichalik\Outbound\Tests\Unit\Fixtures\{DocumentDto, DocumentsApi};
 use KonradMichalik\Outbound\Transport\{Call, Transport};
 use KonradMichalik\Outbound\Value\FilePart;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -119,6 +120,32 @@ final class ConventionsTest extends TestCase
         self::assertSame('"v7"', $this->mock->calls(DocumentsApi::class, 'update')[0]->request->headers['If-Match']);
     }
 
+    /**
+     * @return iterable<string, array{StaticCallContext, StaticCallContext}>
+     */
+    public static function otherReaders(): iterable
+    {
+        yield 'another scope' => [new StaticCallContext('site-a'), new StaticCallContext('site-b')];
+        yield 'another language' => [new StaticCallContext(null, [], 'de'), new StaticCallContext(null, [], 'en')];
+    }
+
+    #[Test]
+    #[DataProvider('otherReaders')]
+    public function anEtagIsOnlySentByTheReaderThatSawIt(StaticCallContext $reader, StaticCallContext $writer): void
+    {
+        $this->mock->onKey('documents::token')->respondWithJson(['access_token' => 't', 'expires_in' => 3600]);
+        $this->mock->on(DocumentsApi::class, 'find')->respondWithJson(['id' => 1], 200, ['etag' => '"v7"']);
+        $this->mock->on(DocumentsApi::class, 'update')->respondWithJson(['id' => 1]);
+
+        $this->api(context: $reader)->find(1);
+        $this->api(context: $writer)->update(1, new DocumentDto(1, 'changed'));
+        $this->api(context: $reader)->update(1, new DocumentDto(1, 'changed'));
+
+        $updates = $this->mock->calls(DocumentsApi::class, 'update');
+        self::assertArrayNotHasKey('If-Match', $updates[0]->request->headers);
+        self::assertSame('"v7"', $updates[1]->request->headers['If-Match']);
+    }
+
     #[Test]
     public function multipartBodyCarriesFieldsAndFiles(): void
     {
@@ -164,9 +191,10 @@ final class ConventionsTest extends TestCase
         self::assertSame('Wed, 01 Jul 2026 00:00:00 GMT', $this->store->get(ConventionObserver::deprecationKey('DocumentsApi::update'))['sunset'] ?? null);
     }
 
-    private function api(?Transport $transport = null): DocumentsApi
+    private function api(?Transport $transport = null, ?StaticCallContext $context = null): DocumentsApi
     {
         return Outbound::create()->register(DocumentsApi::class)
+            ->withCallContext($context ?? new StaticCallContext())
             ->withTransport($transport ?? $this->mock)
             ->withClock($this->clock)
             ->withStateStore($this->store)
