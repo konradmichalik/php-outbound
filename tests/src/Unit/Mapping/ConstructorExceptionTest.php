@@ -50,4 +50,18 @@ final class ConstructorExceptionTest extends TestCase
             self::assertNull($exception->getPrevious());
         }
     }
+
+    #[Test]
+    public function aSignatureValinorCannotReadKeepsItsHint(): void
+    {
+        $metadata = new ConnectionMetadata('prices', PricesApi::class, new Connection('https://x'));
+
+        try {
+            (new ValinorMapper())->map('Unknown\\Thing', [], $metadata, null, 'PricesApi::item');
+            self::fail('The signature names no class.');
+        } catch (ApiMappingFailed $exception) {
+            self::assertSame(1794700111, $exception->getCode());
+            self::assertStringStartsWith('CuyZ\\Valinor\\', $exception->getPrevious()::class);
+        }
+    }
 }
