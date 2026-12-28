@@ -16,6 +16,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Codegen;
 use DateTimeImmutable;
 use KonradMichalik\Outbound\Codegen\{DtoGenerator, OpenApiGenerator};
 use KonradMichalik\Outbound\Contract\{ClientReader, ContractComparator, Finding};
+use KonradMichalik\Outbound\Exception\ApiMappingFailed;
 use KonradMichalik\Outbound\Mapping\{Normalizer, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
@@ -896,7 +897,8 @@ final class CodegenTest extends TestCase
     #[Test]
     public function aDateThatIsNoDateFailsTheMapping(): void
     {
-        $this->expectExceptionCode(1794700259);
+        $this->expectException(ApiMappingFailed::class);
+        $this->expectExceptionMessageMatches('/a constructor threw InvalidArgumentException \(1794700259\)/');
 
         self::callGenerated(self::daysSpec()['components']['schemas']['Slot'], ['day' => 'someday', 'at' => '2026-12-16T10:30:00+01:00']);
     }

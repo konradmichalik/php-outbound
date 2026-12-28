@@ -19,7 +19,7 @@ The compiler pass reads all API interfaces once and bakes their metadata into th
 - Path values are percent-encoded, dot segments are rejected, and generated proxy code contains no attribute values
 - `FileProxyStore` only uses a proxy directory that is no symbolic link, owned by the current user and not writable by group or others, so nobody else can plant code in it; a failed write throws instead of being skipped
 - Secrets come from environment variables via `Secret`, never from settings; the settings only name the variable, which must start with the prefix of the `Secret` and is not read from `$_SERVER`
-- Logs and exception messages mask credentials and sensitive query or header names; error bodies and argument values are never logged
+- Logs and exception messages mask credentials and sensitive query or header names; error bodies and argument values are never logged. The message of an error answer carries the error's title and detail, cut to 200 characters; whoever logs these messages logs that excerpt too. A response value a DTO constructor rejects, such as a `Decimal` that is no number, fails as `ApiMappingFailed` without quoting the value
 - TLS verification can only be switched off in the Development context; cached entries are raw JSON and never unserialized into objects
 
 ## Performance
