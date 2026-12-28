@@ -11,3 +11,24 @@ jobs:
     uses: konradmichalik/reusable-github-actions/.github/workflows/security.yml@4fc276155ef99a45885311ff9fb0971cf3ae72ab # 1.1.1
     permissions:
       contents: read
+
+  audit:
+    name: Composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Audit the locked dependencies
+        run: composer audit --locked

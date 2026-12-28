@@ -41,9 +41,11 @@ jobs:
 
       # The threshold (minCoveredMsi) and the logging exclusions live in infection.json5
       - name: Run Infection
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: >
           vendor/bin/infection
           --git-diff-lines
-          --git-diff-base=origin/${{ github.base_ref }}
+          --git-diff-base="origin/$BASE_REF"
           --no-progress
           --show-mutations=20
