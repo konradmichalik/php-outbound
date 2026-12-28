@@ -23,12 +23,15 @@ use RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
+use function array_fill;
 use function bin2hex;
 use function file_put_contents;
+use function implode;
 use function is_array;
 use function mkdir;
 use function random_bytes;
 use function rmdir;
+use function sprintf;
 use function str_repeat;
 use function sys_get_temp_dir;
 use function tempnam;
@@ -56,6 +59,41 @@ final class SpecLoaderTest extends TestCase
         } finally {
             unlink($yaml);
             unlink($json);
+        }
+    }
+
+    #[Test]
+    public function yamlAliasesThatExpandBeyondTheFileAreRejected(): void
+    {
+        $this->requireYaml();
+        $content = "openapi: 3.0.3\nx0: &a0 [x, x, x, x, x, x, x, x, x, x]\n";
+        for ($level = 1; $level <= 7; ++$level) {
+            $content .= sprintf("x%d: &a%d [%s]\n", $level, $level, implode(', ', array_fill(0, 10, '*a'.($level - 1))));
+        }
+        $yaml = $this->file($content, '.yaml');
+
+        try {
+            (new SpecLoader())->load($yaml);
+            self::fail('Ten million nodes from a few hundred bytes.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame(1794700250, $exception->getCode());
+            // symfony/yaml 7.4.27 and later stop at their own alias limit before this check runs.
+            self::assertMatchesRegularExpression('/expands its aliases to more nodes than the file has bytes|nodes expanded by collection aliases/', $exception->getMessage());
+        } finally {
+            unlink($yaml);
+        }
+    }
+
+    #[Test]
+    public function yamlAliasesWithinTheSizeOfTheFileAreRead(): void
+    {
+        $this->requireYaml();
+        $yaml = $this->file("openapi: 3.0.3\nx-shared: &shared {type: string}\nx-a: *shared\nx-b: *shared\n", '.yaml');
+
+        try {
+            self::assertSame(['type' => 'string'], (new SpecLoader())->load($yaml)['x-b'] ?? null);
+        } finally {
+            unlink($yaml);
         }
     }
 

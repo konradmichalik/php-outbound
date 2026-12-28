@@ -45,6 +45,7 @@ final readonly class SchemaComposition
      */
     public function __construct(
         private array $schemas,
+        private WalkBudget $budget = new WalkBudget(),
     ) {}
 
     /**
@@ -106,6 +107,7 @@ final readonly class SchemaComposition
         }
         if (is_string($member['$ref'] ?? null)) {
             $name = substr($member['$ref'], (int) strrpos($member['$ref'], '/') + 1);
+            $this->budget->follow();
 
             return isset($this->schemas[$name]) && !in_array($name, $seen, true) ? $this->resolve($this->schemas[$name], [...$seen, $name]) : [];
         }

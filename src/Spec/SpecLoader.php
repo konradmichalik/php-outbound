@@ -216,6 +216,6 @@ final readonly class SpecLoader
             throw new MissingPackage('Reading a YAML spec needs symfony/yaml. Run "composer require symfony/yaml" or use a JSON spec.', 1794700290);
         }
 
-        return Yaml::parse($content);
+        return YamlExpansion::checked(Yaml::parse($content), strlen($content));
     }
 }

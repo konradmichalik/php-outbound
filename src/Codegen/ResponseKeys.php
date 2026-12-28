@@ -52,6 +52,7 @@ final readonly class ResponseKeys
         private ArrayObject $clashes = new ArrayObject(),
         private ArrayObject $cycles = new ArrayObject(),
         private bool $probe = false,
+        private WalkBudget $budget = new WalkBudget(),
     ) {}
 
     /**
@@ -165,6 +166,8 @@ final readonly class ResponseKeys
             return [];
         }
         if (!in_array($name, $seen, true)) {
+            $this->budget->follow();
+
             return $this->renamed($this->schemas[$name], $prefix, [...$seen, $name], false);
         }
         if (!$this->probe && $this->loses($name)) {
@@ -215,7 +218,7 @@ final readonly class ResponseKeys
      */
     private function loses(string $name): bool
     {
-        return [] !== (new self($this->schemas, $this->request, probe: true))->renamed($this->schemas[$name], '', [$name], false);
+        return [] !== (new self($this->schemas, $this->request, probe: true, budget: $this->budget))->renamed($this->schemas[$name], '', [$name], false);
     }
 
     /**

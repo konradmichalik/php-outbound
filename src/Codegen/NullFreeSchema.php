@@ -43,7 +43,7 @@ final readonly class NullFreeSchema
     /**
      * @param array<array-key, mixed> $components
      */
-    public function __construct(private array $components) {}
+    public function __construct(private array $components, private WalkBudget $budget = new WalkBudget()) {}
 
     /**
      * @param array<mixed> $schema
@@ -71,6 +71,7 @@ final readonly class NullFreeSchema
             if (isset($visited[$name])) {
                 return true;
             }
+            $this->budget->follow();
 
             return $this->check($this->components[$name], $visited + [$name => $name]);
         }
