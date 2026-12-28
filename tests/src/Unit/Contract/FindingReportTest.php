@@ -42,6 +42,21 @@ final class FindingReportTest extends TestCase
     }
 
     #[Test]
+    public function textShowsControlCharactersFromTheSpecAsEscapes(): void
+    {
+        $finding = new Finding(Severity::Breaking, 'c', "GET /a\n::error::forged \e[31mred\u{202E}", file: 'A.php', line: 1);
+
+        self::assertSame(
+            "breaking c: GET /a\\x0A::error::forged \\x1B[31mred\\u{202E} (A.php:1)\n1 breaking, 0 warning, 0 info.",
+            FindingReport::render([$finding], 'petstore', 'spec.yaml', ReportFormat::Text),
+        );
+        self::assertStringEndsWith(
+            "[reason: a\\x0Ab]\n0 breaking, 0 warning, 0 info, 1 ignored.",
+            FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text, null, [$this->ignored("a\nb")], true),
+        );
+    }
+
+    #[Test]
     public function textOfAnEmptyRunIsJustTheSummary(): void
     {
         self::assertSame('0 breaking, 0 warning, 0 info.', FindingReport::render([], 'petstore', 'spec.yaml', ReportFormat::Text));

@@ -112,6 +112,17 @@ final class CallCommandTest extends TestCase
         self::assertStringNotContainsString('abc-123', $tester->getDisplay());
     }
 
+    #[Test]
+    public function theResultIsPrintedVerbatimWithControlCharactersEscaped(): void
+    {
+        $mock = new MockTransport();
+        $mock->on(SessionCommandApi::class, 'current')->respondWithJson(['user' => "<error>ann</error>\u{202E}", 'apiKey' => 'abc']);
+        $tester = $this->tester(api: SessionCommandApi::class, mock: $mock);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['endpoint' => 'SessionCommandApi::current']));
+        self::assertStringContainsString('"user": "<error>ann</error>\u{202E}"', $tester->getDisplay());
+    }
+
     /**
      * @param class-string $api
      */

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Outbound\Command;
 
 use KonradMichalik\Outbound\Exception\MissingPackage;
+use KonradMichalik\Outbound\Support\ConsoleText;
 use SebastianBergmann\Diff\Differ;
 use SebastianBergmann\Diff\Output\StrictUnifiedDiffOutputBuilder;
 use Symfony\Component\Console\Command\Command;
@@ -80,7 +81,7 @@ final class DiffReporter
         }
         $output->writeln(sprintf('<comment>changed</comment> %s', OutputFormatter::escape($target)));
         $diff = (new Differ(new StrictUnifiedDiffOutputBuilder(['fromFile' => $target, 'toFile' => $target.' (generated)'])))->diff($existing, $code);
-        $output->writeln(rtrim($diff, "\n"), OutputInterface::OUTPUT_RAW);
+        $output->writeln(ConsoleText::printable(rtrim($diff, "\n"), true), OutputInterface::OUTPUT_RAW);
 
         return 'changed';
     }

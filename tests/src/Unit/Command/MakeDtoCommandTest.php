@@ -15,7 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use InvalidArgumentException;
 use KonradMichalik\Outbound\Command\MakeDtoCommand;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\Console\Command\Command;
@@ -56,6 +56,29 @@ final class MakeDtoCommandTest extends TestCase
             }
         }
         rmdir($this->directory);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidNames(): iterable
+    {
+        yield 'a path as class' => ['../Evil', 'Vendor\\Dto'];
+        yield 'code as namespace' => ['ContactDto', "Vendor;\nsystem('id')"];
+        yield 'a leading digit' => ['1Dto', 'Vendor\\Dto'];
+        yield 'an empty namespace part' => ['ContactDto', 'Vendor\\\\Dto'];
+    }
+
+    #[Test]
+    #[DataProvider('invalidNames')]
+    public function aClassOrNamespaceThatIsNoPhpNameIsRejected(string $class, string $namespace): void
+    {
+        $sample = $this->directory.'/contact.json';
+        file_put_contents($sample, '{"name":"Ada"}');
+        $tester = new CommandTester(new MakeDtoCommand());
+
+        self::assertSame(Command::INVALID, $tester->execute(['class' => $class, '--sample' => $sample, '--namespace' => $namespace, '--output' => $this->directory.'/out']));
+        self::assertSame([], glob($this->directory.'/out/*') ?: []);
     }
 
     #[Test]

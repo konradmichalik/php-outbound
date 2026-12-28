@@ -15,6 +15,7 @@ namespace KonradMichalik\Outbound\Tests\Unit\Command;
 
 use KonradMichalik\Outbound\Command\{DebugCommand, EndpointLocator, HealthCommand, LintCommand};
 use KonradMichalik\Outbound\Resilience\InMemoryStateStore;
+use KonradMichalik\Outbound\Runtime\ConventionObserver;
 use KonradMichalik\Outbound\Testing\MockTransport;
 use KonradMichalik\Outbound\Tests\Support\{FakeClock, PetstoreKernel};
 use KonradMichalik\OutboundPetstore\Api\StoreApi;
@@ -69,6 +70,10 @@ final class CommandsTest extends TestCase
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('ok     StoreApi::inventory', $tester->getDisplay());
         self::assertStringContainsString('deprecated StoreApi::inventory', $tester->getDisplay());
+
+        $store->set(ConventionObserver::deprecationKey('StoreApi::inventory'), ['deprecation' => "<fg=red>soon\e[2J", 'sunset' => null], 3600);
+        $tester->execute([]);
+        self::assertStringContainsString('(Deprecation: <fg=red>soon\x1B[2J, Sunset: -)', $tester->getDisplay());
 
         $mock->reset();
         $mock->on(StoreApi::class, 'inventory')->respondWith(500);

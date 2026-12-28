@@ -49,12 +49,6 @@ parameters:
 			path: src/Command/DebugCommand.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\HealthCommand\:\:execute\(\)" is 16, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: src/Command/HealthCommand.php
-
-		-
 			message: '#^Cognitive complexity for "KonradMichalik\\Outbound\\Command\\LintCommand\:\:execute\(\)" is 29, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
