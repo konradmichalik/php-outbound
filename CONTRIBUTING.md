@@ -4,7 +4,7 @@ Thanks for helping out. Open an issue first for larger changes.
 
 ## Requirements
 
-- PHP 8.2 or higher
+- PHP 8.3 or higher
 - Composer 2
 
 ## Preparation

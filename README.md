@@ -38,7 +38,7 @@ Declarative API clients for PHP: describe **external APIs as interfaces with att
 
 ### Requirements
 
-- PHP 8.2+ with Symfony components 7.4
+- PHP 8.3+ with Symfony components 7.4
 - PHP 8.4+ with Symfony components 8.1 or later
 
 Composer installs the required packages with it. Features such as YAML specs or `--diff` need an optional package, see the [package list](docs/background.md#packages).
