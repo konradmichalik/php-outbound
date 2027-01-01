@@ -53,7 +53,7 @@ use function var_export;
  */
 final class ProxyGenerator
 {
-    public const VERSION = '1';
+    public const string VERSION = '1';
 
     /**
      * @param ReflectionClass<object> $interface

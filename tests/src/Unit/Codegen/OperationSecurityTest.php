@@ -34,7 +34,7 @@ final class OperationSecurityTest extends TestCase
 {
     use LoadsGeneratedCode;
 
-    private const SCHEMES = [
+    private const array SCHEMES = [
         'key' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-Key'],
         'bearer' => ['type' => 'http', 'scheme' => 'bearer'],
         'basic' => ['type' => 'http', 'scheme' => 'basic'],

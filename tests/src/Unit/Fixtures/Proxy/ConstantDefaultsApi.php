@@ -32,5 +32,5 @@ interface ConstantDefaultsApi
  */
 final class ConstantHolder
 {
-    public const LIMIT = 7;
+    public const int LIMIT = 7;
 }

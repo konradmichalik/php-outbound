@@ -37,7 +37,7 @@ use function sprintf;
  */
 final class MakeDtoCommand extends Command
 {
-    private const NAME = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*';
+    private const string NAME = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*';
 
     protected function configure(): void
     {

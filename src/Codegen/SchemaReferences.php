@@ -35,7 +35,7 @@ use function is_string;
 final readonly class SchemaReferences
 {
     /** The keys that hold values of the API, no schema. */
-    private const VALUES = ['example', 'examples', 'default', 'enum', 'const'];
+    private const array VALUES = ['example', 'examples', 'default', 'enum', 'const'];
 
     /**
      * @param array<array-key, array<string, mixed>> $schemas

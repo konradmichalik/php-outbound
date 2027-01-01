@@ -29,12 +29,12 @@ use function is_string;
  */
 final readonly class ClientAuth
 {
-    public const BEARER = 'bearer';
-    public const BASIC = 'basic';
-    public const API_KEY = 'apiKey';
-    public const OAUTH2 = 'oauth2ClientCredentials';
-    public const TOKEN_LOGIN = 'tokenLogin';
-    public const OTHER = 'other';
+    public const string BEARER = 'bearer';
+    public const string BASIC = 'basic';
+    public const string API_KEY = 'apiKey';
+    public const string OAUTH2 = 'oauth2ClientCredentials';
+    public const string TOKEN_LOGIN = 'tokenLogin';
+    public const string OTHER = 'other';
 
     /**
      * @param string  $kind     one of the constants

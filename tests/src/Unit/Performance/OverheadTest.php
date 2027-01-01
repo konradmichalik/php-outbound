@@ -32,7 +32,7 @@ use function sprintf;
  */
 final class OverheadTest extends TestCase
 {
-    private const RUNS = 300;
+    private const int RUNS = 300;
 
     #[Test]
     public function overheadPerCallStaysBelowOneMillisecond(): void

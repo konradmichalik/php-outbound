@@ -26,7 +26,7 @@ use function is_array;
  */
 final class SpecReaderTest extends TestCase
 {
-    private const PAGINATION = '#/paths/~1items/get/responses/200/content/application~1json/schema/properties/pagination';
+    private const string PAGINATION = '#/paths/~1items/get/responses/200/content/application~1json/schema/properties/pagination';
 
     #[Test]
     public function readsInfoServerAndSecuritySchemes(): void

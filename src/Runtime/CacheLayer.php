@@ -58,9 +58,9 @@ use function strtolower;
  */
 final class CacheLayer
 {
-    private const STALE_PAGE_LIFETIME = 10;
+    private const int STALE_PAGE_LIFETIME = 10;
 
-    private const STORED_HEADERS = ['link', 'content-type', 'etag'];
+    private const array STORED_HEADERS = ['link', 'content-type', 'etag'];
 
     /** @var array<string, WeakReference<Flight>> */
     private array $flights = [];

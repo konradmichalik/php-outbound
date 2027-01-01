@@ -29,8 +29,8 @@ use function array_replace;
  */
 final class InlineNameClashTest extends TestCase
 {
-    private const OBJECT = ['type' => 'object', 'properties' => ['x' => ['type' => 'string']]];
-    private const ENUM = ['type' => 'string', 'enum' => ['open', 'done']];
+    private const array OBJECT = ['type' => 'object', 'properties' => ['x' => ['type' => 'string']]];
+    private const array ENUM = ['type' => 'string', 'enum' => ['open', 'done']];
 
     /**
      * @return iterable<string, array{list<string>}>

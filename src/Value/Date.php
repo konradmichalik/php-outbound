@@ -32,7 +32,7 @@ use function preg_match;
  */
 final readonly class Date implements Stringable
 {
-    private const FORMAT = 'Y-m-d';
+    private const string FORMAT = 'Y-m-d';
 
     public string $value;
 

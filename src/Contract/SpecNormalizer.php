@@ -36,7 +36,7 @@ use function is_string;
  */
 final readonly class SpecNormalizer
 {
-    private const MAX_DEPTH = 8;
+    private const int MAX_DEPTH = 8;
 
     public function __construct(
         private SpecContract $spec,

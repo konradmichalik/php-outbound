@@ -36,9 +36,9 @@ use function sprintf;
 final readonly class AllOfOrigins
 {
     /** The key under which a merged schema carries them. */
-    public const KEY = 'x-outbound-origins';
+    public const string KEY = 'x-outbound-origins';
 
-    private const MAX_DEPTH = 8;
+    private const int MAX_DEPTH = 8;
 
     /**
      * @param Closure(string): ?array<mixed> $named the schema a reference of the document stands for

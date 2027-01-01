@@ -37,8 +37,8 @@ final class DiscriminatorTest extends TestCase
 {
     use LoadsGeneratedCode;
 
-    private const STRING = ['type' => 'string'];
-    private const OBJECT = ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]];
+    private const array STRING = ['type' => 'string'];
+    private const array OBJECT = ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]];
 
     #[Test]
     public function aOneOfWithADiscriminatorBecomesAnInterfaceWithAResolver(): void

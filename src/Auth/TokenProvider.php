@@ -55,7 +55,7 @@ use const JSON_THROW_ON_ERROR;
  */
 final class TokenProvider
 {
-    public const EXPIRY_MARGIN = 30;
+    public const int EXPIRY_MARGIN = 30;
 
     /** @var array<string, array{token: string, expires: float}> */
     private array $memo = [];

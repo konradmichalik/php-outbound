@@ -44,8 +44,8 @@ use function strtolower;
  */
 final class RateLimitGuard
 {
-    private const QUOTA_RECHECK = 5.0;
-    private const MAX_QUOTA_BLOCK = 3600;
+    private const float QUOTA_RECHECK = 5.0;
+    private const int MAX_QUOTA_BLOCK = 3600;
 
     private readonly SlidingWindowLimiter $limiter;
 

@@ -37,7 +37,7 @@ require_once __DIR__.'/../Fixtures/IntegerEnumDefinitions.php';
  */
 final class IntegerEnumRulesTest extends TestCase
 {
-    private const LEVELS = ['type' => 'integer', 'enum' => [1, 2]];
+    private const array LEVELS = ['type' => 'integer', 'enum' => [1, 2]];
 
     #[Test]
     public function anIntegerEnumFitsAsParameterUnionMemberReturnTypeAndBody(): void

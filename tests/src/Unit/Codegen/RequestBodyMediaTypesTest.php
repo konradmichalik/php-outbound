@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RequestBodyMediaTypesTest extends TestCase
 {
-    private const PET = ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string']]];
+    private const array PET = ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string']]];
 
     /**
      * @return iterable<string, array{array<string, mixed>, string}>

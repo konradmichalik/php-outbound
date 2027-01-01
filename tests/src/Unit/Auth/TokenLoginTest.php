@@ -37,9 +37,9 @@ require_once __DIR__.'/../Fixtures/TokenLoginDefinitions.php';
  */
 final class TokenLoginTest extends TestCase
 {
-    private const PASSWORD = 'pa55-word-value';
+    private const string PASSWORD = 'pa55-word-value';
 
-    private const LOGIN = 'token_login::token';
+    private const string LOGIN = 'token_login::token';
 
     private FakeClock $clock;
 

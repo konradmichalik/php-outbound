@@ -41,7 +41,7 @@ use function str_contains;
  */
 final class ParameterReader
 {
-    private const BODYLESS_METHODS = ['GET', 'HEAD'];
+    private const array BODYLESS_METHODS = ['GET', 'HEAD'];
 
     /**
      * @return list<ParameterMetadata>

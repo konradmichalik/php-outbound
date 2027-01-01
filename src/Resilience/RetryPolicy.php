@@ -40,7 +40,7 @@ use function trim;
 final readonly class RetryPolicy
 {
     // DateTimeInterface::RFC7231 has this value but is deprecated since PHP 8.5.
-    private const HTTP_DATE = 'D, d M Y H:i:s \G\M\T';
+    private const string HTTP_DATE = 'D, d M Y H:i:s \G\M\T';
 
     public function __construct(
         private ?Retry $retry,

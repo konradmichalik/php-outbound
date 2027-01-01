@@ -49,7 +49,7 @@ use function substr;
 final class TypeResolver
 {
     /** The PHP type of a string by its `format`: a day only is sent without time. */
-    private const DATE_TYPES = ['date' => '\\'.Date::class, 'date-time' => '\\DateTimeImmutable'];
+    private const array DATE_TYPES = ['date' => '\\'.Date::class, 'date-time' => '\\DateTimeImmutable'];
 
     /** @var list<string> the aliases being resolved, a reference that leads back to one of them ends the chain */
     private array $aliases = [];

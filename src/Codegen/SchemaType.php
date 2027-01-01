@@ -34,7 +34,7 @@ use function is_string;
  */
 final readonly class SchemaType
 {
-    private const FORMATS = ['int32' => 'integer', 'int64' => 'integer', 'float' => 'number', 'double' => 'number'];
+    private const array FORMATS = ['int32' => 'integer', 'int64' => 'integer', 'float' => 'number', 'double' => 'number'];
 
     /**
      * @param ?string $name the single non-null type, `null` when the schema names several or none

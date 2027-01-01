@@ -36,9 +36,9 @@ require_once __DIR__.'/../Fixtures/ScalarUnionDefinitions.php';
  */
 final class ScalarUnionRulesTest extends TestCase
 {
-    private const DIGITS = ['type' => 'string', 'pattern' => '^\d+$'];
-    private const LATEST = ['type' => 'string', 'enum' => ['latest']];
-    private const ALL = ['type' => 'string', 'enum' => ['all']];
+    private const array DIGITS = ['type' => 'string', 'pattern' => '^\d+$'];
+    private const array LATEST = ['type' => 'string', 'enum' => ['latest']];
+    private const array ALL = ['type' => 'string', 'enum' => ['all']];
 
     /**
      * @return iterable<string, array{list<array<string, mixed>>}>

@@ -44,11 +44,11 @@ use function substr;
 final class CacheTags
 {
     /** Same as TYPO3's FrontendInterface::PATTERN_TAG. */
-    public const PATTERN = '/^[a-zA-Z0-9_%\-&]{1,250}$/';
+    public const string PATTERN = '/^[a-zA-Z0-9_%\-&]{1,250}$/';
 
-    private const PLACEHOLDER = '/\{(\w+)\}/';
-    private const PLAIN_VALUE = '/^[A-Za-z0-9_-]{1,64}$/';
-    private const HASHED_VALUE = '/^h[0-9a-f]{16}$/';
+    private const string PLACEHOLDER = '/\{(\w+)\}/';
+    private const string PLAIN_VALUE = '/^[A-Za-z0-9_-]{1,64}$/';
+    private const string HASHED_VALUE = '/^h[0-9a-f]{16}$/';
 
     /**
      * Renders one template with the given values.

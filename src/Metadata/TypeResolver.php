@@ -48,7 +48,7 @@ use const T_USE;
  */
 final class TypeResolver
 {
-    private const BUILTIN = [
+    private const array BUILTIN = [
         'int', 'integer', 'string', 'float', 'double', 'bool', 'boolean', 'array', 'list', 'iterable', 'mixed', 'null',
         'true', 'false', 'object', 'callable', 'void', 'never', 'scalar', 'array-key', 'non-empty-string',
         'non-empty-list', 'non-empty-array', 'positive-int', 'negative-int', 'non-negative-int', 'non-positive-int',

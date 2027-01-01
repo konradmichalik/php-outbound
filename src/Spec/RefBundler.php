@@ -59,13 +59,13 @@ use const PHP_URL_PATH;
  */
 final class RefBundler
 {
-    public const MAX_DOCUMENTS = 20;
-    public const MAX_NODES = 100_000;
+    public const int MAX_DOCUMENTS = 20;
+    public const int MAX_NODES = 100_000;
 
     /** @var list<string> keys whose value is data, a `$ref` in there is no reference */
-    private const DATA = ['example', 'default', 'enum', 'const'];
+    private const array DATA = ['example', 'default', 'enum', 'const'];
 
-    private const KINDS = ['schemas', 'responses', 'parameters', 'examples', 'requestBodies', 'headers', 'securitySchemes', 'links', 'callbacks'];
+    private const array KINDS = ['schemas', 'responses', 'parameters', 'examples', 'requestBodies', 'headers', 'securitySchemes', 'links', 'callbacks'];
 
     /** @var array<string, array<mixed>|null> the documents asked for, `null` for one that could not be read */
     private array $documents = [];
