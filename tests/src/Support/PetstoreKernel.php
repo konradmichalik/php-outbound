@@ -26,7 +26,7 @@ use KonradMichalik\OutboundPetstore\Api\{PetApi, StoreApi, UserApi};
  */
 final class PetstoreKernel
 {
-    public const RESPONSES = __DIR__.'/../Fixtures/Petstore/Responses';
+    public const string RESPONSES = __DIR__.'/../Fixtures/Petstore/Responses';
 
     public static function create(Transport $transport, FakeClock $clock, ?RecordingTagReporter $reporter = null, bool $web = true): Outbound
     {

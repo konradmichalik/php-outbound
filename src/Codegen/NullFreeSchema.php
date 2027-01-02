@@ -36,9 +36,9 @@ use function substr;
  */
 final readonly class NullFreeSchema
 {
-    private const REF_PREFIX = '#/components/schemas/';
-    private const LISTS = ['properties', 'patternProperties', 'prefixItems', 'allOf', 'oneOf', 'anyOf'];
-    private const SINGLES = ['items', 'additionalProperties'];
+    private const string REF_PREFIX = '#/components/schemas/';
+    private const array LISTS = ['properties', 'patternProperties', 'prefixItems', 'allOf', 'oneOf', 'anyOf'];
+    private const array SINGLES = ['items', 'additionalProperties'];
 
     /**
      * @param array<array-key, mixed> $components

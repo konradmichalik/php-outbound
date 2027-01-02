@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResponseKeysTest extends TestCase
 {
-    private const STRING = ['type' => 'string'];
+    private const array STRING = ['type' => 'string'];
 
     /**
      * @return iterable<string, array{?array<string, mixed>, array<string, string>}>

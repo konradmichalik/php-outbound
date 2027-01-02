@@ -32,7 +32,7 @@ require_once __DIR__.'/../Fixtures/ObjectRulesDefinitions.php';
  */
 final class ObjectRulesTest extends TestCase
 {
-    private const PET = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]];
+    private const array PET = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]];
 
     #[Test]
     public function matchingObjectProducesNoFindings(): void

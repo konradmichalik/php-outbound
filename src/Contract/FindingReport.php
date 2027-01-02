@@ -42,7 +42,7 @@ use const JSON_UNESCAPED_UNICODE;
  */
 final class FindingReport
 {
-    private const SCHEMA_VERSION = 1;
+    private const int SCHEMA_VERSION = 1;
 
     /**
      * @param list<Finding>        $findings

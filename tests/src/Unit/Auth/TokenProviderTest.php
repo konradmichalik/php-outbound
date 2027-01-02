@@ -38,7 +38,7 @@ require_once __DIR__.'/../Fixtures/TokenProviderDefinitions.php';
  */
 final class TokenProviderTest extends TestCase
 {
-    private const SCOPED = 'scoped_oauth::token';
+    private const string SCOPED = 'scoped_oauth::token';
 
     private MockTransport $mock;
 

@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ComposedSchemasTest extends TestCase
 {
-    private const SCHEMAS = [
+    private const array SCHEMAS = [
         'Base' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
         'Extended' => ['allOf' => [['$ref' => '#/components/schemas/Base'], ['type' => 'object', 'required' => ['email'], 'properties' => ['email' => ['type' => 'string'], 'name' => ['type' => 'integer']]]]],
         'Wrapper' => ['description' => 'The base, described', 'allOf' => [['$ref' => '#/components/schemas/Base']]],

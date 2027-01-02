@@ -36,13 +36,13 @@ use function urldecode;
  */
 final class Redactor
 {
-    public const MASK = '[redacted]';
+    public const string MASK = '[redacted]';
 
     /**
      * Matched anywhere in a name, so vendor variants (`x-auth-token`, `refresh_token`) are covered
      * as well. Masking a harmless value too often costs nothing, leaking a credential does.
      */
-    private const SENSITIVE_NAME = '/token|secret|passw|api[-_]?key|auth(?!ors?(?![a-z]))|jwt|signature|credential|cookie|session|^(key|sig)$/i';
+    private const string SENSITIVE_NAME = '/token|secret|passw|api[-_]?key|auth(?!ors?(?![a-z]))|jwt|signature|credential|cookie|session|^(key|sig)$/i';
 
     /**
      * @param list<string> $extraKeys Additional sensitive query keys, e.g. from #[Sensitive] or an API key name

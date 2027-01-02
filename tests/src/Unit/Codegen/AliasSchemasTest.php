@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class AliasSchemasTest extends TestCase
 {
-    private const SCHEMAS = [
+    private const array SCHEMAS = [
         'Longitude' => ['type' => 'number', 'format' => 'double'],
         'Period' => ['type' => 'string'],
         'Moment' => ['type' => 'string', 'format' => 'date-time'],

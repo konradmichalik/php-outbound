@@ -43,11 +43,11 @@ use function strval;
  */
 final class SpecReader
 {
-    private const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
-    private const SUCCESS_STATUSES = ['200', '201', '202', '204'];
+    private const array METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+    private const array SUCCESS_STATUSES = ['200', '201', '202', '204'];
 
     /** Set through content negotiation, the body and security schemes; OpenAPI says to ignore them as parameters. */
-    private const IGNORED_HEADERS = ['accept', 'content-type', 'authorization'];
+    private const array IGNORED_HEADERS = ['accept', 'content-type', 'authorization'];
 
     private LocalRefs $refs;
 

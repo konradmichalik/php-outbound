@@ -37,7 +37,7 @@ use function strtolower;
  */
 final class LocalRefs
 {
-    private const COMPONENTS = '#/components/schemas/';
+    private const string COMPONENTS = '#/components/schemas/';
 
     /** @var array<string, string> reference => component name */
     private array $names = [];

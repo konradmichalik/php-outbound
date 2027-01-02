@@ -42,7 +42,7 @@ final class SpecCheckCommandTest extends TestCase
 {
     use RequiresOptionalPackages;
 
-    private const SPEC = __DIR__.'/../../Fixtures/Petstore/openapi.yaml';
+    private const string SPEC = __DIR__.'/../../Fixtures/Petstore/openapi.yaml';
 
     #[Test]
     public function theOwnSpecPassesByDefaultAndFailsOnInfo(): void

@@ -42,7 +42,7 @@ final class ReadOnlyWriteOnlyTest extends TestCase
 {
     use LoadsGeneratedCode;
 
-    private const PET = [
+    private const array PET = [
         'type' => 'object',
         'required' => ['id', 'name', 'password'],
         'properties' => [

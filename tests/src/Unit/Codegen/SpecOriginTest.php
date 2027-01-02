@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SpecOriginTest extends TestCase
 {
-    private const OBJECT = ['type' => 'object', 'properties' => ['street' => ['type' => 'string']]];
+    private const array OBJECT = ['type' => 'object', 'properties' => ['street' => ['type' => 'string']]];
 
     #[Test]
     public function anEnumOfAParameterNamesOperationAndParameter(): void

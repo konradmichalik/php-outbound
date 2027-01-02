@@ -34,7 +34,7 @@ require_once __DIR__.'/../Fixtures/DiscriminatorDefinitions.php';
  */
 final class UnionRulesTest extends TestCase
 {
-    private const NAME = ['type' => 'string'];
+    private const array NAME = ['type' => 'string'];
 
     #[Test]
     public function aUnionThatTheSpecDescribesAsTheClientDoesIsClean(): void

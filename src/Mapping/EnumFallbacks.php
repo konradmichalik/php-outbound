@@ -53,9 +53,9 @@ use function substr;
  */
 final readonly class EnumFallbacks
 {
-    private const UNKNOWN_VALUE = 'cannot_resolve_type_from_union';
-    private const ROOT = '*root*';
-    private const LOGGED_LENGTH = 64;
+    private const string UNKNOWN_VALUE = 'cannot_resolve_type_from_union';
+    private const string ROOT = '*root*';
+    private const int LOGGED_LENGTH = 64;
 
     public function __construct(
         private LoggerInterface $logger,

@@ -122,12 +122,12 @@ final class ValueValidator
     private static function isPositiveInterval(string $interval): bool
     {
         try {
-            $parsed = @DateInterval::createFromDateString($interval);
+            $parsed = DateInterval::createFromDateString($interval);
         } catch (Throwable) {
             return false;
         }
 
-        return $parsed instanceof DateInterval && (new DateTimeImmutable('@0'))->add($parsed)->getTimestamp() > 0;
+        return (new DateTimeImmutable('@0'))->add($parsed)->getTimestamp() > 0;
     }
 
     private static function tokenLogin(string $name, TokenLogin $login, Connection $definition): void

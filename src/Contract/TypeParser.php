@@ -51,10 +51,10 @@ use function trim;
  */
 final class TypeParser
 {
-    private const INTEGERS = ['int', 'integer', 'positive-int', 'negative-int', 'non-negative-int', 'non-positive-int'];
-    private const NUMBERS = ['float', 'double'];
-    private const STRINGS = ['string', 'non-empty-string', 'numeric-string', 'lowercase-string', 'class-string'];
-    private const BOOLEANS = ['bool', 'boolean', 'true', 'false'];
+    private const array INTEGERS = ['int', 'integer', 'positive-int', 'negative-int', 'non-negative-int', 'non-positive-int'];
+    private const array NUMBERS = ['float', 'double'];
+    private const array STRINGS = ['string', 'non-empty-string', 'numeric-string', 'lowercase-string', 'class-string'];
+    private const array BOOLEANS = ['bool', 'boolean', 'true', 'false'];
 
     /**
      * @param array<class-string, array{class-string, string}> $discriminators the resolvers of `#[Discriminator]`, by the interface they resolve

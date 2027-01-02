@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class WalkBudgetTest extends TestCase
 {
-    private const LINKS = 18;
+    private const int LINKS = 18;
 
     /**
      * @return iterable<string, array{string}>

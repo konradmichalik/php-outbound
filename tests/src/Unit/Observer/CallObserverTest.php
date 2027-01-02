@@ -164,8 +164,8 @@ final class CallObserverTest extends TestCase
     public function theDurationIncludesWaitingForTheCacheLock(): void
     {
         $this->mock->on(ProductsApi::class, 'find')->respondWithJson(['id' => 1]);
-        $lock = new class($this->clock) implements CacheLock {
-            public function __construct(private readonly FakeClock $clock) {}
+        $lock = new readonly class($this->clock) implements CacheLock {
+            public function __construct(private FakeClock $clock) {}
 
             public function acquire(string $key, float $timeout): CacheLockHandle
             {

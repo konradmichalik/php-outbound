@@ -33,7 +33,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  */
 final class OutboundServices
 {
-    public const TAG = 'outbound.api';
+    public const string TAG = 'outbound.api';
 
     /**
      * Registers every interface with #[Connection] or #[Resource] below the directory.

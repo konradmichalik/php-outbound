@@ -36,7 +36,7 @@ require_once __DIR__.'/../Fixtures/ResilienceDefinitions.php';
  */
 final class CacheLayerStaleTest extends TestCase
 {
-    private const TEXT = ['content-type' => 'text/plain'];
+    private const array TEXT = ['content-type' => 'text/plain'];
 
     private MockTransport $transport;
 

@@ -33,7 +33,7 @@ use function parse_url;
  */
 final class EtagMemory
 {
-    public const TTL = 86_400;
+    public const int TTL = 86_400;
 
     public static function key(string $connection, RequestSpec $request, string $identity): string
     {

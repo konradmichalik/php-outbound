@@ -37,7 +37,7 @@ require_once __DIR__.'/../Fixtures/FallbackDefinitions.php';
 final class OutboundCompilerPassTest extends TestCase
 {
     use RequiresOptionalPackages;
-    private const PETSTORE = __DIR__.'/../../Fixtures/Petstore';
+    private const string PETSTORE = __DIR__.'/../../Fixtures/Petstore';
 
     protected function setUp(): void
     {

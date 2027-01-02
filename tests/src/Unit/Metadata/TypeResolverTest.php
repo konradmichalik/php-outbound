@@ -26,7 +26,7 @@ use ReflectionClass;
  */
 final class TypeResolverTest extends TestCase
 {
-    private const NS = 'KonradMichalik\\Outbound\\Tests\\Unit\\Fixtures\\TypeResolver\\';
+    private const string NS = 'KonradMichalik\\Outbound\\Tests\\Unit\\Fixtures\\TypeResolver\\';
 
     #[Test]
     #[DataProvider('signatures')]

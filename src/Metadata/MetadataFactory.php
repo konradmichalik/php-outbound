@@ -42,8 +42,8 @@ use function str_ends_with;
  */
 final readonly class MetadataFactory
 {
-    private const IDEMPOTENT_METHODS = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS', 'QUERY'];
-    private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'QUERY'];
+    private const array IDEMPOTENT_METHODS = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS', 'QUERY'];
+    private const array SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'QUERY'];
 
     public function __construct(
         private ReturnTypeReader $returnTypes = new ReturnTypeReader(),

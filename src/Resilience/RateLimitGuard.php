@@ -44,8 +44,8 @@ use function strtolower;
  */
 final class RateLimitGuard
 {
-    private const QUOTA_RECHECK = 5.0;
-    private const MAX_QUOTA_BLOCK = 3600;
+    private const float QUOTA_RECHECK = 5.0;
+    private const int MAX_QUOTA_BLOCK = 3600;
 
     private readonly SlidingWindowLimiter $limiter;
 
@@ -70,7 +70,7 @@ final class RateLimitGuard
             return;
         }
         $scope = $this->scope($connection);
-        $interval = (new DateTimeImmutable('@0'))->add(DateInterval::createFromDateString($limit->per) ?: new DateInterval('PT1M'))->getTimestamp();
+        $interval = (new DateTimeImmutable('@0'))->add(DateInterval::createFromDateString($limit->per))->getTimestamp();
         for ($attempt = 0; $attempt < 3; ++$attempt) {
             $now = $this->clock->now();
             $free = $this->limiter->consume('limit_'.$scope, $limit->limit, $interval);

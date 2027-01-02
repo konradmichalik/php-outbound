@@ -35,10 +35,10 @@ use function in_array;
  */
 final class TypeCompatibility
 {
-    private const COLLECTIONS = [TypeKind::List, TypeKind::Map, TypeKind::Array];
+    private const array COLLECTIONS = [TypeKind::List, TypeKind::Map, TypeKind::Array];
 
     /** Kinds that travel as a plain string. */
-    private const STRINGS = [TypeKind::Enum, TypeKind::DateTime, TypeKind::Date];
+    private const array STRINGS = [TypeKind::Enum, TypeKind::DateTime, TypeKind::Date];
 
     /**
      * A value the client sends is what the spec expects.

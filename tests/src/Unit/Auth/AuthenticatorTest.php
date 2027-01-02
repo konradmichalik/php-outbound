@@ -38,9 +38,9 @@ require_once __DIR__.'/../Fixtures/BudgetDefinitions.php';
  */
 final class AuthenticatorTest extends TestCase
 {
-    private const SECRET_FINGERPRINT = '2bb80d537b1da3e3';
+    private const string SECRET_FINGERPRINT = '2bb80d537b1da3e3';
 
-    private const BASIC_FINGERPRINT = 'ef4c914c591698b2';
+    private const string BASIC_FINGERPRINT = 'ef4c914c591698b2';
 
     /**
      * @param class-string $interface

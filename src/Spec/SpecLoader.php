@@ -59,7 +59,7 @@ use const PHP_URL_PATH;
 final readonly class SpecLoader
 {
     private const MAX_BYTES = 10 * 1024 * 1024;
-    private const MAX_SECONDS = 10.0;
+    private const float MAX_SECONDS = 10.0;
 
     public function __construct(
         private ?HttpClientInterface $client = null,

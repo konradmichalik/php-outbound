@@ -30,7 +30,7 @@ use function sprintf;
  */
 final class WalkBudget
 {
-    public const LIMIT = 100_000;
+    public const int LIMIT = 100_000;
 
     private int $followed = 0;
 

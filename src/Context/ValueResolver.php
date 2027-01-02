@@ -41,7 +41,7 @@ use function substr;
  */
 final readonly class ValueResolver
 {
-    private const REQUEST_VARIABLES = '/^(HTTP_|REDIRECT_|PHP_AUTH_|SSL_CLIENT_|(QUERY_STRING|REQUEST_URI|REMOTE_USER|AUTH_TYPE|CONTENT_TYPE|CONTENT_LENGTH|PATH_INFO)$)/i';
+    private const string REQUEST_VARIABLES = '/^(HTTP_|REDIRECT_|PHP_AUTH_|SSL_CLIENT_|(QUERY_STRING|REQUEST_URI|REMOTE_USER|AUTH_TYPE|CONTENT_TYPE|CONTENT_LENGTH|PATH_INFO)$)/i';
 
     public function __construct(
         private CallContext $context,

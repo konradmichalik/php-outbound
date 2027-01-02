@@ -40,7 +40,7 @@ use function strcasecmp;
  */
 final readonly class AuthRules
 {
-    private const EXAMPLES = 3;
+    private const int EXAMPLES = 3;
 
     public function __construct(
         private ClientContract $client,

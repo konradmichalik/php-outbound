@@ -36,7 +36,7 @@ use function strtolower;
  */
 final readonly class ParameterRules
 {
-    private const LOCATIONS = [
+    private const array LOCATIONS = [
         ParameterKind::Path->value,
         ParameterKind::Query->value,
         ParameterKind::Header->value,

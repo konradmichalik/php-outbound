@@ -42,7 +42,7 @@ require_once __DIR__.'/../Fixtures/ResultDefinitions.php';
  */
 final class DispatcherResilienceTest extends TestCase
 {
-    private const TEXT = ['content-type' => 'text/plain'];
+    private const array TEXT = ['content-type' => 'text/plain'];
 
     private MockTransport $transport;
 

@@ -163,18 +163,6 @@ parameters:
 			path: src/Metadata/ValueValidator.php
 
 		-
-			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
-			identifier: catch.neverThrown
-			count: 1
-			path: src/Metadata/ValueValidator.php
-
-		-
-			message: '#^Error suppression via "@" should not be used\.$#'
-			identifier: ergebnis.noErrorSuppression
-			count: 1
-			path: src/Metadata/ValueValidator.php
-
-		-
 			message: '#^Variable property access on static\(KonradMichalik\\Outbound\\Outbound\)\.$#'
 			identifier: property.dynamicName
 			count: 1

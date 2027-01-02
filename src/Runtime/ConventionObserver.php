@@ -32,7 +32,7 @@ use function hash;
  */
 final class ConventionObserver
 {
-    private const DEPRECATION_TTL = 604_800;
+    private const int DEPRECATION_TTL = 604_800;
 
     /** @var array<string, true> */
     private array $reported = [];

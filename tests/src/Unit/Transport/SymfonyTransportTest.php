@@ -157,8 +157,8 @@ final class SymfonyTransportTest extends TestCase
      */
     private function compressing(string|array $body): HttpClientInterface
     {
-        return new class(new MockHttpClient(new MockResponse($body, ['primary_ip' => '93.184.216.34']))) implements HttpClientInterface {
-            public function __construct(private readonly HttpClientInterface $client) {}
+        return new readonly class(new MockHttpClient(new MockResponse($body, ['primary_ip' => '93.184.216.34']))) implements HttpClientInterface {
+            public function __construct(private HttpClientInterface $client) {}
 
             /**
              * @param array<mixed> $options
