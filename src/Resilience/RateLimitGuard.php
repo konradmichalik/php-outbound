@@ -70,7 +70,7 @@ final class RateLimitGuard
             return;
         }
         $scope = $this->scope($connection);
-        $interval = (new DateTimeImmutable('@0'))->add(DateInterval::createFromDateString($limit->per) ?: new DateInterval('PT1M'))->getTimestamp();
+        $interval = (new DateTimeImmutable('@0'))->add(DateInterval::createFromDateString($limit->per))->getTimestamp();
         for ($attempt = 0; $attempt < 3; ++$attempt) {
             $now = $this->clock->now();
             $free = $this->limiter->consume('limit_'.$scope, $limit->limit, $interval);
